@@ -73,8 +73,8 @@ There is no deadline. The owner wants everything finished and stable first.
       **Proof:** 7,039 MB at its peak (one run); the first layer as PDF in 5.5 s (median of five) on GitHub's Linux
       ([52156452085](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52156452085)).
 - [ ] Opening, peak memory, pan and zoom are no slower and no bigger than in the web-based app 0.22.5 on the same runner.
-      **On Linux, the only system where both were measured:** every file opens faster. Not reached: the peak of
-      `nuxtui.fig` (5,482 MB, web 4,819), an idle window (402 MB, web 337), panning and zooming in 10,000 layers without a
+      **On Linux, the only system where both were measured:** every file opens faster, and the peak of
+      `nuxtui.fig` is below the web app's (3,304 MB, web 5,014). Not reached: an idle window (394 MB, web 335), panning and zooming in 10,000 layers without a
       graphics card (45 and 55 ms, web 33 and 17), see "The owner decides".
 - [ ] The comparisons with the web app stay exact, above all `core-editor-e9-rs` and `fig-patch-rs`.
 
@@ -161,8 +161,10 @@ Some may be closed on `native/linux-windows` already; check before you start.
       hands over the graph (`a, b, g, r`), and a colour without a helper is printed in that order; no colour in the web app
       has it, and printing it would change exports that are right. The pictures
       were a fault and are repaired: exports are drawn at CanvasKit's precision (ADR-073).
-- [ ] The memory of a large document: `nuxtui.fig` peaks 14 % above the web app. **Decided:** the way records and layers
-      are held may be rewritten now, before 1.0.0.
+- [x] The memory of a large document: the way records and layers are held is rewritten.
+      **Proof:** `nuxtui.fig` peaks at 3,304 MB where the web app takes 5,014 on the same runner, and opens in 27.0 s
+      where it takes 36.4; 3,048 MB on Windows (`3ad4d4fc`, one run each,
+      [52447805933](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52447805933)).
 - [ ] `text-7.2`: one text layer of the audit differs by at most 34 levels. Its file is not in the repository, so it
       cannot be looked at from here.
 - [x] A draw.io label with half a character (`surro.drawio`) sat 3 pixels too high.

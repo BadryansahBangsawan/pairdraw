@@ -323,39 +323,45 @@ layers on Linux the app was still busy after 60 seconds.
 
 ### The last measurement: files
 
-The packages of `c1db911a`, and the web app 0.22.5 in Chrome on the same Linux runner
-([run 52297278790](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52297278790)). Linux: Ubuntu 24.04, AMD EPYC 9V74, 4 processors, drawn by Mesa on the processor. Windows: AMD EPYC
-7763, 4 processors, drawn by WARP on the processor; the web app was not measured there. Median / worst of five,
-`nuxtui.fig` once. The worst start of the native app is the first one, before the driver has its shaders. The sections
-below hold the earlier builds.
+The packages of `3ad4d4fc`, which holds a document in less memory, and the web app 0.22.5 in Chrome on the same Linux
+runner ([run 52447805933](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52447805933)). Linux: Ubuntu 24.04, Intel Xeon 6975P-C, 4 processors, drawn by Mesa on the
+processor; `nuxtui.fig` on another runner, an AMD EPYC 9V45, also side by side. Windows: AMD EPYC 9V74, 4 processors,
+drawn by WARP on the processor; the web app was not measured there. Median / worst of five, `nuxtui.fig` once. The worst
+start of the native app is the first one, before the driver has its shaders. The sections below hold the earlier builds.
 
 | Median / worst                       | Native, Linux | Web, Linux    | Native, Windows |
 | ------------------------------------ | ------------- | ------------- | --------------- |
-| start: usable, ms                    | 872 / 1,789   | 1,899 / 2,132 | 1,048 / 1,900   |
-| idle: memory of its own, MB          | 402 / 406     | 337 / 338     | 254 / 254       |
-| small: first page visible, ms        | 900 / 1,660   | 2,641 / 3,873 | 804 / 810       |
-| small: memory of its own, MB         | 499 / 506     | 621 / 627     | 311 / 319       |
-| small: saved, ms                     | 51 / 208      | 105 / 168     | 98 / 104        |
-| small: first layer as PNG, ms        | 104 / 303     | 103 / 107     | 159 / 163       |
-| small: first layer as SVG, ms        | 116 / 154     | 37 / 162      | 160 / 162       |
-| small: first layer as PDF, ms        | 474 / 484     | 125 / 200     | 720 / 760       |
-| gold-preview: first page visible, ms | 1,840 / 2,768 | 4,319 / 7,213 | 2,143 / 2,166   |
-| gold-preview: memory of its own, MB  | 582 / 587     | 852 / 859     | 371 / 375       |
-| gold-preview: saved, ms              | 255 / 321     | 491 / 501     | 336 / 340       |
-| gold-preview: first layer as PNG, ms | 389 / 391     | 1,766 / 1,776 | 510 / 527       |
-| gold-preview: first layer as SVG, ms | 156 / 188     | 155 / 168     | 205 / 207       |
-| gold-preview: first layer as PDF, ms | 787 / 803     | 909 / 993     | 1,231 / 1,314   |
-| material3: first page visible, ms    | 3,035 / 3,393 | 6,924 / 8,038 | 3,856 / 4,009   |
-| material3: memory of its own, MB     | 1,108 / 1,118 | 1,158 / 1,165 | 994 / 1,041     |
-| material3: saved, ms                 | 2,988 / 3,166 | 3,690 / 3,720 | 4,329 / 4,376   |
-| material3: first layer as PNG, ms    | 324 / 350     | 6,854 / 6,894 | 422 / 425       |
-| material3: first layer as SVG, ms    | 248 / 264     | 408 / 443     | 315 / 326       |
-| material3: first layer as PDF, ms    | 4,416 / 4,466 | 7,577 / 7,641 | 6,031 / 6,130   |
-| nuxtui: first page visible, ms       | 46,393        | 48,005        | 61,948          |
-| nuxtui: most memory in use, MB       | 5,482         | 4,819         | 5,211           |
+| start: usable, ms                    | 916 / 2,379   | 1,703 / 2,005 | 1,116 / 2,304   |
+| idle: memory of its own, MB          | 394 / 404     | 335 / 338     | 254 / 255       |
+| small: first page visible, ms        | 775 / 1,427   | 2,381 / 3,846 | 648 / 1,815     |
+| small: memory of its own, MB         | 500 / 502     | 619 / 623     | 313 / 336       |
+| small: saved, ms                     | 46 / 48       | 100 / 105     | 85 / 92         |
+| small: first layer as PNG, ms        | 94 / 97       | 92 / 104      | 127 / 169       |
+| small: first layer as SVG, ms        | 108 / 145     | 27 / 36       | 125 / 127       |
+| small: first layer as PDF, ms        | 434 / 444     | 106 / 117     | 566 / 607       |
+| gold-preview: first page visible, ms | 1,309 / 2,094 | 3,788 / 6,113 | 1,488 / 1,507   |
+| gold-preview: memory of its own, MB  | 562 / 564     | 851 / 865     | 383 / 394       |
+| gold-preview: saved, ms              | 204 / 219     | 440 / 443     | 280 / 285       |
+| gold-preview: first layer as PNG, ms | 351 / 357     | 1,685 / 1,724 | 417 / 420       |
+| gold-preview: first layer as SVG, ms | 140 / 142     | 132 / 140     | 155 / 157       |
+| gold-preview: first layer as PDF, ms | 718 / 729     | 793 / 812     | 976 / 980       |
+| material3: first page visible, ms    | 2,288 / 2,962 | 6,183 / 6,628 | 2,499 / 2,829 * |
+| material3: memory of its own, MB     | 1,050 / 1,067 | 1,159 / 1,168 | 901 / 908       |
+| material3: saved, ms                 | 2,362 / 2,385 | 3,163 / 3,240 | 3,798 / 3,937   |
+| material3: first layer as PNG, ms    | 307 / 311     | 6,538 / 6,688 | 343 / 351       |
+| material3: first layer as SVG, ms    | 207 / 217     | 306 / 334     | 222 / 262       |
+| material3: first layer as PDF, ms    | 4,233 / 4,313 | 6,466 / 6,516 | 5,103 / 5,293   |
+| nuxtui: first page visible, ms       | 27,023        | 36,358        | 36,624          |
+| nuxtui: most memory in use, MB       | 3,304         | 5,014         | 3,048           |
 
-**Not reached on Linux:** the peak of `nuxtui.fig` is 14 % above the web app's; an idle window holds 65 MB more; the
-first SVG and PDF of a small file take longer. By the median all else in the table is as good or better.
+\* Two of the five. In the other three the tool took the loading screen, which rested for a second, for the page.
+
+`nuxtui.fig` peaks 34 % below the web app and opens in three quarters of its time. The build before, `c1db911a`, took
+5,482 MB where the web app took 4,819, and 46.4 s where it took 48.0
+([run 52297278790](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52297278790)).
+
+**Not reached on Linux:** an idle window holds 59 MB more than the web app; the first SVG and PDF of a small file take
+longer. By the median all else in the table is as good or better, within a few percent.
 
 ### The last measurement: the time between pictures
 

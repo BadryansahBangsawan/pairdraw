@@ -86,7 +86,7 @@ panel stands does not.
   (`fig-session/src/records.rs`), a layer made from one shares its values (`fig-graph/src/interpret/props.rs`), and
   blobs stay bytes (`fig-import/src/blobs.rs`). Two parts run on several threads, in the order of the records: the
   first look at every record's bindings (`SideBySide`) and the conversion of records to layer properties
-  (`Blobs::read_all`). `nuxtui.fig` (86 MB, 315,274 records) takes 7 GB at its peak. What is left is spread evenly over
+  (`Blobs::read_all`). `nuxtui.fig` (86 MB, 315,274 records) takes 3.3 GB at its peak. What is left is spread evenly over
   values as JSON; the numbers are in `docs/specs/native-linux-windows.md`.
 - **Linux and Windows.** Both build, draw and are packaged; `docs/specs/native-linux-windows.md` holds the
   build steps, every result and what only a person can check. ADR-073 lists what may differ from the

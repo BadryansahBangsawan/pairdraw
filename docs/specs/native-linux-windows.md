@@ -128,7 +128,7 @@ only prints times.
 - **`menu/M06`: Ctrl+Alt+V has two meanings.** From `doc-8` on, a layer has `y` 140 instead of 220. Off macOS both
   "Distribute vertical" and "Paste properties" have this key, in the web app too, and paste wins. With the menu item in
   place of the key the whole flow passes. Paste
-  keeps the key; "Distribute vertical" is reached through the menu.
+  keeps the key; "Distribute vertical" is reached through the menu, and off macOS nothing shows a key for it.
 
 ### What was checked in the running window
 

@@ -10,8 +10,8 @@ use std::rc::{Rc, Weak};
 use slint::{ComponentHandle as _, Model as _, ModelRc, SharedString, VecModel};
 use ui_commands::{
     FiredShortcut, KeyCombo, KeyEvent, KeyPlatform, MenuBuild, MenuGroupView, MenuInputState,
-    MenuLabels, ShortcutAction, ShortcutPlatform, ShortcutState, app_menu_schema, menu_checked,
-    menu_disabled, platform_shortcut, profile_facts, resolve_shortcuts_with,
+    MenuLabels, ShortcutAction, ShortcutPlatform, ShortcutState, app_menu_schema, gives_up_its_key,
+    menu_checked, menu_disabled, platform_shortcut, profile_facts, resolve_shortcuts_with,
 };
 use ui_theme::accent::{AccentPreference, AccentTheme, DEFAULT_ACCENT, resolve_accent_palette};
 use ui_theme::messages::{MessageValue, message};
@@ -887,10 +887,18 @@ fn palette_entries(
     out
 }
 
-/// Takes the entries of [`crate::menu::REMOVED`] out of a built menu, at every depth.
+/// Takes the entries of [`crate::menu::REMOVED`] out of a built menu, at every depth, and the key of an item that
+/// another command keeps.
 fn leave_out_removed(items: &mut Vec<ui_commands::MenuEntryView>) {
     items.retain(|item| !item.menu_id.as_deref().is_some_and(crate::menu::is_removed));
     for item in items {
+        if item
+            .menu_id
+            .as_deref()
+            .is_some_and(|id| gives_up_its_key(id, key_platform()))
+        {
+            item.shortcut = None;
+        }
         if let Some(sub) = &mut item.sub {
             leave_out_removed(sub);
         }
@@ -1857,6 +1865,10 @@ impl Shell {
                 "copy-properties",
                 "paste-properties",
             ];
+            // ⌘Return in a text is the text's (`shouldIgnoreShortcut`).
+            let writes = self
+                .app()
+                .is_some_and(|app| app.borrow().input.text.is_some());
             let asked = clipboard
                 .into_iter()
                 .filter(|_| !playing)
@@ -1865,10 +1877,6 @@ impl Shell {
             if let Some(id) = asked {
                 return self.dispatch(id);
             }
-            // ⌘Return in a text is the text's (`shouldIgnoreShortcut`).
-            let writes = self
-                .app()
-                .is_some_and(|app| app.borrow().input.text.is_some());
         }
         let plain = !event.ctrl_key && !event.meta_key && !event.alt_key;
         if !covered && plain && self.play_key(&event.code, event.shift_key) {

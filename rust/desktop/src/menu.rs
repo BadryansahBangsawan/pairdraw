@@ -9,8 +9,8 @@
 //! global by its index, which the app fills at run time ([`MenuModelState`]).
 
 use ui_commands::{
-    MenuEntry, MenuGroup, ShortcutPlatform, app_menu_schema, editor_command_metadata,
-    shortcut_token_to_accelerator,
+    KeyPlatform, MenuEntry, MenuGroup, ShortcutPlatform, app_menu_schema, editor_command_metadata,
+    gives_up_its_key, shortcut_token_to_accelerator,
 };
 
 /// Schema items the macOS application menu holds instead (`MACOS_APP_MENU_IDS`).
@@ -90,6 +90,14 @@ pub fn entry_accelerator(entry: &MenuEntry, platform: ShortcutPlatform) -> Optio
             .and_then(|metadata| metadata.shortcut.map(str::to_owned))
     });
     shortcut_token_to_accelerator(shortcut.as_deref())
+}
+
+fn keys_of(platform: ShortcutPlatform) -> KeyPlatform {
+    if platform == ShortcutPlatform::Mac {
+        KeyPlatform::Mac
+    } else {
+        KeyPlatform::Other
+    }
 }
 
 fn is_separator(entry: &MenuEntry) -> bool {
@@ -203,7 +211,9 @@ pub fn native_entries(platform: ShortcutPlatform, features: &[&str]) -> Vec<Nati
             kind: kind.clone(),
             id: entry.id.clone().unwrap_or_default(),
             label: entry.label.clone().unwrap_or_default(),
-            accelerator: if matches!(kind, NativeKind::Item | NativeKind::Checkbox) {
+            accelerator: if matches!(kind, NativeKind::Item | NativeKind::Checkbox)
+                && !gives_up_its_key(entry.id.as_deref().unwrap_or_default(), keys_of(platform))
+            {
                 entry_accelerator(entry, platform)
             } else {
                 None

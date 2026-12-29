@@ -1259,9 +1259,9 @@ fn the_alignment_menu_arranges_and_names_its_shortcuts() {
         .filter(|shortcut| !shortcut.is_empty())
         .collect();
     let expected = if cfg!(target_os = "macos") {
-        ["⌃⌥T", "⌃⌥V", "⌃⌥H"]
+        vec!["⌃⌥T", "⌃⌥V", "⌃⌥H"]
     } else {
-        ["Ctrl+Alt+T", "Ctrl+Alt+V", "Ctrl+Alt+H"]
+        vec!["Ctrl+Alt+T", "Ctrl+Alt+H"]
     };
     assert_eq!(hints, expected);
     choose("Auto arrange");

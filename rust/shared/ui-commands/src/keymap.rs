@@ -317,6 +317,11 @@ const ASKED_BY_THE_APP: &[&str] = &[
     "view-layers-panel",
     "view-properties-panel",
 ];
+/// Its key off macOS is that of Paste properties, which keeps it.
+pub fn gives_up_its_key(id: &str, platform: KeyPlatform) -> bool {
+    platform == KeyPlatform::Other && id == "selection.distributeVertical"
+}
+
 /// Menu items whose key is every app's, and those the native app does not have: `menu::REMOVED` of
 /// the desktop app and `save-version`.
 const LEFT_OUT: &[&str] = &[
@@ -413,6 +418,9 @@ impl Catalogue {
         if command.place != place {
             // A tool of designs and of boards.
             command.place = KeyPlace::Everywhere;
+        }
+        if gives_up_its_key(id, platform) {
+            return;
         }
         for combo in keys.iter().filter_map(|key| KeyCombo::parse(key, platform)) {
             if !command.defaults.contains(&combo) {
@@ -710,6 +718,9 @@ impl KeyMap {
             .collect();
         for (def, keys) in &mut bound {
             let id = command_of(&def.action);
+            if id.is_some_and(|id| gives_up_its_key(id, self.platform) && !self.changed(id)) {
+                keys.clear();
+            }
             keys.retain(|key| {
                 let Some(combo) = KeyCombo::parse(key, self.platform) else {
                     return true;
@@ -838,23 +849,23 @@ mod tests {
         }
     }
 
-    /// No default key belongs to two commands that listen at the same time. Off macOS the web app
-    /// has one that does: Ctrl+Alt+V, where paste properties wins.
+    /// No default key belongs to two commands that listen at the same time.
     #[test]
     fn the_default_keys_do_not_clash() {
         for platform in [KeyPlatform::Mac, KeyPlatform::Other] {
             let map = KeyMap::new(platform);
-            let known: &[&str] = match platform {
-                KeyPlatform::Mac => &[],
-                KeyPlatform::Other => &["selection.distributeVertical", "paste-properties"],
-            };
             let clashing: Vec<&str> = key_commands(platform)
                 .iter()
                 .filter(|command| !map.owners(&command.id, &command.defaults).is_empty())
                 .map(|command| command.id.as_str())
                 .collect();
-            assert_eq!(clashing, known, "{platform:?}");
+            assert_eq!(clashing, Vec::<&str>::new(), "{platform:?}");
         }
+        assert!(
+            KeyMap::new(KeyPlatform::Other)
+                .keys("selection.distributeVertical")
+                .is_empty()
+        );
     }
 
     /// Every default key, by hand from the list of the app's keys.

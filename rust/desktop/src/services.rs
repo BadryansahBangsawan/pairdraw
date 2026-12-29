@@ -35,8 +35,8 @@ use desktop_services::watch::{
     FileFingerprint, OutsideWatch, TAURI_WATCH_DELAY_MS, WatchOutcome, check_disk_fingerprint,
     read_file_fingerprint,
 };
-use desktop_services::write_document_bytes;
 use desktop_services::{BUNDLE_IDENTIFIER, system_roots};
+use desktop_services::{classify_write_error, write_document_bytes};
 use js_json::Json;
 use notify::event::{CreateKind, ModifyKind};
 use notify::{EventKind, RecommendedWatcher, RecursiveMode};
@@ -525,6 +525,17 @@ impl DocumentServices {
         });
         self.save_failure = Some(failure.clone());
         self.autosave.set_save_failure(Some(failure));
+    }
+
+    /// The draft of a new design could not be written: it shows as a failed save does.
+    pub fn note_draft_failed(&mut self, error: &std::io::Error) {
+        self.note_save_failed(&classify_write_error(Path::new(""), error));
+    }
+
+    /// The draft holds the changes again.
+    pub fn note_draft_kept(&mut self) {
+        self.save_failure = None;
+        self.autosave.clear_save_failure();
     }
 
     /// The document could not be turned into a file: it stops autosave and shows as a failed write

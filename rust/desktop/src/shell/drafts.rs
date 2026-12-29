@@ -86,21 +86,30 @@ impl Shell {
                     (app.export_recovery_fig_bytes(), app.document_name())
                 };
                 let id = request.draft_id.clone().unwrap_or_else(new_draft_id);
-                let written = bytes.and_then(|fig_bytes| {
-                    let input = DraftWriteInput {
+                let written = bytes.map(|fig_bytes| {
+                    store.borrow_mut().write(DraftWriteInput {
                         id,
                         name,
                         fig_bytes,
-                    };
-                    let written = store.borrow_mut().write(input);
-                    written.map_err(|error| error.to_string())
+                    })
                 });
+                let services = &mut app.borrow_mut().services;
                 match written {
-                    Ok(meta) => DraftOutcome::Written {
-                        id: meta.id,
-                        version: request.version,
-                    },
-                    Err(_) => DraftOutcome::Failed,
+                    Ok(Ok(meta)) => {
+                        services.note_draft_kept();
+                        DraftOutcome::Written {
+                            id: meta.id,
+                            version: request.version,
+                        }
+                    }
+                    Ok(Err(error)) => {
+                        services.note_draft_failed(&error);
+                        DraftOutcome::Failed
+                    }
+                    Err(error) => {
+                        services.note_encode_failed(&error);
+                        DraftOutcome::Failed
+                    }
                 }
             };
             let (finish, effect) = {

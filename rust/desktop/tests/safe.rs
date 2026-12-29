@@ -1180,6 +1180,80 @@ fn save_asks_where_when_the_file_is_gone() {
     assert!(!unsaved());
 }
 
+// -- 22: a draft that cannot be kept ---------------------------------------------------------------
+
+/// A store on a disk that is full while `full` holds.
+struct FullDisk {
+    full: Rc<std::cell::Cell<bool>>,
+    kept: MemoryDraftStore,
+}
+
+impl DraftStore for FullDisk {
+    fn list(&mut self) -> std::io::Result<Vec<desktop_services::drafts::DraftMeta>> {
+        self.kept.list()
+    }
+    fn read(
+        &mut self,
+        id: &str,
+    ) -> std::io::Result<Option<desktop_services::drafts::DraftSnapshot>> {
+        self.kept.read(id)
+    }
+    fn write(
+        &mut self,
+        input: DraftWriteInput,
+    ) -> std::io::Result<desktop_services::drafts::DraftMeta> {
+        if self.full.get() {
+            return Err(std::io::ErrorKind::StorageFull.into());
+        }
+        self.kept.write(input)
+    }
+    fn exists(&mut self, id: &str) -> std::io::Result<bool> {
+        self.kept.exists(id)
+    }
+    fn remove(&mut self, id: &str) -> std::io::Result<()> {
+        self.kept.remove(id)
+    }
+    fn clear(&mut self) -> std::io::Result<()> {
+        self.kept.clear()
+    }
+}
+
+fn a_draft_that_cannot_be_kept_says_so() {
+    start("draft-full");
+    let window = pairdraw_desktop::headless_window().expect("window");
+    let full = Rc::new(std::cell::Cell::new(true));
+    let store: Box<dyn DraftStore> = Box::new(FullDisk {
+        full: Rc::clone(&full),
+        kept: MemoryDraftStore::new(),
+    });
+    let store = Rc::new(RefCell::new(store));
+    shell().borrow().workspace.borrow_mut().drafts = Some(Rc::clone(&store));
+    shell().borrow_mut().dispatch("new");
+    draw();
+    later(LATER);
+    assert!(window.get_save_failure_visible(), "not a word");
+    let said = window.get_save_failure_heading();
+    assert!(said.contains("the disk is full"), "{said}");
+    close();
+    assert!(asked());
+    answer(2);
+    // Try again.
+    full.set(false);
+    shell().borrow_mut().save_failure_action(2);
+    assert!(!window.get_save_failure_visible());
+    assert_eq!(draft_count(&store), 1);
+    assert!(!unsaved());
+    // The next change that finds room ends the message as well.
+    full.set(true);
+    draw();
+    later(LATER);
+    assert!(window.get_save_failure_visible());
+    full.set(false);
+    draw();
+    later(LATER);
+    assert!(!window.get_save_failure_visible());
+}
+
 // -- all of it ------------------------------------------------------------------------------------
 
 /// Slint's testing platform belongs to one thread, so the scenes run one after another in a single
@@ -1256,6 +1330,7 @@ fn nothing_made_is_lost() {
             a_file_deleted_right_after_a_save_is_noticed,
         ),
         ("21 deleted, save", save_asks_where_when_the_file_is_gone),
+        ("22 draft", a_draft_that_cannot_be_kept_says_so),
     ];
     let only = std::env::var("SAFE_ONLY").unwrap_or_default();
     let failed: Vec<&str> = scenes

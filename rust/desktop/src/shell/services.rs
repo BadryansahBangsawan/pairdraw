@@ -553,7 +553,19 @@ impl Shell {
     pub fn save_failure_action(&mut self, action: i32) {
         if matches!(action, 0 | 2) {
             let id = self.workspace.borrow().registry.active_tab_id().to_owned();
-            self.save_tab(&id, action == 0);
+            // A new design that did not reach its draft has no file to try again.
+            let drafted = self
+                .app()
+                .filter(|app| action == 2 && app.borrow().path.is_none() && self.drafts_on());
+            match drafted {
+                Some(app) if !app.borrow().services.file_lost() => {
+                    self.persist_draft(&app);
+                    self.refresh_workspace();
+                }
+                _ => {
+                    self.save_tab(&id, action == 0);
+                }
+            }
         } else {
             self.open_settings_at(SettingsPage::Log);
         }

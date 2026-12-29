@@ -4,7 +4,7 @@
 //! because the testing backend and the headless session belong to one thread; an argument picks
 //! the cases whose name contains it.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use app_clipboard::{OsClipboard, Thrown};
@@ -12,8 +12,9 @@ use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use pairdraw_desktop::shell::FilePicker;
 use pairdraw_desktop::shell::keys::{Held, KeyInput, before_key, send_event};
 use pairdraw_desktop::{
-    AlertUi, App, Boards, DesignCheck, Fonts, MainWindow, Memory, MenuModel, Modifiers, Panels,
-    PointerKind, SH, U7, U8, U9, UI5, headless_app, headless_shell, headless_window,
+    AlertUi, App, Boards, DesignCheck, Fonts, HomeUi, Icons, MainWindow, Memory, MenuModel,
+    Modifiers, Paint, PaintStyleRow, Panels, PointerKind, RecentEntry, SH, StatesUi, U7, U8, U9,
+    UI5, Vars, headless_app, headless_shell, headless_window,
 };
 use scene_graph::types::SceneNode;
 use slint::platform::{Key, PointerEventButton, WindowEvent};
@@ -742,6 +743,12 @@ fn keys_that_work_anywhere() {
     escape();
     press('k', COMMAND);
     assert!(window().get_palette_open());
+    for key in "shortcuts".chars() {
+        plain(key);
+    }
+    press_named(Key::Return, KeyCode::Enter, NONE);
+    assert!(!window().get_palette_open(), "Enter runs what is marked");
+    assert!(window().global::<SH>().get_shortcuts_open());
 }
 
 /// The eyedropper takes the colour under the press.
@@ -1305,6 +1312,338 @@ fn the_sheet_searches() {
     assert_eq!(rows(), all, "it opens without the last search");
 }
 
+// A single-line text field keeps Enter, the arrows, Home, End and Backspace for itself, so a key
+// scope around it hears of them only before the field does. These cases press what each of
+// those places says it answers to, with the caret in its field.
+
+type Said = Rc<RefCell<Vec<String>>>;
+
+fn said() -> (Said, impl Fn(&str) + Clone + 'static) {
+    let said = Said::default();
+    let write = Rc::clone(&said);
+    (said, move |what: &str| {
+        write.borrow_mut().push(what.to_owned());
+    })
+}
+
+fn heard(said: &Said) -> Vec<String> {
+    std::mem::take(&mut *said.borrow_mut())
+}
+
+fn down() {
+    press_named(Key::DownArrow, KeyCode::ArrowDown, NONE);
+}
+
+fn up() {
+    press_named(Key::UpArrow, KeyCode::ArrowUp, NONE);
+}
+
+fn tab_back() {
+    press_named(Key::Tab, KeyCode::Tab, SHIFT);
+}
+
+/// The arrows move the mark, and Backspace on an empty line leaves the list that is open.
+fn the_command_search_moves_and_goes_back() {
+    open(TWO_LAYERS);
+    press('k', COMMAND);
+    let marked = || window().get_palette_highlighted();
+    let first = marked();
+    down();
+    assert!(marked() > first, "Down marks the next one");
+    let next = marked();
+    down();
+    up();
+    assert_eq!(marked(), next, "Up marks the one before");
+    plain('z');
+    backspace();
+    assert!(window().get_palette_open(), "Backspace takes back a letter");
+    for key in "go to page".chars() {
+        plain(key);
+    }
+    enter();
+    assert!(window().get_palette_nested(), "Enter opened its list");
+    plain('z');
+    backspace();
+    assert!(window().get_palette_nested(), "the letter goes first");
+    backspace();
+    assert!(!window().get_palette_nested(), "then the list");
+    assert!(window().get_palette_open());
+    escape();
+    assert!(!window().get_palette_open());
+}
+
+/// ⌘Enter sends the image prompt from its text, and Enter alone breaks the line.
+fn the_image_prompt_is_sent() {
+    open(TWO_LAYERS);
+    headless_shell()
+        .expect("shell")
+        .borrow_mut()
+        .open_image_ai_prompt("generate-image", None);
+    settle();
+    let window = window();
+    let (said, say) = said();
+    window.global::<U8>().on_prompt_submit(move || say("sent"));
+    plain('a');
+    enter();
+    plain('b');
+    assert_eq!(window.global::<U8>().get_prompt_text(), "a\nb");
+    assert!(heard(&said).is_empty());
+    press_named(Key::Return, KeyCode::Enter, COMMAND);
+    assert_eq!(heard(&said), ["sent"]);
+}
+
+/// Enter publishes from each field of what is published, as the browser's form does.
+fn publishing_from_its_fields() {
+    open(TWO_LAYERS);
+    run("selection.selectAll");
+    run("selection.createComponent");
+    let window = window();
+    let u9 = window.global::<U9>();
+    u9.invoke_open_libraries();
+    u9.invoke_open_publish();
+    settle();
+    let (said, say) = said();
+    u9.on_publish_submit(move || say("published"));
+    click_element(&element("Library ID", AccessibleRole::TextInput));
+    enter();
+    assert!(heard(&said).is_empty(), "not without an ID");
+    plain('a');
+    assert_eq!(u9.get_publish_library_id(), "a");
+    for field in ["Library ID", "Library name", "Revision description"] {
+        click_element(&element(field, AccessibleRole::TextInput));
+        enter();
+        assert_eq!(heard(&said), ["published"], "{field}");
+    }
+}
+
+/// Enter confirms a dialog from its field, and where it has none.
+fn a_dialog_is_confirmed() {
+    open(TWO_LAYERS);
+    run("selection.selectAll");
+    run("selection.rename");
+    for letter in "new".chars() {
+        plain(letter);
+    }
+    tab_into();
+    for letter in "old".chars() {
+        plain(letter);
+    }
+    tab_back();
+    press('a', COMMAND);
+    backspace();
+    enter();
+    assert!(!window().global::<UI5>().get_rename_open());
+    assert!(layer_text_exists("old"), "Enter renamed the layers");
+
+    headless_shell().expect("shell").borrow_mut().open_about();
+    settle();
+    let open = window().global::<StatesUi>().get_about();
+    enter();
+    assert!(open && !window().global::<StatesUi>().get_about());
+}
+
+fn layer_text_exists(name: &str) -> bool {
+    let app = headless_app().expect("app");
+    let app = app.borrow();
+    layer_named(&app, name).is_some()
+}
+
+/// The pickers with a search: the arrows move, Enter takes what is marked and Escape closes.
+/// Enter on a button beside the search presses the button.
+fn a_picker_is_worked_from_its_search() {
+    open(TWO_LAYERS);
+    let window = window();
+    let (said, say) = said();
+
+    let boards = window.global::<Boards>();
+    boards.set_picking(true);
+    settle();
+    {
+        let say = say.clone();
+        boards.on_move(move |x, y| say(&format!("move {x} {y}")));
+    }
+    {
+        let say = say.clone();
+        boards.on_pick_highlighted(move || say("pick"));
+    }
+    {
+        let say = say.clone();
+        boards.on_close_picker(move || say("close"));
+    }
+    plain('a');
+    down();
+    press_named(Key::LeftArrow, KeyCode::ArrowLeft, NONE);
+    enter();
+    escape();
+    assert_eq!(heard(&said), ["move 0 1", "move -1 0", "pick", "close"]);
+    tab_back();
+    enter();
+    assert_eq!(heard(&said), ["close"], "Close beside the shapes' search");
+    boards.set_picking(false);
+    settle();
+
+    assert!(run("insert-icon"));
+    let icons = window.global::<Icons>();
+    {
+        let say = say.clone();
+        icons.on_move(move |by| say(&format!("icon {by}")));
+    }
+    {
+        let say = say.clone();
+        icons.on_pick_highlighted(move || say("icon"));
+    }
+    {
+        let say = say.clone();
+        icons.on_sets_move(move |by| say(&format!("set {by}")));
+    }
+    {
+        let say = say.clone();
+        icons.on_set_pick_highlighted(move || say("set"));
+    }
+    down();
+    up();
+    press_named(Key::Home, KeyCode::Home, NONE);
+    press_named(Key::End, KeyCode::End, NONE);
+    enter();
+    assert_eq!(
+        heard(&said),
+        ["icon 4", "icon -4", "icon -9999", "icon 9999", "icon"]
+    );
+    click_element(&element("Icon set", AccessibleRole::Combobox));
+    assert!(icons.get_sets_open());
+    down();
+    up();
+    press_named(Key::Home, KeyCode::Home, NONE);
+    press_named(Key::End, KeyCode::End, NONE);
+    enter();
+    assert_eq!(
+        heard(&said),
+        ["set 1", "set -1", "set -9999", "set 9999", "set"]
+    );
+    escape();
+    assert!(!icons.get_sets_open());
+    icons.invoke_close();
+    settle();
+
+    let paint = window.global::<Paint>();
+    let style = |id: &str| PaintStyleRow {
+        id: id.into(),
+        name: id.into(),
+        ..PaintStyleRow::default()
+    };
+    paint.set_styles([style("a"), style("b")].as_slice().into());
+    paint.set_styles_open(true);
+    settle();
+    {
+        let say = say.clone();
+        paint.on_style_choose(move |id| say(&id));
+    }
+    {
+        let say = say.clone();
+        paint.on_styles_close(move || say("close"));
+    }
+    down();
+    enter();
+    escape();
+    assert_eq!(heard(&said), ["b", "close"]);
+    tab_back();
+    enter();
+    assert_eq!(heard(&said), ["close"], "Close beside the styles' search");
+}
+
+/// Enter on the action under the variables makes one, though the search marks a variable.
+fn the_variable_picker_has_its_actions() {
+    open(TWO_LAYERS);
+    select(&["One"]);
+    window()
+        .global::<Panels>()
+        .invoke_choose_view("design".into());
+    settle();
+    let window = window();
+    let vars = window.global::<Vars>();
+    vars.invoke_pick_open_for("num:width".into(), 300.0);
+    settle();
+    let create = vars.get_pick_create_label();
+    assert_ne!(create, "");
+    let mut tabs = 0;
+    while !vars.get_pick_creating() && tabs < 4 {
+        tab_into();
+        enter();
+        tabs += 1;
+        assert!(vars.get_pick_open(), "{tabs} tabs in, Enter closed it");
+    }
+    assert!(vars.get_pick_creating(), "Enter pressed {create:?}");
+}
+
+/// Home: Enter in the search opens the first file it finds, and on a file opens that.
+fn home_opens_files() {
+    open(TWO_LAYERS);
+    let window = window();
+    assert!(run("new-tab"));
+    assert!(window.get_show_home());
+    let home = window.global::<HomeUi>();
+    let (said, say) = said();
+    window.on_open_recent(move |id| say(&id));
+    window.on_home_query_edited(|_| {});
+    plain('p');
+    assert_eq!(window.get_home_query(), "p", "the search has the caret");
+    let entry = RecentEntry {
+        id: "first".into(),
+        ..RecentEntry::default()
+    };
+    window.set_home_entries([entry].as_slice().into());
+    enter();
+    assert_eq!(heard(&said), ["first"]);
+    home.set_scope(1);
+    let (moves, next) = self::said();
+    {
+        let next = next.clone();
+        home.on_next_found(move || next("next"));
+    }
+    home.on_open_found(move || next("open"));
+    down();
+    enter();
+    assert_eq!(heard(&moves), ["next", "open"]);
+    home.set_scope(0);
+    escape();
+    assert_eq!(window.get_home_query(), "", "Escape ends the search");
+}
+
+/// What has the keyboard without a field in it: a component in Assets.
+fn enter_without_a_field() {
+    open(TWO_LAYERS);
+    select(&["One"]);
+    run("selection.createComponent");
+    let window = window();
+    let (said, say) = said();
+    window
+        .global::<Panels>()
+        .invoke_choose_view("assets".into());
+    settle();
+    {
+        let say = say.clone();
+        window
+            .global::<U9>()
+            .on_insert_asset(move |_| say("insert"));
+    }
+    {
+        let say = say.clone();
+        window
+            .global::<U9>()
+            .on_open_details(move |_| say("details"));
+    }
+    click_element(&element(
+        "Search local components",
+        AccessibleRole::TextInput,
+    ));
+    // Past the way the components are listed.
+    tab_into();
+    tab_into();
+    enter();
+    press_named(Key::Return, KeyCode::Enter, COMMAND);
+    assert_eq!(heard(&said), ["insert", "details"]);
+}
+
 fn main() {
     let cases: &[(&str, fn())] = &[
         ("a_panel_field_keeps_its_keys", a_panel_field_keeps_its_keys),
@@ -1313,6 +1652,23 @@ fn main() {
         ("menu_items_stay_enabled", menu_items_stay_enabled),
         ("focus_comes_home", focus_comes_home),
         ("keys_that_work_anywhere", keys_that_work_anywhere),
+        (
+            "the_command_search_moves_and_goes_back",
+            the_command_search_moves_and_goes_back,
+        ),
+        ("the_image_prompt_is_sent", the_image_prompt_is_sent),
+        ("publishing_from_its_fields", publishing_from_its_fields),
+        ("a_dialog_is_confirmed", a_dialog_is_confirmed),
+        (
+            "a_picker_is_worked_from_its_search",
+            a_picker_is_worked_from_its_search,
+        ),
+        (
+            "the_variable_picker_has_its_actions",
+            the_variable_picker_has_its_actions,
+        ),
+        ("home_opens_files", home_opens_files),
+        ("enter_without_a_field", enter_without_a_field),
         ("the_eyedropper_key", the_eyedropper_key),
         ("option_shortcuts", option_shortcuts),
         ("shift_a_switches_auto_layout", shift_a_switches_auto_layout),

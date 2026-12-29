@@ -164,6 +164,8 @@ export component TextArea inherits FieldSurface {
     in property <string> placeholder;
     in property <bool> enter-sends;
     in property <bool> takes-escape;
+    /// It has the caret as soon as it is there, also in a dialog, which takes the keyboard after `init` of what it holds.
+    in property <bool> focus-on-open;
     in-out property <string> text <=> input.text;
     out property <bool> has-focus: input.has-focus;
     callback edited(string);
@@ -203,6 +205,7 @@ export component TextArea inherits FieldSurface {
         accessible-value: self.text;
         accessible-placeholder-text: root.placeholder;
         accessible-enabled: root.enabled;
+        init => { if (root.focus-on-open) { self.focus(); } }
         edited => { root.edited(self.text); }
         key-pressed(event) => {
             if (root.enter-sends && event.text == Key.Return && !event.modifiers.shift) { root.accepted(self.text); return accept; }

@@ -202,7 +202,6 @@ export component ShapePickerPopover inherits FloatingCard {
             if (event.text == Key.LeftArrow) { Boards.move(-1, 0); return accept; }
             if (event.text == Key.DownArrow) { Boards.move(0, 1); return accept; }
             if (event.text == Key.UpArrow) { Boards.move(0, -1); return accept; }
-            if (event.text == Key.Return) { Boards.pick-highlighted(); return accept; }
             if (event.text == Key.Escape) { Boards.close-picker(); return accept; }
             reject
         }
@@ -227,6 +226,7 @@ export component ShapePickerPopover inherits FloatingCard {
             placeholder: Boards.search-label;
             init => { self.text = Boards.query; self.take-focus(); }
             edited(text) => { Boards.query-edited(text); }
+            accepted => { Boards.pick-highlighted(); }
         }
         // The cells keep 8 px beside them inside the scrolled area.
         Flickable {

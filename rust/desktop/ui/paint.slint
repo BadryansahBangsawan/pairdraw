@@ -856,10 +856,6 @@ export component StylePicker inherits FloatingCard {
                 root.at = clamp(root.at + (event.text == Key.DownArrow ? 1 : -1), 0, max(0, Paint.styles.length - 1));
                 return accept;
             }
-            if (event.text == Key.Return && root.at < Paint.styles.length) {
-                Paint.style-choose(Paint.styles[root.at].id);
-                return accept;
-            }
             reject
         }
         key-pressed(event) => {
@@ -895,6 +891,7 @@ export component StylePicker inherits FloatingCard {
                     root.at = 0;
                     Paint.styles-query(text);
                 }
+                accepted => { if (root.at < Paint.styles.length) { Paint.style-choose(Paint.styles[root.at].id); } }
             }
             list := Flickable {
                 height: min(self.content-height, 272px);

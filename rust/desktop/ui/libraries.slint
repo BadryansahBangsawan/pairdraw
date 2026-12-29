@@ -391,15 +391,16 @@ component NamedField inherits VerticalLayout {
 
 /// What the library gets from this file. Its name and number stand there the first time; later they are behind the pen.
 export component PublishLibraryDialog inherits DialogHost {
+    property <bool> ready: !U9.publish-busy && !U9.publish-loading && U9.publish-selected-count > 0 && U9.publish-library-id != "" && U9.publish-library-name != "";
+    function submit() { if (root.ready) { U9.publish-submit(); } }
     open: U9.publish-open;
     if U9.publish-open: HostedDialog {
         property <bool> naming: !U9.publish-existing;
-        property <bool> ready: !U9.publish-busy && !U9.publish-loading && U9.publish-selected-count > 0 && U9.publish-library-id != "" && U9.publish-library-name != "";
         card-width: 600px;
         label: Lang.t("panels", "publishLibrary", "Publish library");
         can-dismiss: !U9.publish-busy;
         dismiss => { U9.close-publish(); }
-        confirm => { if (ready) { U9.publish-submit(); } }
+        confirm => { root.submit(); }
         HorizontalLayout {
             spacing: 8px;
             DialogHead {
@@ -429,6 +430,7 @@ export component PublishLibraryDialog inherits DialogHost {
                     label: Lang.t("panels", "libraryName", "Library name");
                     text <=> U9.publish-library-name;
                     edited(text) => { U9.publish-name-edited(text); }
+                    accepted => { root.submit(); }
                 }
             }
             NamedField {
@@ -439,6 +441,7 @@ export component PublishLibraryDialog inherits DialogHost {
                     enabled: !U9.publish-existing;
                     text <=> U9.publish-library-id;
                     edited(text) => { U9.publish-id-edited(text); }
+                    accepted => { root.submit(); }
                 }
             }
         }
@@ -447,6 +450,7 @@ export component PublishLibraryDialog inherits DialogHost {
             placeholder: Lang.t("panels", "revisionDescription", "Revision description");
             text <=> U9.publish-description;
             edited(text) => { U9.publish-description-edited(text); }
+            accepted => { root.submit(); }
         }
         if U9.publish-total-count > 6 || U9.publish-query != "": SearchField {
             label: Lang.t("panels", "searchLibraryChanges", "Search changes");

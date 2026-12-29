@@ -87,7 +87,13 @@ pub fn format_shortcut(shortcut: Option<&str>, platform: ShortcutPlatform) -> Op
 
 /// [`format_shortcut`] as the native app shows it: the web app calls both modifiers of `MOD+CTRL` Ctrl off macOS.
 pub fn shown_shortcut(shortcut: Option<&str>, platform: ShortcutPlatform) -> Option<String> {
-    spell(shortcut, platform, second_control(platform))
+    let shown = spell(shortcut, platform, second_control(platform))?;
+    // The web app leaves this sign of a Mac as it is.
+    Some(if platform.is_mac() {
+        shown
+    } else {
+        shown.replace('⌦', "Delete")
+    })
 }
 
 fn spell(

@@ -13,9 +13,7 @@ use super::registry::{
     profile_facts, shortcut_code, shortcut_definitions,
 };
 use super::schema::{MenuEntry, app_menu_schema};
-use super::tokens::{
-    ShortcutPlatform, format_shortcut, platform_shortcut, second_control, shown_shortcut,
-};
+use super::tokens::{ShortcutPlatform, platform_shortcut, second_control, shown_shortcut};
 
 /// One key with the modifiers held, by their macOS names; `command` is Ctrl elsewhere.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -220,7 +218,7 @@ impl KeyCombo {
             .chain([self.glyph()])
             .filter_map(|part| match second_control(platform) {
                 Some(name) if part == "CTRL" => Some(name.to_owned()),
-                _ => format_shortcut(Some(part), platform),
+                _ => shown_shortcut(Some(part), platform),
             })
             .collect()
     }

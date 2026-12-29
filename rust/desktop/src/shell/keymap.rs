@@ -101,7 +101,7 @@ pub(super) fn in_system_words(keys: &str, platform: ShortcutPlatform) -> String 
         return keys.to_owned();
     }
     if token.is_empty() {
-        return normalize_shortcut_token(keys);
+        return normalize_shortcut_token(keys).replace('⌦', "Delete");
     }
     token.push_str(rest);
     shown_shortcut(Some(&token), platform).unwrap_or_default()
@@ -925,6 +925,13 @@ impl Shell {
         self.refresh_key_board(&ui);
         let groups = self.shown_key_groups();
         let mut shown = self.keymap.shown.borrow_mut();
+        let removes = native("backspaceRemoves");
+        ui.set_backspace_removes(if cfg!(target_os = "macos") {
+            removes.into()
+        } else {
+            // Japanese and Chinese write no space after the sign.
+            removes.replace('⌫', "Backspace").into()
+        });
         let ids = |groups: &[Group]| -> Vec<(String, Vec<(String, String)>)> {
             groups
                 .iter()
@@ -1314,6 +1321,8 @@ mod tests {
             ("Ctrl+Alt+Enter", "Ctrl+Alt+Enter"),
         ] {
             assert_eq!(in_system_words(mac, ShortcutPlatform::Linux), linux);
+            ("⌦", "Delete"),
+            ("⌥⌦", "Alt+Delete"),
             assert_eq!(in_system_words(mac, ShortcutPlatform::Mac), mac);
         }
     }

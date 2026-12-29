@@ -9,6 +9,7 @@ on:
     paths:
       - '.github/workflows/native-takeover-update.yml'
       - 'rust/parity/takeover/update-app.py'
+      - 'rust/parity/takeover/beta-app.py'
       - 'rust/desktop/src/shell/takeover.rs'
       - 'rust/shared/takeover/**'
       - 'rust/shared/webview-storage/**'
@@ -196,7 +197,7 @@ jobs:
           sudo apt-get update
           # What a desktop has and the runner may not. Whether 0.22.5's dependencies bring all that the package
           # needs is the job `bare`.
-          sudo apt-get install -y xvfb dbus imagemagick libvulkan1 mesa-vulkan-drivers \
+          sudo apt-get install -y xvfb dbus imagemagick xdotool libvulkan1 mesa-vulkan-drivers \
             "$RUNNER_TEMP/release/Pairdraw_0.22.5_amd64.deb"
           # Nobody can be asked for a password here: this pkexec runs the command as root at once.
           mkdir "$RUNNER_TEMP/bin"
@@ -279,6 +280,12 @@ jobs:
           eval "run=(${RUN:-})"
           "${run[@]}" $PYTHON rust/parity/takeover/update-app.py run --out "$RUNNER_TEMP/update" --app "$APP" \
             $HOME_OF_APP --small-disk "$SMALL"
+      # The data the update brought stands in for a beta's: the folders are the same but for their name.
+      - name: Offer a beta's data to the updated app (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          xvfb-run -a -s "-screen 0 1600x1000x24" python3 rust/parity/takeover/beta-app.py --app "$APP" \
+            --data "$RUNNER_TEMP/home/.local/share/engineer.badry.pairdraw" --out "$RUNNER_TEMP/beta"
       - name: The log of the apps
         if: ${{ failure() }}
         run: cat "$RUNNER_TEMP/update/app.log" || true
@@ -290,6 +297,7 @@ jobs:
             ${{ runner.temp }}/update/after.png
             ${{ runner.temp }}/update/app.log
             ${{ runner.temp }}/update/expected.json
+            ${{ runner.temp }}/beta/*.png
           retention-days: 14
 
   # The updater of 0.22.5 installs the package with `dpkg -i` or `rpm -U`, which fetch nothing: every dependency

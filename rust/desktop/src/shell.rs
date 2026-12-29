@@ -1883,7 +1883,16 @@ impl Shell {
             return self.escape_or_deselect();
         }
         let keymap = keymap::current();
-        let resolution = resolve_shortcuts_with(event, &keymap, &self.shortcut_state());
+        let mut resolution = resolve_shortcuts_with(event, &keymap, &self.shortcut_state());
+        if !self.workspace.borrow().registry.shows_document() {
+            // Home: no tool, and only the commands that need no document.
+            resolution.fired.retain(|fired| match fired {
+                FiredShortcut::Tool { .. } => false,
+                FiredShortcut::Shortcut { def, .. } => {
+                    shortcut_command(&def.action).is_some_and(|id| self.can_run(id))
+                }
+            });
+        }
         let mut consumed = resolution.prevented;
         // Spring-loaded Z (`bindZoomToolKey`): hear Z before `resolve_shortcuts` sets ZOOM so it
         // records the tool Z replaces.

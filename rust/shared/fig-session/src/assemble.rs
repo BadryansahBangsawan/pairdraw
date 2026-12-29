@@ -257,6 +257,10 @@ pub(crate) fn materialize_reader(
         .plan_components_with(&scoped, &mut trees, &roots, &is_built, &options, &mut sink);
     session.diagnostics.drain(&mut sink);
     let plan = plan.map_err(error_text)?;
+    // Every record that the layers are made of has been read.
+    if !session.more_follows {
+        session.reader.rest();
+    }
     let Session {
         graph,
         blobs,

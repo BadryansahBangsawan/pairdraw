@@ -13,6 +13,8 @@ pub type Entry = (String, Vec<u8>);
 pub struct Payload {
     pub schema_deflated: Vec<u8>,
     pub data_raw: Vec<u8>,
+    /// The data chunk as it stands in the canvas.
+    pub data_packed: Vec<u8>,
     pub version: u32,
     pub kind: Kind,
 }
@@ -74,6 +76,7 @@ pub fn parse_container(data: &[u8]) -> Result<Option<Payload>, String> {
     Ok(Some(Payload {
         schema_deflated: chunks[0].to_vec(),
         data_raw: decompress_data(chunks[1], &FIG_DATA_LIMITS)?,
+        data_packed: chunks[1].to_vec(),
         version,
         kind,
     }))

@@ -6,7 +6,7 @@ use js_value::JsValue;
 use kiwi::{Compiled, Decoded, Headers, Schema, decode_binary_schema};
 
 use crate::archive::{Assets, Entry, Payload, find_canvas_data, is_png, parse_container};
-use crate::container::{FIG_DATA_LIMITS, Kind, inflate_chunk, parse_chunks};
+use crate::container::{FIG_DATA_LIMITS, Kind, decompress_data, inflate_chunk, parse_chunks};
 use crate::zip::{DEFAULT_ARCHIVE_LIMITS, read_verified_archive};
 
 /// `FigKiwiDecodeResult`, with what a header record needs to be read whole later.
@@ -20,6 +20,8 @@ pub struct Canvas<N = Decoded> {
     /// The file's own schema and the inflated message, which `decodeWhole` reads headers from.
     pub schema: Schema,
     pub data_raw: Vec<u8>,
+    /// The message as the file has it, which [`inflate_message`] reads.
+    pub data_packed: Vec<u8>,
 }
 
 /// `FigParseResult`.
@@ -220,6 +222,7 @@ fn decode_canvas_with<N>(
     let Payload {
         schema_deflated,
         data_raw,
+        data_packed,
         version,
         kind,
     } = parse_container(data)?.ok_or_else(|| "Invalid fig-kiwi container".to_owned())?;
@@ -240,7 +243,13 @@ fn decode_canvas_with<N>(
         kind,
         schema,
         data_raw,
+        data_packed,
     })
+}
+
+/// The message that `data_packed` of a canvas holds.
+pub fn inflate_message(data_packed: &[u8]) -> Result<Vec<u8>, String> {
+    decompress_data(data_packed, &FIG_DATA_LIMITS)
 }
 
 /// `parseFigBuffer` without `onPages`: a zipped or legacy raw `.fig` file.

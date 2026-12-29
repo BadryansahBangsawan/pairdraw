@@ -20,6 +20,7 @@ export default defineConfig({
   entry: {
     index: './src/index.ts',
     connect: './src/connect.ts',
+    retired: './src/retired.ts',
     server: './src/server.ts',
     stdio: './src/stdio.ts',
     transport: './src/transport/paths.ts',

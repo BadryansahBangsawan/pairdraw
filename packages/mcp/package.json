@@ -1,8 +1,7 @@
 {
   "name": "@pairdraw/mcp",
   "version": "0.22.5",
-  "private": true,
-  "description": "Model Context Protocol server for Pairdraw: inspect and edit designs over stdio or HTTP, and run coding agents for the web app.",
+  "description": "pairdraw-connect, the companion that runs coding agents for the Pairdraw web app. The MCP server for other clients ships in the Pairdraw desktop app.",
   "keywords": [
     "pairdraw",
     "mcp",
@@ -23,8 +22,8 @@
     "directory": "packages/mcp"
   },
   "bin": {
-    "pairdraw-mcp": "./dist/stdio.mjs",
-    "pairdraw-mcp-http": "./dist/index.mjs",
+    "pairdraw-mcp": "./dist/retired.mjs",
+    "pairdraw-mcp-http": "./dist/retired.mjs",
     "pairdraw-connect": "./dist/connect.mjs"
   },
   "files": [

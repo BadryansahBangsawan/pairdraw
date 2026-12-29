@@ -64,7 +64,8 @@ fn step(
             known.sort_keys();
         }
         11 if at.is_multiple_of(40) => {
-            let keep = |_: &String, value: &mut Value| value.as_u64().unwrap_or(0) % 3 > 0;
+            let keep =
+                |_: &String, value: &mut Value| !value.as_u64().unwrap_or(0).is_multiple_of(3);
             map.retain(keep);
             known.retain(keep);
         }

@@ -2,7 +2,8 @@
 //! earlier data and a folder that only this test has. Slint keeps to the thread it started in, so
 //! one test runs every part.
 //!
-//! `TAKEOVER_SHOTS=<folder>` keeps pictures of the card, light and dark.
+//! `TAKEOVER_SHOTS=<folder>` keeps pictures of the card, light and dark, and in every language in
+//! the narrowest window.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -19,6 +20,9 @@ use pairdraw_desktop::{StatesUi, allow_headless_windows, open_headless_session};
 use slint::{ComponentHandle as _, Model as _};
 use takeover::{Beta, Bytes, Document, Earlier, From, Kind, Places, Problem, Settings, Take, What};
 use ui_theme::theme::AppTheme;
+
+/// The width a window cannot go below: its bars need it.
+const NARROWEST: f64 = 378.0;
 
 struct Scratch(PathBuf);
 
@@ -74,8 +78,12 @@ impl Scratch {
     }
 
     fn window(&self, theme: AppTheme) -> EditorWindow {
+        self.window_of(theme, 1280.0, 800.0)
+    }
+
+    fn window_of(&self, theme: AppTheme, width: f64, height: f64) -> EditorWindow {
         let storage = LocalStorage::file(self.places().folder.join("local-storage.json"));
-        open_headless_session(None, 1280.0, 800.0, theme, storage).expect("open");
+        open_headless_session(None, width, height, theme, storage).expect("open");
         allow_headless_windows(true);
         let main = windows::get("main").expect("main");
         let mut workspace = main.workspace.borrow_mut();
@@ -330,6 +338,52 @@ fn an_import_that_was_cut_off_goes_on_by_itself() {
     assert_eq!(scratch.drafts(), 2);
 }
 
+/// The cards in every language, as narrow as the window gets.
+fn languages(folder: &Path) {
+    for locale in app_documents::preferences::AVAILABLE_LOCALES {
+        let shot = |face: &str| {
+            i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(400));
+            let png = pairdraw_desktop::snapshot_headless(2.0).expect("a picture");
+            std::fs::write(folder.join(format!("{locale}-{face}.png")), png).expect("write");
+        };
+        let scratch = Scratch::new("languages");
+        scratch.beta();
+        let main = scratch.window_of(AppTheme::Light, NARROWEST, 560.0);
+        main.shell.borrow_mut().set_language(locale);
+        card::start(Some(scratch.plan(None)));
+        shot("1-offer");
+        let old = Arc::new(old());
+        let long = [
+            "Landing page of the spring campaign",
+            "Poster",
+            "Menu",
+            "Flyer",
+        ];
+        *old.problems.lock().expect("problems") = long
+            .map(|name| Problem::new(What::Document(name.into()), "damaged"))
+            .to_vec();
+        std::fs::remove_dir_all(scratch.0.join("beta")).expect("no beta");
+        card::start(Some(scratch.plan(Some(&old))));
+        until("a failure", || ui(&main).get_takeover_failed());
+        main.shell.borrow_mut().recovery_close();
+        shot("2-failed");
+        old.held.store(true, Ordering::SeqCst);
+        ui(&main).invoke_takeover_act();
+        shot("3-works");
+        old.held.store(false, Ordering::SeqCst);
+        old.problems.lock().expect("problems").clear();
+        until("the end", || !ui(&main).get_takeover_works());
+        let fresh = Scratch::new("languages-done");
+        let main = fresh.window_of(AppTheme::Light, NARROWEST, 560.0);
+        main.shell.borrow_mut().set_language(locale);
+        card::start(Some(fresh.plan(Some(&old))));
+        until("the card", || !title(&main).is_empty());
+        main.shell.borrow_mut().recovery_close();
+        shot("4-done");
+        main.shell.borrow_mut().set_language("en");
+    }
+}
+
 /// Every face of the card, for a person to look at.
 fn pictures(folder: &Path) {
     std::fs::create_dir_all(folder).expect("a folder");
@@ -393,5 +447,6 @@ fn takeovers() {
     }
     if let Some(folder) = std::env::var_os("TAKEOVER_SHOTS") {
         pictures(Path::new(&folder));
+        languages(Path::new(&folder));
     }
 }

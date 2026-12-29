@@ -14,6 +14,9 @@ const HOME: &str = "material-symbols-rounded:home";
 const LONG: &str = "long-set:an-extremely-long-icon-name-that-never-fits-in-one-line-01";
 
 pub fn show(shell: &Rc<RefCell<shell::Shell>>, name: &str) -> Result<(), String> {
+    if crate::icon_stub::font_is_missing() {
+        return Err("the icon font is only named, not there: run `git lfs pull`".to_owned());
+    }
     let window = pairdraw_desktop::headless_window().ok_or_else(|| "no window".to_owned())?;
     let ui = window.global::<Icons>();
     let mode = match name {

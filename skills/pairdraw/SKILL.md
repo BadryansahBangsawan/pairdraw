@@ -33,15 +33,11 @@ Variables follow Figma's plugin API: `figma.variables.getLocalVariables()`, `cre
 ```bash
 # CLI
 bun add -g @pairdraw/cli
-
-# MCP server used by the desktop app and external MCP clients
-bun add -g @pairdraw/mcp
 ```
 
-The desktop app starts `pairdraw-mcp-http` automatically in production Tauri builds when `@pairdraw/mcp` is installed globally and exposes automation on:
+The MCP server ships with the desktop app; there is nothing to install for it. While the app is open it serves this computer only:
 
 - HTTP/RPC: `http://127.0.0.1:7600`
-- WebSocket bridge: `ws://127.0.0.1:7601`
 - MCP Streamable HTTP: `http://127.0.0.1:7600/mcp`
 
 ## CLI Commands
@@ -296,26 +292,19 @@ PAIRDRAW_SESSION=agent-a pairdraw tool call create_shape --args '{"type":"RECTAN
 
 ### Stdio MCP clients
 
-Use Bun by default:
+**Settings → AI assistants** in the app writes the entry for a client. By hand, start the program the app keeps in its data folder:
+
+- macOS: `~/Library/Application Support/engineer.badry.pairdraw/bin/pairdraw-mcp`
+- Linux: `~/.local/share/engineer.badry.pairdraw/bin/pairdraw-mcp`
+- Windows: `%LOCALAPPDATA%\engineer.badry.pairdraw\bin\pairdraw-mcp.exe`
+
+Write the path in full:
 
 ```json
 {
   "mcpServers": {
     "pairdraw": {
-      "command": "bunx",
-      "args": ["pairdraw-mcp"]
-    }
-  }
-}
-```
-
-If `@pairdraw/mcp` is installed globally, direct binaries also work:
-
-```json
-{
-  "mcpServers": {
-    "pairdraw": {
-      "command": "pairdraw-mcp"
+      "command": "/full/path/to/pairdraw-mcp"
     }
   }
 }
@@ -323,17 +312,7 @@ If `@pairdraw/mcp` is installed globally, direct binaries also work:
 
 ### HTTP / Streamable HTTP
 
-```bash
-export PORT=7600
-export PAIRDRAW_MCP_ROOT=/path/to/files     # explicitly limit filesystem access
-
-pairdraw-mcp-http
-# or: bunx pairdraw-mcp-http
-```
-
-Authentication is enabled by default with an automatically generated token. `PAIRDRAW_MCP_AUTH_TOKEN` can supply an explicit non-empty token; an empty value disables authentication. If browser access needs CORS, set `PAIRDRAW_MCP_CORS_ORIGIN` to a trusted origin. Never combine wildcard CORS (`*`) with disabled authentication.
-
-The CLI defaults the filesystem root to the home directory on Windows and the current working directory elsewhere. Set `PAIRDRAW_MCP_ROOT` to an explicit narrow directory rather than relying on that default.
+The running app listens on `http://127.0.0.1:7600`. `/mcp` and `/rpc` need `Authorization: Bearer <token>`; the app keeps the token in `mcp.json` in its runtime folder. **Settings → AI assistants** holds the folder agents may open and save files in.
 
 ### MCP workflow
 

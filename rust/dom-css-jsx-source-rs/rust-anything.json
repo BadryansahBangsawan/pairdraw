@@ -1,14 +1,14 @@
 {
   "schema": "rust-anything/bridge@1",
   "root": "../parity/dom-css",
-  "unit": "jsx-source.ts",
+  "unit": "jsx/source.ts",
   "language": "ts",
   "kind": "napi",
   "crate_name": "dom-css-jsx-source-rs",
   "exports": [
     {
       "name": "runJsxSource",
-      "file": "jsx-source.ts",
+      "file": "jsx/source.ts",
       "line": 18,
       "params": [
         {

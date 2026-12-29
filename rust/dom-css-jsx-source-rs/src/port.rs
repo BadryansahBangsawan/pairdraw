@@ -1,4 +1,4 @@
-//! The Rust port of `jsx-source.ts`: the static JSX/TSX reader. sucrase and acorn parse the
+//! The Rust port of `jsx/source.ts`: the static JSX/TSX reader. sucrase and acorn parse the
 //! source in the QuickJS sandbox (ADR-019); the traversal, `CodeReport` and tree are Rust.
 
 #![forbid(unsafe_code)]

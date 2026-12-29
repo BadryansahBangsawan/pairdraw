@@ -1,10 +1,10 @@
-//! The Rust port of `rust/parity/fig/style-fills.ts`: thin layer over `rust/shared/fig-vector`.
+//! The Rust port of `rust/parity/fig/style/fills.ts`: thin layer over `rust/shared/fig-vector`.
 
 #![forbid(unsafe_code)]
 
 use serde_json::Value;
 
-/// Port of `resolveStyleOverrideFillsWith` (`rust/parity/fig/style-fills.ts:11`).
+/// Port of `resolveStyleOverrideFillsWith` (`rust/parity/fig/style/fills.ts:11`).
 pub fn resolve_style_override_fills_with(
     style_override_table: Value,
     colors: Value,

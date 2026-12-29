@@ -1,12 +1,12 @@
 # dom-css-graph-async-rs
 
-Rust port of the async DOM→SceneGraph exports in `graph-async.ts`
+Rust port of the async DOM→SceneGraph exports in `graph/async.ts`
 (`designDocumentToSceneGraph`, `htmlToSceneGraph`, `tailwindHTMLToSceneGraph`), bridged with
 napi-rs. One fresh graph per script; ids come from a deterministic `2:n` counter.
 
 ## Functions
 
-- `runDomCssGraphAsyncScript` (`graph-async.ts`)
+- `runDomCssGraphAsyncScript` (`graph/async.ts`)
 
 ## Loop
 

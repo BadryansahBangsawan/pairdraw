@@ -1,6 +1,6 @@
 /**
  * Writes `jsx-runtime/inputs.jsonl`: transport specs for `runJsxRuntimeScript`
- * (`../jsx-runtime.ts`), in this order: `jsx`/`jsxs`/`jsxDEV` with element and Fragment tags,
+ * (`../jsx/runtime.ts`), in this order: `jsx`/`jsxs`/`jsxDEV` with element and Fragment tags,
  * props/attrs/styles, every child kind, and the document entry with nested and invalid children.
  */
 import { writeFileSync } from 'node:fs'

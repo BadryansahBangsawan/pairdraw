@@ -591,7 +591,7 @@ pub struct PropertyIds {
     seed: Option<u32>,
     state: u32,
     /// The E10 driver's counted `crypto.getRandomValues`: each id consumes the next count as
-    /// eight big-endian bytes (`e10-body.ts:329`). A program that draws its ids draws these too.
+    /// eight big-endian bytes (`e10/body.ts:329`). A program that draws its ids draws these too.
     counter: Option<std::rc::Rc<std::cell::Cell<u64>>>,
 }
 

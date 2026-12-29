@@ -1,14 +1,14 @@
 {
   "schema": "rust-anything/bridge@1",
   "root": "../parity/dom-css",
-  "unit": "jsx-runtime.ts",
+  "unit": "jsx/runtime.ts",
   "language": "ts",
   "kind": "napi",
   "crate_name": "dom-css-jsx-rs",
   "exports": [
     {
       "name": "runJsxRuntimeScript",
-      "file": "jsx-runtime.ts",
+      "file": "jsx/runtime.ts",
       "line": 59,
       "params": [
         {

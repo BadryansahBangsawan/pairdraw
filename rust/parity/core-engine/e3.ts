@@ -45,7 +45,7 @@ registerHooks({
 })
 
 const { fontManager } = await import('../../../packages/core/src/text/font/manager.ts')
-const run = (await import('./e3-body.ts')).runEditorE3Script
+const run = (await import('./e3/body.ts')).runEditorE3Script
 
 /**
  * One process runs every script of a recording or a gate draw, and the font manager keeps the

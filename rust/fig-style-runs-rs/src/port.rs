@@ -1,4 +1,4 @@
-//! The Rust port of `rust/parity/fig/style-runs.ts`: a thin layer over `rust/shared/fig-style-runs`.
+//! The Rust port of `rust/parity/fig/style/runs/driver.ts`: a thin layer over `rust/shared/fig-style-runs`.
 
 #![forbid(unsafe_code)]
 
@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::js;
 
-/// Port of `importStyleRunsWith` (`rust/parity/fig/style-runs.ts:14`).
+/// Port of `importStyleRunsWith` (`rust/parity/fig/style/runs/driver.ts:14`).
 pub fn import_style_runs_with(nc: Value, colors: Option<Value>) -> Result<Vec<Value>, String> {
     let colors = colors.unwrap_or_else(js::undefined);
     match fig_style_runs::import_style_runs(&nc, &colors)? {
@@ -15,7 +15,7 @@ pub fn import_style_runs_with(nc: Value, colors: Option<Value>) -> Result<Vec<Va
     }
 }
 
-/// Port of `textRunVariableBindingsOf` (`rust/parity/fig/style-runs.ts:19`).
+/// Port of `textRunVariableBindingsOf` (`rust/parity/fig/style/runs/driver.ts:19`).
 pub fn text_run_variable_bindings_of(r#override: Value) -> Result<Value, String> {
     fig_style_runs::text_run_variable_bindings(&r#override)
 }

@@ -1,14 +1,14 @@
 {
   "schema": "rust-anything/bridge@1",
   "root": "../parity/core",
-  "unit": "library.ts",
+  "unit": "library/driver.ts",
   "language": "ts",
   "kind": "napi",
   "crate_name": "core-library-revision-rs",
   "exports": [
     {
       "name": "runLibraryScript",
-      "file": "library.ts",
+      "file": "library/driver.ts",
       "line": 32,
       "params": [
         {

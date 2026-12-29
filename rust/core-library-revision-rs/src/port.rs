@@ -1,4 +1,4 @@
-//! The Rust port of `runLibraryScript` (`rust/parity/core/library.ts`): the value-level library
+//! The Rust port of `runLibraryScript` (`rust/parity/core/library/driver.ts`): the value-level library
 //! codec and stored schemas over marker JSON. Chained functions and error text follow the TS
 //! exports they stand for.
 

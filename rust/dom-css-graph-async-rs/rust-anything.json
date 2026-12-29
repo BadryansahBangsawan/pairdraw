@@ -1,14 +1,14 @@
 {
   "schema": "rust-anything/bridge@1",
   "root": "../parity/dom-css",
-  "unit": "graph-async.ts",
+  "unit": "graph/async.ts",
   "language": "ts",
   "kind": "napi",
   "crate_name": "dom-css-graph-async-rs",
   "exports": [
     {
       "name": "runDomCssGraphAsyncScript",
-      "file": "graph-async.ts",
+      "file": "graph/async.ts",
       "line": 129,
       "params": [
         {

@@ -2,7 +2,7 @@
 //! `PageWriter`) and its write-side helpers (`placement.ts` `placed`/`placedValues`/
 //! `placedEndpoint`, `paint.ts` `paintOpacity`, `label.ts` `labelTextHTML`, `shapes.ts`
 //! `drawioShapeValues`, `edges.ts` `keptEdge`, `warnings.ts`), and the driver's `drawioWrite`
-//! operation (`rust/parity/core-engine/e9-body.ts`).
+//! operation (`rust/parity/core-engine/e9/body.ts`).
 //!
 //! The file crosses as JSON, the shape `writeDrawIOFile` takes; the XML writer lives in the plain
 //! `drawio-write` crate. A layer draw.io has no cell for goes as an SVG image of itself

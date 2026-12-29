@@ -1,14 +1,14 @@
 {
   "schema": "rust-anything/bridge@1",
   "root": "../parity/fig",
-  "unit": "style-fills.ts",
+  "unit": "style/fills.ts",
   "language": "ts",
   "kind": "napi",
   "crate_name": "fig-style-fills-rs",
   "exports": [
     {
       "name": "resolveStyleOverrideFillsWith",
-      "file": "style-fills.ts",
+      "file": "style/fills.ts",
       "line": 11,
       "params": [
         {

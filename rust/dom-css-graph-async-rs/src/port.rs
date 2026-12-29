@@ -1,4 +1,4 @@
-//! Rust port of `graph-async.ts`: `designDocumentToSceneGraph`, `htmlToSceneGraph` and
+//! Rust port of `graph/async.ts`: `designDocumentToSceneGraph`, `htmlToSceneGraph` and
 //! `tailwindHTMLToSceneGraph` on one fresh graph per script.
 
 use std::cell::RefCell;

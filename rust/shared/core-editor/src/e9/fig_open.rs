@@ -1,4 +1,4 @@
-//! `figOpenDocument` of the E9 driver (`rust/parity/core-engine/e9/fig-open.ts`): `readDocument`
+//! `figOpenDocument` of the E9 driver (`rust/parity/core-engine/e9/fig/open.ts`): `readDocument`
 //! of a `.fig` file into a Graph on `rust/shared/fig-session`, and the opened graph as data. The
 //! opened sessions are kept by name for the rest of the script.
 

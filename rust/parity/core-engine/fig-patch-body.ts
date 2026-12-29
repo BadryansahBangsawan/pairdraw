@@ -1,15 +1,15 @@
 import type { SceneGraph } from '../../../packages/scene-graph/src/graph.ts'
 import { runGraphScriptWith, type ExtraOps } from '../scene-graph/core.ts'
 import { variableOps } from '../scene-graph/variables.ts'
-import { figOps, resetFigFiles } from './e9/fig-io.ts'
+import { figOps, resetFigFiles } from './e9/fig/io.ts'
 import {
   editPatchable,
   openPatchable,
   recordPatchOp,
   resetPatchable,
   savePatchable
-} from './e9/fig-patch.ts'
-import { pendingWrites, settleFigWrites } from './e9/fig-write.ts'
+} from './e9/fig/patch.ts'
+import { pendingWrites, settleFigWrites } from './e9/fig/write.ts'
 
 const PEN_ID_SESSION = 2
 

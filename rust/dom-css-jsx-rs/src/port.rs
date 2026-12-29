@@ -1,4 +1,4 @@
-//! The Rust port of `jsx-runtime.ts`: the JSX runtime ops over the shared `dom-css-jsx` crate.
+//! The Rust port of `jsx/runtime.ts`: the JSX runtime ops over the shared `dom-css-jsx` crate.
 
 #![forbid(unsafe_code)]
 
@@ -248,7 +248,7 @@ fn run(op: &Value) -> Result<String, String> {
     }
 }
 
-/// Port of `runJsxRuntimeScript` (`jsx-runtime.ts`).
+/// Port of `runJsxRuntimeScript` (`jsx/runtime.ts`).
 pub fn run_jsx_runtime_script(script: String) -> Result<String, String> {
     let Ok(op) = serde_json::from_str::<Value>(&script) else {
         return Ok(stringify(&json!({ "error": "invalid script" })));

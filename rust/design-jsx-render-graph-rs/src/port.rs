@@ -1,4 +1,4 @@
-//! The Rust port of `render-graph.ts`: the tree -> layers renderer of
+//! The Rust port of `render/graph.ts`: the tree -> layers renderer of
 //! `rust/shared/design-jsx` on a fresh `scene_graph::scene::Graph`, dumped the way the
 //! scene-graph drivers dump a graph (every node as its canonical text, in creation order).
 //!
@@ -754,7 +754,7 @@ fn fresh_graph() -> Result<Graph, String> {
     Graph::new(ids)
 }
 
-/// Port of `runRenderGraphScript` (`render-graph.ts:66`).
+/// Port of `runRenderGraphScript` (`render/graph.ts:66`).
 pub async fn run_render_graph_script(script: String) -> Result<String, String> {
     let script = match script_of(&script) {
         Ok(script) => script,

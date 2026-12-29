@@ -58,7 +58,7 @@ registerHooks({
   }
 })
 
-const run = (await import('./e9-body.ts')).runEditorE9Script
+const run = (await import('./e9/body.ts')).runEditorE9Script
 
 /** Runs `script` with every E9 operation on one fresh graph and editor. */
 export function runEditorE9Script(script: string): Promise<string> {

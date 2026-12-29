@@ -1,4 +1,4 @@
-//! The `.fig` file operations of the E9 driver (`rust/parity/core-engine/e9/fig-io.ts`): the
+//! The `.fig` file operations of the E9 driver (`rust/parity/core-engine/e9/fig/io.ts`): the
 //! verified ZIP reader, the archive's parts, the canvas decoded to records and the page of a
 //! record, on `rust/shared/fig-kiwi`. Bytes cross as data (`figFile`, `file`, `data`, `edits`);
 //! results hold bytes as `{size, sha256}`.

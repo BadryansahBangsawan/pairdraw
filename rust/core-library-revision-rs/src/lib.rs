@@ -1,4 +1,4 @@
-//! JS bindings for `library.ts`: generated from the signatures in `port.rs` by rust-anything.
+//! JS bindings for `library/driver.ts`: generated from the signatures in `port.rs` by rust-anything.
 //! Regenerate with `rust-anything refresh` after changing them.
 
 use napi_derive::napi;

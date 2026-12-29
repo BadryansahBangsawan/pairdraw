@@ -40,7 +40,7 @@ registerHooks({
   }
 })
 
-const run = (await import('./e10-body.ts')).runEditorE10Script
+const run = (await import('./e10/body.ts')).runEditorE10Script
 
 /** Runs `script` with every E10 operation on one fresh graph and editor. */
 export function runEditorE10Script(script: string): Promise<string> {

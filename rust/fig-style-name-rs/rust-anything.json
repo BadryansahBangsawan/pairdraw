@@ -1,14 +1,14 @@
 {
   "schema": "rust-anything/bridge@1",
   "root": "../parity/fig",
-  "unit": "style-name.ts",
+  "unit": "style/name.ts",
   "language": "ts",
   "kind": "napi",
   "crate_name": "fig-style-name-rs",
   "exports": [
     {
       "name": "resolveFigmaStyleName",
-      "file": "style-name.ts",
+      "file": "style/name.ts",
       "line": 33,
       "params": [
         {

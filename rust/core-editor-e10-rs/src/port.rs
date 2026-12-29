@@ -20,7 +20,7 @@ fn ops(
 
 /// Port of `runEditorE10Script` (`e10.ts`).
 ///
-/// TS's `e10-body.ts` never resets the module-level `fontManager` (`manager.ts:1125`,
+/// TS's `e10/body.ts` never resets the module-level `fontManager` (`manager.ts:1125`,
 /// `export const fontManager = new FontManager()`), so the recorder shares loaded face state
 /// across cases in one process; `share_font_state` mirrors that deliberately. Every recorded
 /// input that depends on a loaded face loads it inside its own script (a font-loading op first),

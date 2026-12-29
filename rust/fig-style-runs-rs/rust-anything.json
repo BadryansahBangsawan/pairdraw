@@ -1,14 +1,14 @@
 {
   "schema": "rust-anything/bridge@1",
   "root": "../parity/fig",
-  "unit": "style-runs.ts",
+  "unit": "style/runs/driver.ts",
   "language": "ts",
   "kind": "napi",
   "crate_name": "fig-style-runs-rs",
   "exports": [
     {
       "name": "importStyleRunsWith",
-      "file": "style-runs.ts",
+      "file": "style/runs/driver.ts",
       "line": 14,
       "params": [
         {
@@ -32,7 +32,7 @@
     },
     {
       "name": "textRunVariableBindingsOf",
-      "file": "style-runs.ts",
+      "file": "style/runs/driver.ts",
       "line": 19,
       "params": [
         {

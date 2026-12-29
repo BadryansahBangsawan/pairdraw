@@ -1,4 +1,4 @@
-//! The Rust port of `style-name.ts` (`figmaStyleName` in
+//! The Rust port of `style/name.ts` (`figmaStyleName` in
 //! `packages/fig/src/node-change/font/style.ts:37`).
 //!
 //! Uses `shared/sg-font-style` for `normalizeFontFamily` and `standardStyleName`, and
@@ -79,7 +79,7 @@ fn require_family_string(family: &JsValue) -> Result<String, String> {
     }
 }
 
-/// Port of `resolveFigmaStyleName` (`style-name.ts:33`).
+/// Port of `resolveFigmaStyleName` (`style/name.ts:33`).
 pub fn resolve_figma_style_name(node: Value, style: Value, faces: Value) -> Result<String, String> {
     let node = to_js(&node)?;
     let style = to_js(&style)?;

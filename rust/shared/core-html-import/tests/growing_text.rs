@@ -1,5 +1,5 @@
 //! Text that grows in its row stays a text layer (`import/scene-graph.ts:538`: `flex-grow` is no
-//! box property). Expected values come from the TS import (`rust/parity/dom-css/graph-async.ts`).
+//! box property). Expected values come from the TS import (`rust/parity/dom-css/graph/async.ts`).
 
 use std::cell::RefCell;
 use std::rc::Rc;

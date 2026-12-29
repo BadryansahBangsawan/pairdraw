@@ -8,7 +8,7 @@ import { releaseCommands } from '#release/native/commands'
 import {
   assertReleaseProgram,
   placeFallbackLibraries,
-  placeMcpProgram,
+  placeMCPProgram,
   placeProgram
 } from '#release/native/program'
 
@@ -127,24 +127,24 @@ test('puts the MCP program where the bundler takes the sidecar of a target, by t
     const binaries = join(root, 'desktop', 'binaries')
 
     const linux = 'x86_64-unknown-linux-gnu'
-    const program = await placeMcpProgram(built, linux, '1.0.0', root, commands)
+    const program = await placeMCPProgram(built, linux, '1.0.0', root, commands)
     expect(program).toBe(join(binaries, `pairdraw-mcp-${linux}`))
     expect((await stat(program)).mode & 0o111).toBe(0o111)
     expect(stripped).toEqual([program])
     const windows = 'aarch64-pc-windows-msvc'
-    expect(await placeMcpProgram(built, windows, '1.0.0', root, commands)).toBe(
+    expect(await placeMCPProgram(built, windows, '1.0.0', root, commands)).toBe(
       join(binaries, `pairdraw-mcp-${windows}.exe`)
     )
 
     // The program that looks for the pre-release's app is another one, with a name of its own.
-    await expect(placeMcpProgram(built, linux, '1.0.0-beta.1', root, commands)).rejects.toThrow(
+    await expect(placeMCPProgram(built, linux, '1.0.0-beta.1', root, commands)).rejects.toThrow(
       "looks for the released app's"
     )
     await writeFile(built, BETA)
-    expect(await placeMcpProgram(built, linux, '1.0.0-beta.1', root, commands)).toBe(
+    expect(await placeMCPProgram(built, linux, '1.0.0-beta.1', root, commands)).toBe(
       join(binaries, `pairdraw-native-mcp-${linux}`)
     )
-    await expect(placeMcpProgram(built, linux, '1.0.0', root, commands)).rejects.toThrow(
+    await expect(placeMCPProgram(built, linux, '1.0.0', root, commands)).rejects.toThrow(
       'without PAIRDRAW_DATA_ID'
     )
   } finally {

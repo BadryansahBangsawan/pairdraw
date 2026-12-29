@@ -180,7 +180,19 @@ pub fn commit(
     ensure_allowed(path, roots)?;
     let target = resolve_target(path)?;
     ensure_allowed(&target, roots)?;
-    let existing = match fs::metadata(&target) {
+    replace(&target, write)
+}
+
+/// [`commit`] for a file of the app's own, wherever its data folder is.
+pub(crate) fn replace_own(
+    path: &Path,
+    write: impl FnOnce(&mut File) -> io::Result<()>,
+) -> io::Result<()> {
+    replace(&resolve_target(path)?, write)
+}
+
+fn replace(target: &Path, write: impl FnOnce(&mut File) -> io::Result<()>) -> io::Result<()> {
+    let existing = match fs::metadata(target) {
         Ok(metadata) if metadata.is_file() => Some(metadata.permissions()),
         Ok(_) => {
             return Err(io::Error::new(
@@ -192,10 +204,10 @@ pub fn commit(
         Err(error) => return Err(error),
     };
     if existing.is_some() {
-        ensure_writable(&target)?;
+        ensure_writable(target)?;
     }
 
-    let temporary = temporary_path(&target)?;
+    let temporary = temporary_path(target)?;
     let file = match create_exclusive(&temporary) {
         Ok(file) => file,
         Err(error) if existing.is_some() && error.kind() == ErrorKind::PermissionDenied => {
@@ -220,14 +232,14 @@ pub fn commit(
         if let Some(permissions) = &existing {
             fs::set_permissions(&temporary, permissions.clone())?;
         }
-        replace_path(&temporary, &target)?;
-        sync_parent(&target);
+        replace_path(&temporary, target)?;
+        sync_parent(target);
         Ok(())
     })();
     if published.is_err() {
         let _ = fs::remove_file(&temporary);
     } else {
-        remove_left_behind(&target);
+        remove_left_behind(target);
     }
     published
 }

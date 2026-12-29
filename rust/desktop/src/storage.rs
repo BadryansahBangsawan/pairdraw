@@ -7,7 +7,8 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use serde_json::{Map, Value};
+use desktop_services::settings_file::{SettingsFile, Values};
+use serde_json::Value;
 
 /// A string key-value store, backed by a file or held in memory (headless runs and tests). A
 /// clone is another handle on the same store, as every window of the app shares one
@@ -16,8 +17,8 @@ use serde_json::{Map, Value};
 pub struct LocalStorage(Rc<RefCell<Store>>);
 
 struct Store {
-    path: Option<PathBuf>,
-    values: Map<String, Value>,
+    file: Option<SettingsFile>,
+    values: Values,
     /// Told after a value changed: the app's `storage` event for its other windows.
     changed: Option<Rc<dyn Fn()>>,
 }
@@ -25,25 +26,22 @@ struct Store {
 impl LocalStorage {
     /// An empty store that is never written to disk.
     pub fn memory() -> Self {
-        Self::over(None, Map::new())
+        Self::over(None, Values::new())
     }
 
-    /// The store in `path`; a missing or unreadable file starts empty, as a new profile does.
+    /// The store in `path`; a missing or unreadable file starts empty, as a new profile does. An
+    /// unreadable one is not written over ([`SettingsFile::store`]).
     pub fn file(path: PathBuf) -> Self {
-        let values = std::fs::read(&path)
-            .ok()
-            .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
-            .and_then(|value| match value {
-                Value::Object(map) => Some(map),
-                _ => None,
-            })
-            .unwrap_or_default();
-        Self::over(Some(path), values)
+        let (file, values) = SettingsFile::open(path);
+        if let Some(error) = file.unread() {
+            eprintln!("Could not read settings: {error}");
+        }
+        Self::over(Some(file), values)
     }
 
-    fn over(path: Option<PathBuf>, values: Map<String, Value>) -> Self {
+    fn over(file: Option<SettingsFile>, values: Values) -> Self {
         Self(Rc::new(RefCell::new(Store {
-            path,
+            file,
             values,
             changed: None,
         })))
@@ -86,7 +84,7 @@ impl LocalStorage {
             .borrow_mut()
             .values
             .insert(key.to_owned(), Value::String(value.to_owned()));
-        self.0.borrow().flush();
+        self.0.borrow_mut().flush();
         if previous.as_ref().and_then(Value::as_str) != Some(value) {
             self.notify();
         }
@@ -107,7 +105,7 @@ impl LocalStorage {
             );
             std::mem::replace(&mut store.values, next)
         };
-        let written = self.0.borrow().write();
+        let written = self.0.borrow_mut().write();
         if written.is_err() {
             self.0.borrow_mut().values = before;
             return written;
@@ -120,7 +118,7 @@ impl LocalStorage {
     pub fn remove(&mut self, key: &str) {
         let removed = self.0.borrow_mut().values.remove(key).is_some();
         if removed {
-            self.0.borrow().flush();
+            self.0.borrow_mut().flush();
             self.notify();
         }
     }
@@ -139,23 +137,17 @@ impl LocalStorage {
 }
 
 impl Store {
-    fn flush(&self) {
+    fn flush(&mut self) {
         if let Err(error) = self.write() {
             eprintln!("Could not save settings: {error}");
         }
     }
 
-    fn write(&self) -> std::io::Result<()> {
-        let Some(path) = self.path.as_ref() else {
-            return Ok(());
-        };
-        if let Some(parent) = path.parent() {
-            let _ = std::fs::create_dir_all(parent);
+    fn write(&mut self) -> std::io::Result<()> {
+        match &mut self.file {
+            Some(file) => file.store(&mut self.values),
+            None => Ok(()),
         }
-        let bytes = serde_json::to_vec_pretty(&self.values)?;
-        // Write beside the file, then rename over it, so a crash never leaves half a file.
-        let temporary = path.with_extension("json.tmp");
-        std::fs::write(&temporary, &bytes).and_then(|()| std::fs::rename(&temporary, path))
     }
 }
 
@@ -182,11 +174,11 @@ mod tests {
         let path = dir.join("local-storage.json");
         let values = || vec![("a".to_owned(), "1".to_owned()), ("b".into(), "2".into())];
         let mut store = LocalStorage::file(path.clone());
-        // A folder in the place of the file that is written first refuses the write.
-        std::fs::create_dir_all(path.with_extension("json.tmp")).unwrap();
+        // A folder in the place of the file refuses the write.
+        std::fs::create_dir_all(&path).unwrap();
         assert!(store.set_all(values()).is_err());
         assert!(store.keys().is_empty());
-        std::fs::remove_dir(path.with_extension("json.tmp")).unwrap();
+        std::fs::remove_dir(&path).unwrap();
         store.set_all(values()).unwrap();
         assert_eq!(LocalStorage::file(path).keys(), ["a", "b"]);
         let _ = std::fs::remove_dir_all(dir);

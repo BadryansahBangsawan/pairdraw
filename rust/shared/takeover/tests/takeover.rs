@@ -786,6 +786,28 @@ fn the_settings_file_keeps_everything_else() {
 }
 
 #[test]
+fn a_settings_file_that_is_not_understood_is_kept() {
+    let scratch = Scratch::new("file-damaged");
+    let folder = scratch.places().folder;
+    let file = folder.join("local-storage.json");
+    let web = web_with(&[("pairdraw:theme", "light")]);
+    let takeover = scratch.open(&web);
+    fs::write(&file, "{\"pairdraw:libraries").unwrap();
+    assert!(takeover.settings_into(&file, "en").unwrap());
+    let kept = fs::read_to_string(folder.join("local-storage.json.damaged")).unwrap();
+    assert_eq!(kept, "{\"pairdraw:libraries");
+
+    // One that cannot be read stays, and the settings are brought another time.
+    drop(takeover);
+    let other = Scratch::new("file-refused");
+    let file = other.places().folder.join("local-storage.json");
+    let takeover = other.open(&web);
+    fs::create_dir(&file).unwrap();
+    assert!(takeover.settings_into(&file, "en").is_err());
+    assert!(file.is_dir() && !takeover.progress().settings);
+}
+
+#[test]
 fn libraries_and_linked_style_sheets_come_as_entries() {
     let scratch = Scratch::new("entries");
     let mut web = Fake::default();

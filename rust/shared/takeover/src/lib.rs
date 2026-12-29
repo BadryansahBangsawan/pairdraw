@@ -19,15 +19,14 @@ mod state;
 mod web;
 
 use std::fs::{self, File, TryLockError};
-use std::io::{self, Cursor, ErrorKind, Read, Write};
+use std::io::{self, Cursor, ErrorKind, Read};
 use std::path::{Path, PathBuf};
 
 use desktop_services::WriteRoots;
-use desktop_services::atomic_write::commit;
 use desktop_services::drafts::{DraftMeta, FileDraftStore};
 use desktop_services::recovery::{FileRecoveryStore, RecoverySnapshotMeta, StoredSourceIdentity};
+use desktop_services::settings_file::SettingsFile;
 use desktop_services::time::{iso_string_from_ms, ms_from_iso, now_ms};
-use serde_json::Map;
 
 pub use beta::Beta;
 pub use place::{BETA_IDENTIFIER, beta_folder, web_profile};
@@ -241,12 +240,11 @@ impl Takeover {
     /// there was anything to fill in.
     pub fn settings_into(&self, file: &Path, unchosen_locale: &str) -> Result<bool, Problem> {
         let failed = |error: &io::Error| Problem::io(What::Settings, error);
-        let mut stored: Map<String, serde_json::Value> = match fs::read(file) {
-            // The app starts afresh over a damaged file as well.
-            Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_default(),
-            Err(error) if error.kind() == ErrorKind::NotFound => Map::new(),
-            Err(error) => return Err(failed(&error)),
-        };
+        // The app starts afresh over a damaged file as well, and keeps it.
+        let (mut file, mut stored) = SettingsFile::open(file.to_owned());
+        if let Some(error) = file.unread() {
+            return Err(failed(error));
+        }
         let values = stored
             .iter()
             .filter_map(|(key, value)| Some((key.clone(), value.as_str()?.to_owned())))
@@ -262,10 +260,7 @@ impl Takeover {
         let any = !changes.is_empty();
         if any {
             stored.extend(changes.into_iter().map(|(key, value)| (key, value.into())));
-            let text = serde_json::to_vec_pretty(&stored)
-                .map_err(|error| Problem::new(What::Settings, error))?;
-            commit(file, &self.places.roots, |file| file.write_all(&text))
-                .map_err(|error| failed(&error))?;
+            file.store(&mut stored).map_err(|error| failed(&error))?;
         }
         self.settings_stored().map_err(|error| failed(&error))?;
         Ok(any)

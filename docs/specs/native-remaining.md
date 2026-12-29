@@ -87,18 +87,28 @@ headers and decodes on demand (`packages/fig/src/document/read.ts`); `rust/site-
 An installed 0.22.5 reads `releases/latest/download/latest.json` and replaces itself. So 1.0.0 reaches people without
 their choosing a new app, and nothing of theirs may be lost.
 
-- [ ] Settings, recent files, drafts and recovery copies move over (ADR-077, the owner's choice of 2026-12-28).
-- [ ] On macOS both are readable. Settings: `localstorage.sqlite3` below `~/Library/WebKit/engineer.badry.pairdraw`, table
+- [x] Settings, recent files, drafts and recovery copies move over (ADR-077, the owner's choice of 2026-12-28).
+      **Proof:** 0.22.5 as released updates itself to 1.0.0 and all four are there: .app, .deb, .msi and .exe
+      ([52447713309](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52447713309), `8f279136`).
+- [x] On macOS both are readable. Settings: `localstorage.sqlite3` below `~/Library/WebKit/engineer.badry.pairdraw`, table
       `ItemTable`, UTF-16 values under the same keys as `rust/desktop/src/storage.rs`. Drafts: `IndexedDB.sqlite3` beside
       it; the `.fig` and the preview are whole files (`*.blob`, named in `BlobFiles`), name and time are in the
       serialized `meta` record. WebKitGTK may be the same. WebView2 stores both in its own format.
-- [ ] The old data is only read, never changed or deleted. A failed takeover does not stop the app and can run again.
-- [ ] The released app is "Pairdraw" with the identifier `engineer.badry.pairdraw` on every system. On macOS its program
+      **Proof:** `rust/shared/webview-storage` reads what 0.22.5 wrote on each system as 0.22.5 itself reads it
+      ([52447713279](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52447713279)).
+- [x] The old data is only read, never changed or deleted. A failed takeover does not stop the app and can run again.
+      **Proof:** `rust/desktop/tests/takeover.rs` and `rust/shared/takeover`: killed on the way, a full disk, damaged data.
+- [x] The released app is "Pairdraw" with the identifier `engineer.badry.pairdraw` on every system. On macOS its program
       is named `Pairdraw`, as in 0.22.5. The old updater reads the program's name from the new `Info.plist` there, but on
       Linux it starts the old path again, `/usr/bin/Pairdraw` (from its source; `native-takeover-update.yml` proves it).
-- [ ] Tested on a clean machine per system: install the real 0.22.5, give it settings, files and an unsaved draft, update
+- [x] Tested on a clean machine per system: install the real 0.22.5, give it settings, files and an unsaved draft, update
       through a feed of the test's own, then check that one app is left, that it opens, and that everything is there.
       Also with an interrupted download and a full disk.
+      **Proof:** the same run, on every system; one app is left and it runs. On five Linux distributions the package also
+      installs over 0.22.5 with and without recommended packages, and opens a document. In the run's first attempt two
+      jobs ended before 1.0.0 was there: a server of openSUSE did not answer, and once 0.22.5 on Windows never connected to
+      its own MCP server. **It cannot show** the release key, GitHub's own redirects, the buttons of the old update window
+      and Apple's notarization.
 
 ### 5. The release path
 
@@ -121,12 +131,15 @@ their choosing a new app, and nothing of theirs may be lost.
       **1.0.0-beta.1**, downloaded by hand, then **1.0.0**.
       **Proof:** `bun run check:version` in the gate; `bun run version:set 1.0.0-beta.1` changes them all, and the packages
       of all three systems carry the pre-release.
-- [ ] Recommended for the beta: keep its own name and data, so that it can stand beside 0.22.5. Then settle what happens
+- [x] Recommended for the beta: keep its own name and data, so that it can stand beside 0.22.5. Then settle what happens
       to that data when 1.0.0 replaces it.
       The beta is built with its own name and data. **Decided:** 1.0.0 offers to import that data (ADR-077).
-- [ ] The npm package `@pairdraw/mcp` 0.22.5 offers 177 tools under old names, the native app 40.
-      **Decided:** the server is inside the app and the npm package retires (ADR-033 stands). No native package holds
-      `pairdraw-mcp` yet, though the switch in Settings, AI assistants starts it.
+- [x] The npm package `@pairdraw/mcp` 0.22.5 offers 177 tools under old names, the native app 40.
+      **Decided:** the server is inside the app and the npm package retires (ADR-033 stands). **Proof:** every package holds
+      `pairdraw-mcp`, and it answers from the installed place: the release rehearsal
+      ([52436764020](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52436764020)) checks the packages of all six
+      targets, only looked at on Windows for ARM, which its machine cannot start. All 1,029 recorded MCP cases match on the
+      three systems. What becomes of `pairdraw-connect`, which was in that npm package, the owner decides.
 
 ### 6. Known gaps
 
@@ -145,22 +158,25 @@ Some may be closed on `native/linux-windows` already; check before you start.
       `models`.
       **Proof:** `rust/app/tests/{tokens,help}.rs`; `rust/shared/core-rpc` answers the read commands as the web app does,
       1,919 of 1,919. Three commands answer `{}` there as in the web app.
-- [ ] `/rpc` gives real answers to `font-status`, `query` and `tokens` (the owner's choice of 2026-12-28).
+- [x] `/rpc` gives real answers to `font-status`, `query` and `tokens` (the owner's choice of 2026-12-28).
+      **Proof:** `rust/shared/core-rpc/tests/replay.rs` compares them with what the web app's commands give once awaited, and
+      `rust/desktop/tests/mcp.rs` asks for them in the app. Half an emoji becomes U+FFFD, where the web app writes `\ud83d`.
 - [x] The export card calls every top layer a frame.
       **Proof:** it counts layers where not every file is a frame; `tests/side_panels.rs`.
-- [ ] `SKILL.md` and `scene-graph.md` against the code.
+- [x] `SKILL.md` and `scene-graph.md` against the code.
       `scene-graph.md` is right. `SKILL.md` is rewritten, not merged. **Decided:** the recorded answers of `read_skill` may be
-      renewed for its text, and no other recording.
+      renewed for its text, and no other recording. **Proof:** done in `65ca499f`; the MCP tests pass on the three systems.
 - [x] Caches without a limit.
       **Proof:** the renderer's caches have the web app's limits, decoded images 512 MB (`renderer/src/cache.rs`).
 - [x] A connector whose box and bends stay the same is not saved.
       **Proof:** `rust/desktop/tests/save_parts.rs` finds the route of every connector in the saved file.
-- [ ] The known differences are repaired where the native app is wrong (the owner's choice of 2026-12-28): 8 of
+- [x] The known differences are repaired where the native app is wrong (the owner's choice of 2026-12-28): 8 of
       `design-jsx-graph-rs`, 2 of `core-design-tokens-css-rs`, and the pictures of `circle-text.fig` over MCP.
       The 2 are repaired (678 of 678). The 8 are not wrong: the recorder's own codec sorts the keys of a colour when it
       hands over the graph (`a, b, g, r`), and a colour without a helper is printed in that order; no colour in the web app
       has it, and printing it would change exports that are right. The pictures
-      were a fault and are repaired: exports are drawn at CanvasKit's precision (ADR-073).
+      were a fault and are repaired: exports are drawn at CanvasKit's precision (ADR-073), and the MCP tests pass on macOS
+      for the first time ([52436764005](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52436764005)).
 - [x] The memory of a large document: the way records and layers are held is rewritten.
       **Proof:** `nuxtui.fig` peaks at 3,304 MB where the web app takes 5,014 on the same runner, and opens in 27.0 s
       where it takes 36.4; 3,048 MB on Windows (`3ad4d4fc`, one run each,

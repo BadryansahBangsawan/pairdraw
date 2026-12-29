@@ -231,6 +231,7 @@ Some may be closed on `native/linux-windows` already; check before you start.
 
 - [ ] Everything above is ticked or parked by the owner, with the reason here.
 - [ ] The owner says yes to 1.0.0-beta.1, later to 1.0.0; the merge into `main` goes with it.
+- The steps, who does each, and the way back: [`native-release.md`](native-release.md).
 
 ## The owner decides
 

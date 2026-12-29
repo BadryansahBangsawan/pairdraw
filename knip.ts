@@ -111,7 +111,7 @@ const config: KnipConfig = {
     './pairdraw-cloud.toml'
   ],
   // System tools some code and tests run when installed; ffmpeg encodes CLI videos.
-  ignoreBinaries: ['ffmpeg', 'figma-use', 'identify', 'magick', 'open', 'osascript'],
+  ignoreBinaries: ['ffmpeg', 'figma-use', 'identify', 'magick', 'open', 'osascript', 'taskkill'],
   workspaces: {
     '.': {
       ignoreDependencies: [

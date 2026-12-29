@@ -2570,7 +2570,7 @@ fn run_gui(options: &Options) -> Result<(), String> {
                 rest.look();
                 for window in windows::all() {
                     let mut shell = window.shell.borrow_mut();
-                    shell.tick_services(Some(pairdraw_desktop::services::now_epoch_ms()));
+                    shell.tick_services(Some(Instant::now()));
                     if shell.browser_hub().state.borrow().open {
                         shell.browser_pump();
                     }
@@ -2816,6 +2816,9 @@ fn build_gui_window(
         let label = label.to_owned();
         let drag = file_drag::FileDrag::new(ui.as_weak(), std::rc::Weak::clone(&shell));
         ui.window().on_winit_window_event(move |_, event| {
+            if let Some(shell) = shell.upgrade() {
+                shell::nudge_window_event(&shell, event);
+            }
             drag.event(event);
             if let winit::event::WindowEvent::ScaleFactorChanged { scale_factor, .. } = event
                 && let Some(ui) = ui_weak.upgrade()

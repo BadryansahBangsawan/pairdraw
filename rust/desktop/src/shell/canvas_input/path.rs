@@ -256,6 +256,17 @@ impl App {
         editor.flush_nudge(graph)
     }
 
+    /// The nudges still waiting for their pause become one undo step now, before what comes next
+    /// changes the document.
+    pub(crate) fn end_nudges(&mut self) -> Done<()> {
+        let steps = self.editor.undo.changes();
+        self.editor.flush_nudge(self.document.graph_mut())?;
+        if self.editor.undo.changes() != steps {
+            self.catch_up();
+        }
+        Ok(())
+    }
+
     /// Escape: the path is done, its changes one undo step. Returns whether one was open.
     pub fn finish_path(&mut self) -> Done<bool> {
         let measurer = self.render.font_host().map(|host| host.install());

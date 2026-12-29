@@ -81,12 +81,15 @@ pub fn encode_document_for_path(
     encode_with_warnings(document, path, shown).map(|(bytes, _)| bytes)
 }
 
+/// A document as the bytes of a file, and what the format could not hold.
+pub(crate) type BuiltFile = (Vec<u8>, Vec<JsValue>);
+
 /// [`encode_document_for_path`], and what the format could not hold (`ExportResult.warningDetails`).
 fn encode_with_warnings(
     document: &mut Document,
     path: &str,
     shown: &JsString,
-) -> Result<(Vec<u8>, Vec<JsValue>), String> {
+) -> Result<BuiltFile, String> {
     if !path.to_ascii_lowercase().ends_with(".pen") {
         let name = app_documents::files::document_name_from_fig_path(path);
         return Ok((document.fig_bytes(&name, Some(shown))?, Vec::new()));
@@ -640,16 +643,25 @@ impl App {
     /// Writes the document to `path` as a `.fig` (or `.pen` for a `.pen` path) through
     /// `desktop-services`' atomic writer, and marks it saved.
     pub fn save_to(&mut self, path: &str) -> Result<(), String> {
+        let file = self.build_file(path)?;
+        self.write_file(path, file)
+    }
+
+    /// The first half of `save_to`, which can take a while: the bytes, and what `path`'s format
+    /// cannot hold.
+    pub(crate) fn build_file(&mut self, path: &str) -> Result<BuiltFile, String> {
         self.catch_up();
         self.write_warnings.clear();
-        let encoded = encode_with_warnings(&mut self.document, path, &self.page_id);
-        let (bytes, warnings) = match encoded {
-            Ok(encoded) => encoded,
-            Err(error) => {
-                self.services.note_encode_failed(&error);
-                return Err(error);
-            }
-        };
+        encode_with_warnings(&mut self.document, path, &self.page_id)
+            .inspect_err(|error| self.services.note_encode_failed(error))
+    }
+
+    /// The second half of `save_to`: writes what `build_file` made.
+    pub(crate) fn write_file(
+        &mut self,
+        path: &str,
+        (bytes, warnings): BuiltFile,
+    ) -> Result<(), String> {
         self.services.note_write_started();
         match self.services.write_atomic(path, &bytes) {
             Ok(()) => {

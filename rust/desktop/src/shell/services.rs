@@ -4,16 +4,20 @@
 
 use crate::shell::language::{native, tr_count};
 use std::collections::VecDeque;
+use std::time::Instant;
 
 use desktop_services::atomic_write::WriteDocumentErrorCode;
 use desktop_services::autosave::SaveOutcome;
 use desktop_services::close::{
     CloseChoice, CloseResult, DocumentState, QuitAction, ReviewUnsavedChoice, confirm_all_documents,
 };
-use desktop_services::recovery::{RecoveryEffect, RecoverySnapshotInput, RecoverySnapshotMeta};
+use desktop_services::recovery::{
+    RecoveryEffect, RecoverySnapshotInput, RecoverySnapshotMeta, RecoveryWriteRequest,
+};
 use desktop_services::save::SaveFailure;
 use desktop_services::watch::{
     AutosaveDiskCheck, DiskChangeAction, DiskChangeAnswer, DiskChangeChoice, DiskChangeQueue,
+    WatchOutcome,
 };
 use pairdraw_mcp_install::{
     MCPClientChange, MCPClientChangeFailure, MCPClientState, MCPClientStatus, McpClientId,
@@ -40,6 +44,17 @@ fn fill(template: &str, name: &str, value: &str) -> String {
     template.replace(&format!("{{{name}}}"), value)
 }
 
+/// What a save finds in the place of the document's own file.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DiskBeforeSave {
+    /// The file last read or written: the save may write over it.
+    Same,
+    /// Another program wrote it. The question is open, or a document without changes took it over.
+    Changed,
+    /// It is not there any more: the document follows it to its new name, or has no file now.
+    Elsewhere,
+}
+
 /// Active shell state for U5 desktop services.
 #[derive(Default)]
 pub struct DesktopServicesUi {
@@ -47,6 +62,8 @@ pub struct DesktopServicesUi {
     pub disk_change_queue: DiskChangeQueue,
     /// Tab ids paired with each queued disk-change question id.
     pub disk_change_tabs: VecDeque<(u64, String)>,
+    /// Tabs whose save waits for the answer: keeping one's own version is that save.
+    pub(super) saves_waiting: std::collections::BTreeSet<String>,
     /// Current recovery snapshot list shown by `RecoveryDialog`.
     pub recovery_snapshots: Vec<RecoverySnapshotMeta>,
     /// Whether `RecoveryDialog` is open.
@@ -539,7 +556,19 @@ impl Shell {
     pub fn save_failure_action(&mut self, action: i32) {
         if matches!(action, 0 | 2) {
             let id = self.workspace.borrow().registry.active_tab_id().to_owned();
-            self.save_tab(&id, action == 0);
+            // A new design that did not reach its draft has no file to try again.
+            let drafted = self
+                .app()
+                .filter(|app| action == 2 && app.borrow().path.is_none() && self.drafts_on());
+            match drafted {
+                Some(app) if !app.borrow().services.file_lost() => {
+                    self.persist_draft(&app);
+                    self.refresh_workspace();
+                }
+                _ => {
+                    self.save_tab(&id, action == 0);
+                }
+            }
         } else {
             self.open_settings_at(SettingsPage::Log);
         }
@@ -550,17 +579,18 @@ impl Shell {
         let Some(app) = self.workspace.borrow().app_of(tab_id) else {
             return;
         };
-        let path_and_name = {
-            let app = app.borrow();
-            let path = app.path.clone();
-            let name = app.document_name();
-            (path, name)
-        };
-        let (Some(path), doc_name) = path_and_name else {
+        let path = app.borrow().path.clone();
+        let Some(path) = path else {
             app.borrow_mut()
                 .services
                 .autosave_finished(SaveOutcome::Skipped);
             return;
+        };
+        // Building the file can take a while, so the disk is looked at right before the write.
+        let encoded = {
+            let app = &mut *app.borrow_mut();
+            app.catch_up();
+            crate::encode_document_for_path(&mut app.document, &path, &app.page_id)
         };
         let disk_check = app.borrow().services.check_disk_before_autosave(&path);
         match disk_check {
@@ -574,22 +604,14 @@ impl Shell {
                 app.borrow_mut()
                     .services
                     .autosave_finished(SaveOutcome::Skipped);
-                let has_unsaved = app.borrow().has_unsaved_changes();
-                let action = app.borrow_mut().services.inspect_outside_change(
-                    &path,
-                    has_unsaved,
-                    &doc_name,
-                    true,
-                );
-                self.apply_disk_change_action(tab_id, action);
+                let outcome = app.borrow_mut().services.look_at_disk();
+                self.follow_disk(tab_id, &app, outcome);
                 return;
             }
             AutosaveDiskCheck::Proceed => {}
         }
         let result = {
             let app = &mut *app.borrow_mut();
-            app.catch_up();
-            let encoded = crate::encode_document_for_path(&mut app.document, &path, &app.page_id);
             match encoded {
                 Ok(bytes) => {
                     app.services.note_write_started();
@@ -656,69 +678,74 @@ impl Shell {
                     .recovery
                     .build_finished(bytes.is_ok());
                 if let (Ok(fig_bytes), RecoveryEffect::Write(write_req)) = (bytes, next) {
-                    let (id, document_name) = {
-                        let a = app.borrow();
-                        (a.services.recovery.id().to_owned(), a.document_name())
-                    };
-                    let ok = self
-                        .workspace
-                        .borrow_mut()
-                        .recovery_store
-                        .write(RecoverySnapshotInput {
-                            id,
-                            document_name,
-                            fig_bytes,
-                            source: write_req.source,
-                        })
-                        .is_ok();
-                    let followup = app
-                        .borrow_mut()
-                        .services
-                        .recovery
-                        .write_finished(write_req.version, ok);
-                    self.apply_recovery_effect(app, followup);
+                    self.write_recovery_copy(app, &write_req, fig_bytes);
                 }
             }
             RecoveryEffect::Write(write_req) => {
                 let bytes = app.borrow_mut().export_recovery_fig_bytes();
-                let (id, document_name) = {
-                    let a = app.borrow();
-                    (a.services.recovery.id().to_owned(), a.document_name())
-                };
-                let ok = bytes
-                    .ok()
-                    .and_then(|fig_bytes| {
-                        self.workspace
+                match bytes {
+                    Ok(fig_bytes) => self.write_recovery_copy(app, &write_req, fig_bytes),
+                    Err(_) => {
+                        let _ = app
                             .borrow_mut()
-                            .recovery_store
-                            .write(RecoverySnapshotInput {
-                                id,
-                                document_name,
-                                fig_bytes,
-                                source: write_req.source,
-                            })
-                            .ok()
-                    })
-                    .is_some();
-                let followup = app
-                    .borrow_mut()
-                    .services
-                    .recovery
-                    .write_finished(write_req.version, ok);
-                self.apply_recovery_effect(app, followup);
+                            .services
+                            .recovery
+                            .write_finished(write_req.version, false);
+                    }
+                }
             }
         }
     }
 
+    /// Writes the recovery copy. One that cannot be written is tried again, and the person is told
+    /// once that nothing keeps the changes meanwhile.
+    fn write_recovery_copy(
+        &mut self,
+        app: &std::rc::Rc<std::cell::RefCell<crate::App>>,
+        request: &RecoveryWriteRequest,
+        fig_bytes: Vec<u8>,
+    ) {
+        let (id, document_name) = {
+            let app = app.borrow();
+            (app.services.recovery.id().to_owned(), app.document_name())
+        };
+        let written = self
+            .workspace
+            .borrow_mut()
+            .recovery_store
+            .write(RecoverySnapshotInput {
+                id,
+                document_name: document_name.clone(),
+                fig_bytes,
+                source: request.source.clone(),
+            });
+        let ok = written.is_ok();
+        let (tell, followup) = {
+            let services = &mut app.borrow_mut().services;
+            let tell = if ok {
+                services.note_recovery_written();
+                false
+            } else {
+                services.note_recovery_failed()
+            };
+            (tell, services.recovery.write_finished(request.version, ok))
+        };
+        if tell {
+            let told = fill(native("recoveryCopyFailed"), "name", &document_name);
+            self.toast(&told, ToastTone::Error);
+        }
+        self.apply_recovery_effect(app, followup);
+    }
+
     /// Periodic tick for autosave, recovery snapshots, and outside-change polling.
-    pub fn tick_services(&mut self, wall_clock_ms: Option<i64>) {
+    pub fn tick_services(&mut self, now: Option<Instant>) {
         self.follow_network();
         let tabs = self.workspace.borrow().document_tabs();
         let mut any_changed = false;
-        for (tab_id, tab_name, app) in tabs {
+        for (tab_id, _, app) in tabs {
             app.borrow_mut().sync_services();
-            if let Some(now_ms) = wall_clock_ms {
-                app.borrow_mut().services.sync_wall_clock(now_ms);
+            if let Some(now) = now {
+                app.borrow_mut().services.sync_clock(now);
             }
             let clock_ms = app.borrow().services.clock_ms;
             let autosave_req = {
@@ -734,7 +761,7 @@ impl Shell {
                 any_changed = true;
             }
             any_changed |= self.tick_draft(&app);
-            let recovery_effect = app.borrow_mut().services.recovery.tick(clock_ms);
+            let recovery_effect = app.borrow_mut().services.tick_recovery();
             if recovery_effect != RecoveryEffect::None {
                 self.apply_recovery_effect(&app, recovery_effect);
             }
@@ -742,62 +769,121 @@ impl Shell {
             // Drain OS file-watcher events from `notify` (no fingerprint polling).
             let outcomes = app.borrow_mut().services.drain_watch_events();
             for outcome in outcomes {
-                match outcome {
-                    desktop_services::watch::WatchOutcome::None => {}
-                    desktop_services::watch::WatchOutcome::DiskChange => {
-                        let unsaved = app.borrow().has_unsaved_changes();
-                        let action = app
-                            .borrow_mut()
-                            .services
-                            .disk_change
-                            .on_disk_change(unsaved, &tab_name);
-                        if action != DiskChangeAction::None {
-                            self.apply_disk_change_action(&tab_id, action);
-                            any_changed = true;
-                        }
-                    }
-                    desktop_services::watch::WatchOutcome::Moved(new_path) => {
-                        let previous = {
-                            let mut app = app.borrow_mut();
-                            app.name = None;
-                            app.path.replace(new_path.clone())
-                        };
-                        let mut workspace = self.workspace.borrow_mut();
-                        if let Some(previous) = previous {
-                            workspace.forget_recent_file(&previous);
-                        }
-                        workspace.remember_recent(&new_path);
-                        any_changed = true;
-                    }
-                    desktop_services::watch::WatchOutcome::Gone => {
-                        // Save asks where from here on instead of making the old file again.
-                        let previous = {
-                            let mut app = app.borrow_mut();
-                            app.name = Some(app.document_name());
-                            app.path.take()
-                        };
-                        if let Some(previous) = previous {
-                            self.workspace.borrow_mut().forget_recent_file(&previous);
-                        }
-                        let message = fill(
-                            &text_or(
-                                "notifications",
-                                "fileMovedOrDeleted",
-                                "“{name}” was moved, renamed, or deleted. The document stays open; Save As writes a new copy.",
-                            ),
-                            "name",
-                            &tab_name,
-                        );
-                        self.toast(&message, ToastTone::Error);
-                        any_changed = true;
-                    }
-                }
+                any_changed |= self.follow_disk(&tab_id, &app, outcome);
             }
         }
         if any_changed {
             self.refresh_workspace();
         } else {
             self.refresh_save_failure_banner();
+        }
+    }
+
+    /// Does what the state of the document's file on disk calls for. Returns whether anything
+    /// changed.
+    fn follow_disk(
+        &mut self,
+        tab_id: &str,
+        app: &std::rc::Rc<std::cell::RefCell<crate::App>>,
+        outcome: WatchOutcome,
+    ) -> bool {
+        let tab_name = {
+            let workspace = self.workspace.borrow();
+            let tab = workspace.registry.get_tab(tab_id);
+            tab.map_or_else(|| app.borrow().document_name(), |tab| tab.name.clone())
+        };
+        match outcome {
+            WatchOutcome::None => false,
+            WatchOutcome::DiskChange => {
+                let unsaved = app.borrow().has_unsaved_changes();
+                let action = app
+                    .borrow_mut()
+                    .services
+                    .disk_change
+                    .on_disk_change(unsaved, &tab_name);
+                let changed = action != DiskChangeAction::None;
+                self.apply_disk_change_action(tab_id, action);
+                changed
+            }
+            WatchOutcome::Moved(new_path) => {
+                let previous = {
+                    let mut app = app.borrow_mut();
+                    app.name = None;
+                    app.path.replace(new_path.clone())
+                };
+                let mut workspace = self.workspace.borrow_mut();
+                if let Some(previous) = previous {
+                    workspace.forget_recent_file(&previous);
+                }
+                workspace.remember_recent(&new_path);
+                true
+            }
+            WatchOutcome::Gone => {
+                // Save asks where from here on instead of making the old file again.
+                let previous = {
+                    let mut app = app.borrow_mut();
+                    app.name = Some(app.document_name());
+                    // Only this window holds the document now.
+                    app.mark_changed();
+                    app.path.take()
+                };
+                if let Some(previous) = previous {
+                    self.workspace.borrow_mut().forget_recent_file(&previous);
+                }
+                let message = fill(
+                    &text_or(
+                        "notifications",
+                        "fileMovedOrDeleted",
+                        "“{name}” was moved, renamed, or deleted. The document stays open; Save As writes a new copy.",
+                    ),
+                    "name",
+                    &tab_name,
+                );
+                self.toast(&message, ToastTone::Error);
+                true
+            }
+        }
+    }
+
+    /// Before a save writes over the document's own file: the file has to be the one last read or
+    /// written, at this moment and not when the system last reported a change.
+    pub(crate) fn disk_before_save(
+        &mut self,
+        tab_id: &str,
+        app: &std::rc::Rc<std::cell::RefCell<crate::App>>,
+        path: &str,
+    ) -> DiskBeforeSave {
+        if app.borrow().services.disk_change.is_pending() {
+            return DiskBeforeSave::Changed;
+        }
+        if !app.borrow().services.disk_differs(path) {
+            return DiskBeforeSave::Same;
+        }
+        let outcome = app.borrow_mut().services.look_at_disk();
+        let says = match &outcome {
+            WatchOutcome::None => DiskBeforeSave::Same,
+            WatchOutcome::DiskChange => DiskBeforeSave::Changed,
+            WatchOutcome::Moved(_) | WatchOutcome::Gone => DiskBeforeSave::Elsewhere,
+        };
+        if self.follow_disk(tab_id, app, outcome) {
+            self.refresh_workspace();
+        }
+        says
+    }
+
+    /// Before a document closes: one whose file is not there any more holds the only copy, which
+    /// the system may not have reported yet.
+    pub(crate) fn notice_missing_file(
+        &mut self,
+        tab_id: &str,
+        app: &std::rc::Rc<std::cell::RefCell<crate::App>>,
+    ) {
+        if !app.borrow().services.file_missing() {
+            return;
+        }
+        let outcome = app.borrow_mut().services.look_at_disk();
+        if self.follow_disk(tab_id, app, outcome) {
+            self.refresh_workspace();
         }
     }
 
@@ -1026,8 +1112,13 @@ impl Shell {
                 Some(path) => app.borrow_mut().services.answer_disk_change(path, choice),
                 None => DiskChangeAnswer::None,
             };
-            if answer == DiskChangeAnswer::Reload {
-                self.reload_tab_from_disk(&tab_id);
+            let save_waits = self.services_ui.saves_waiting.remove(&tab_id);
+            match answer {
+                DiskChangeAnswer::Reload => self.reload_tab_from_disk(&tab_id),
+                DiskChangeAnswer::KeepMine if save_waits => {
+                    self.save_tab(&tab_id, false);
+                }
+                DiskChangeAnswer::KeepMine | DiskChangeAnswer::None => {}
             }
         }
     }
@@ -1205,6 +1296,9 @@ impl Shell {
         let open = self.workspace.borrow().document_tabs();
         for (_, _, app) in &open {
             self.settle(app);
+        }
+        for (tab_id, _, app) in &open {
+            self.notice_missing_file(tab_id, app);
         }
         self.flush_all_autosaves();
         for (_, _, app) in &open {

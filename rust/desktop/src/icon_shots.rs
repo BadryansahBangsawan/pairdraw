@@ -8,13 +8,14 @@ use std::sync::Arc;
 use pairdraw_desktop::{Icons, Panels, shell};
 use slint::{ComponentHandle as _, Model as _};
 
-use crate::icon_stub::{IconStub, Mode};
+use crate::icon_stub::{FONT, IconStub, Mode};
 
 const HOME: &str = "material-symbols-rounded:home";
 const LONG: &str = "long-set:an-extremely-long-icon-name-that-never-fits-in-one-line-01";
 
 pub fn show(shell: &Rc<RefCell<shell::Shell>>, name: &str) -> Result<(), String> {
-    if crate::icon_stub::font_is_missing() {
+    // The font is in Git LFS: a checkout without it has a few lines that name it.
+    if FONT.starts_with(b"version https://git-lfs") {
         return Err("the icon font is only named, not there: run `git lfs pull`".to_owned());
     }
     let window = pairdraw_desktop::headless_window().ok_or_else(|| "no window".to_owned())?;

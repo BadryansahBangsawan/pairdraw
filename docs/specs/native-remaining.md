@@ -138,10 +138,10 @@ their choosing a new app, and nothing of theirs may be lost.
       The beta is built with its own name and data. **Decided:** 1.0.0 offers to import that data (ADR-077).
 - [x] The npm package `@pairdraw/mcp` 0.22.5 offers 177 tools under old names, the native app 40.
       **Decided:** the server is inside the app and the npm package retires (ADR-033 stands). **Proof:** every package holds
-      `pairdraw-mcp`, and it answers from the installed place: the release rehearsal
-      ([52436764020](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52436764020)) checks the packages of all six
-      targets, only looked at on Windows for ARM, which its machine cannot start. All 1,029 recorded MCP cases match on the
-      three systems. What becomes of `pairdraw-connect`, which was in that npm package, the owner decides.
+      `pairdraw-mcp`. From the packaged .app (both chips), .deb and AppImage (x64 and ARM), .msi and .zip it answers and
+      reaches the app; in the .rpm, the .exe setup and the packages for Windows on ARM it was only looked for (rehearsal
+      [52436764020](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52436764020), `3ad4d4fc`). All 1,029 recorded MCP cases match on the three systems.
+      What becomes of `pairdraw-connect`, which was in that npm package, the owner decides.
 
 ### 6. Known gaps
 

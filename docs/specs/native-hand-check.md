@@ -51,7 +51,7 @@ agents: quit the installed one first.
 21. Assets, Manage libraries, Publish library: Enter in the name, the ID or the description publishes.
 22. With an image key in Settings, Images: "Generate image…" from Command+K. The caret is already in the prompt, no
     first letter is lost, and Command+Enter sends it.
-23. In the picker of variables or of styles, move with Tab to Close and press Enter: the picker closes and nothing is
+23. In the picker of variables or of styles, go with Tab or Shift+Tab to Close and press Enter: the picker closes and nothing is
     picked.
 
 ## Files and windows

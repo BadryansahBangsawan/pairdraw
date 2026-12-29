@@ -574,6 +574,13 @@ fn a_new_design_is_kept_as_a_draft_and_opens_from_home() {
     shell().borrow_mut().close_tab(&id);
     wait(20);
     assert_eq!(entry_names(), ["Untitled"]);
+    let picture = || {
+        home_files()[0]
+            .frames
+            .row_data(0)
+            .is_some_and(|frame| frame.picture.size().width > 1)
+    };
+    once_read(picture);
     click(center("Untitled"));
     let shapes = headless_app()
         .expect("draft")

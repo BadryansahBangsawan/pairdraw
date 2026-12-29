@@ -334,12 +334,15 @@ impl Shell {
     fn draft_preview(&mut self, draft: &DraftMeta) -> Option<slint::Image> {
         let key = (draft.id.clone(), draft.updated_at.clone());
         if let Some(preview) = self.home_lists.previews.get(&key) {
-            return preview.clone();
+            return preview.clone().or_else(|| self.drawn_draft(&key));
         }
-        let preview = self
-            .read_draft(&draft.id)
-            .ok()
-            .and_then(|(_, bytes)| super::thumbnails::bytes_thumbnail(&bytes));
+        let bytes = self.read_draft(&draft.id).ok().map(|(_, bytes)| bytes);
+        let preview = bytes
+            .as_deref()
+            .and_then(super::thumbnails::bytes_thumbnail);
+        if let (None, Some(bytes)) = (&preview, bytes) {
+            self.draw_draft(&key, bytes);
+        }
         self.home_lists.previews.insert(key, preview.clone());
         preview
     }

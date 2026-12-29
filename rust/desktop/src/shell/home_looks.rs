@@ -54,9 +54,15 @@ pub(super) struct Look {
     pub words: Vec<Word>,
 }
 
+/// What the worker reads: a file, and whether as the large one, or a draft that carries no preview.
+enum Job {
+    File(String, bool),
+    Draft(Vec<u8>),
+}
+
 #[derive(Default)]
 struct Queue {
-    files: VecDeque<(Key, bool)>,
+    waiting: VecDeque<(Key, Job)>,
     running: bool,
     read: Vec<(Key, Read)>,
 }
@@ -96,8 +102,39 @@ impl Shell {
     /// Takes what was read since, and has those of `files` read that nobody asked for yet, in this order, the first
     /// `large` of them with more frames and more detail.
     pub(super) fn load_home_looks(&self, files: &[Key], large: usize) {
+        self.take_home_looks();
+        let new = files
+            .iter()
+            .enumerate()
+            .filter_map(|(at, key)| {
+                let mut looks = self.home_looks.borrow_mut();
+                let large = at < large;
+                // What was read large serves small too.
+                let new = (large || !looks.asked.contains(&(key.clone(), true)))
+                    && looks.asked.insert((key.clone(), large));
+                new.then(|| (key.clone(), Job::File(key.0.clone(), large)))
+            })
+            .collect();
+        self.read_home_looks(new);
+    }
+
+    /// Has the page of a draft drawn. A draft is written while the person draws, so it goes without a preview: that
+    /// would hold up the window, here it costs it nothing.
+    pub(super) fn draw_draft(&self, key: &Key, bytes: Vec<u8>) {
+        let asked = (key.clone(), false);
+        if bytes.len() as u64 <= LARGEST && self.home_looks.borrow_mut().asked.insert(asked) {
+            self.read_home_looks(vec![(key.clone(), Job::Draft(bytes))]);
+        }
+    }
+
+    pub(super) fn drawn_draft(&self, key: &Key) -> Option<slint::Image> {
+        self.take_home_looks();
+        let look = self.home_look(key)?;
+        look.frames.first().map(|(_, _, picture)| picture.clone())
+    }
+
+    fn take_home_looks(&self) {
         let mut looks = self.home_looks.borrow_mut();
-        let looks = &mut *looks;
         let queue = Arc::clone(&looks.queue);
         let Ok(mut queue) = queue.lock() else {
             return;
@@ -115,33 +152,33 @@ impl Shell {
             };
             looks.keep(key, look);
         }
-        let new: Vec<(Key, bool)> = files
-            .iter()
-            .enumerate()
-            .map(|(at, key)| (key.clone(), at < large))
-            .filter(|(key, large)| {
-                // What was read large serves small too.
-                (*large || !looks.asked.contains(&(key.clone(), true)))
-                    && looks.asked.insert((key.clone(), *large))
-            })
-            .collect();
-        queue.files.extend(new);
-        if queue.running || queue.files.is_empty() {
+    }
+
+    fn read_home_looks(&self, new: Vec<(Key, Job)>) {
+        let shared = Arc::clone(&self.home_looks.borrow().queue);
+        let Ok(mut queue) = shared.lock() else {
+            return;
+        };
+        queue.waiting.extend(new);
+        if queue.running || queue.waiting.is_empty() {
             return;
         }
         queue.running = true;
         drop(queue);
-        let queue = Arc::clone(&looks.queue);
+        let queue = Arc::clone(&shared);
         let window = self.window.clone();
         let work = move || {
-            while let Some((key, large)) = next(&queue) {
-                let read = read(&key.0, if large { LARGE } else { SMALL });
+            while let Some((key, job)) = next(&queue) {
+                let read = match job {
+                    Job::File(path, large) => read(&path, if large { LARGE } else { SMALL }),
+                    Job::Draft(bytes) => page_of(&bytes).unwrap_or_default(),
+                };
                 let Ok(mut queue) = queue.lock() else {
                     return;
                 };
                 queue.read.push((key, read));
                 // The last one tells the window that nothing more comes.
-                queue.running = !queue.files.is_empty();
+                queue.running = !queue.waiting.is_empty();
                 let done = !queue.running;
                 drop(queue);
                 tell(&window);
@@ -151,7 +188,7 @@ impl Shell {
             }
         };
         if crate::end::spawn_drawing(work).is_err()
-            && let Ok(mut queue) = looks.queue.lock()
+            && let Ok(mut queue) = shared.lock()
         {
             queue.running = false;
         }
@@ -159,9 +196,9 @@ impl Shell {
 }
 
 /// The next file to read; without one the worker has stopped.
-fn next(queue: &Mutex<Queue>) -> Option<(Key, bool)> {
+fn next(queue: &Mutex<Queue>) -> Option<(Key, Job)> {
     let mut queue = queue.lock().ok()?;
-    let next = queue.files.pop_front().filter(|_| !crate::end::ending());
+    let next = queue.waiting.pop_front().filter(|_| !crate::end::ending());
     queue.running = next.is_some();
     next
 }
@@ -190,6 +227,18 @@ fn read(path: &str, detail: (usize, f64)) -> Read {
         return Read::default();
     }
     look_at(|| Document::open(path), detail).unwrap_or_default()
+}
+
+/// The first page of a draft as one picture, the one a saved file carries.
+fn page_of(bytes: &[u8]) -> Option<Read> {
+    let mut document = Document::open_fig(bytes).ok()?;
+    let page = document.first_page()?;
+    let (drawn, _) = core_export::fig_thumbnail(document.graph_mut(), &page);
+    let picture = decode(&drawn?.png)?;
+    Some(Read {
+        frames: vec![(picture.width() as f32, picture.height() as f32, picture)],
+        ..Read::default()
+    })
 }
 
 /// How many faces the process has registered so far.

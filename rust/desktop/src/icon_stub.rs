@@ -9,7 +9,7 @@ use desktop_media::http::{
 use pairdraw_mcp_host::HttpClientSource;
 use serde_json::{Map, Value, json};
 
-const FONT: &[u8] =
+pub const FONT: &[u8] =
     include_bytes!("../../../tests/fixtures/fonts/MaterialSymbolsRounded-home-dark_mode.ttf");
 const SHAPES: [&str; 8] = [
     "<path d=\"M3 11 12 3l9 8v10h-6v-6H9v6H3z\"/>",
@@ -22,11 +22,6 @@ const SHAPES: [&str; 8] = [
     "<path d=\"M3 6h18M3 12h18M3 18h18\"/>",
 ];
 const NAMES: &str = "home heart star circle square triangle menu user settings search bell mail camera image folder file lock unlock eye trash edit plus minus check x arrow-up arrow-down arrow-left arrow-right calendar clock map pin phone globe link cloud sun moon zap flag bookmark tag gift shopping-cart credit-card music video mic volume play pause stop download upload share copy save printer";
-
-/// The font is in Git LFS: a checkout without it has a few lines that name it.
-pub fn font_is_missing() -> bool {
-    FONT.starts_with(b"version https://git-lfs")
-}
 
 /// How the services answer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

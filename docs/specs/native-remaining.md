@@ -76,7 +76,9 @@ There is no deadline. The owner wants everything finished and stable first.
       **On Linux, the only system where both were measured:** every file opens faster, and the peak of
       `nuxtui.fig` is below the web app's (3,304 MB, web 5,014). Not reached: an idle window (394 MB, web 335), panning and zooming in 10,000 layers without a
       graphics card (45 and 55 ms, web 33 and 17), see "The owner decides".
-- [ ] The comparisons with the web app stay exact, above all `core-editor-e9-rs` and `fig-patch-rs`.
+- [x] The comparisons with the web app stay exact, above all `core-editor-e9-rs` and `fig-patch-rs`.
+      **Proof:** every recorded comparison replayed on macOS after the rewrite of how layers are held
+      ([52436764041](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52436764041), `3ad4d4fc`): only the 8 of `design-jsx-graph-rs` differ, which are not wrong (part 6).
 
 Known from reading: every record is decoded whole at the start and copied up to four times (`Reader::open`, `whole`,
 `Interpreter::new`, `SourceIndex::create`), and the blobs are JSON numbers of about 72 bytes per byte. The web app keeps

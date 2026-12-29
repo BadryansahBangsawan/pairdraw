@@ -35,6 +35,10 @@ is published) and pairdraw.dev.
    native workflows pass too.
 3. **Lead:** merges into `main` by fast-forward, so the tag names the rehearsed commit. `main` has no branch protection,
    ruleset or required check. *Seen:* `git log -1 origin/main` is the release commit, and Site did not run.
+   A pull request would add CI, which fails on 2026-12-29 whatever the release: five old commit messages
+   (`check:commits`), the folder layout below `rust/parity` and `tools/checks/docs/tests` (`check:arch`), and a new
+   advisory for `vite` (`check:audit`). From then on the nightly App E2E and Heavy tests run on the merged code, and
+   no workflow tests Rust on `main`.
 4. **Lead:** `git tag v1.0.0-beta.1 <that commit> && git push origin v1.0.0-beta.1`.
    *Seen:* Build passes (`plan`, `frontend`, six `native`, `publish`); without a cache the slowest job took 110 of its
    350 minutes. App E2E also starts on the tag and holds nothing back.

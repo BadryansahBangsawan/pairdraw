@@ -1,13 +1,28 @@
 {
-  "from": 52290560316,
-  "linux": [],
-  "windows": [],
-  "macos": [
+  "from": 52436764046,
+  "linux": [
     {
-      "name": "measure",
-      "run": "measure.py --only frames --runs 5",
-      "minutes": 170,
+      "name": "files",
+      "run": "measure.py --only start,files --runs 5",
+      "minutes": 200,
+      "files": true,
+      "web": "--only start,files --runs 5"
+    },
+    {
+      "name": "big",
+      "run": "measure.py --only big --runs 5",
+      "minutes": 350,
+      "files": true,
+      "web": "--only big --runs 5"
+    }
+  ],
+  "windows": [
+    {
+      "name": "files",
+      "run": "measure.py --only start,files,big --runs 5",
+      "minutes": 350,
       "files": true
     }
-  ]
+  ],
+  "macos": []
 }

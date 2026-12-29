@@ -24,6 +24,7 @@ use pairdraw_desktop::{
 use pairdraw_mcp_server::{ToolCallReply, ToolCallRequest};
 use scene_graph::types::{JsString, NodeField, NodePatch, NodeType, Slot};
 use serde_json::{Value, json};
+use slint::Model as _;
 use ui_theme::theme::AppTheme;
 
 const SAVE: i32 = 0;
@@ -1355,6 +1356,35 @@ fn autosave_follows_the_steady_clock() {
     assert_ne!(on_disk(&path), POSTER);
 }
 
+// -- 26: a recovery copy that cannot be written ----------------------------------------------------
+
+fn a_recovery_copy_that_fails_is_told_and_tried_again() {
+    let dir = start("copy-fails");
+    open_poster(&dir);
+    autosave_off();
+    let window = pairdraw_desktop::headless_window().expect("window");
+    let told = || {
+        let toasts = window.get_toasts();
+        toasts
+            .iter()
+            .filter(|toast| toast.message.contains("recovery copy"))
+            .count()
+    };
+    // A file where the folder of the copies goes.
+    let blocked = dir.join("blocked");
+    std::fs::write(&blocked, "").expect("write");
+    shell().borrow().workspace.borrow_mut().recovery_store =
+        RecoveryStoreHandle::with_dir(blocked.clone());
+    draw();
+    later(LATER);
+    assert_eq!(told(), 1, "not a word");
+    later(60_000);
+    assert_eq!(told(), 1, "said once");
+    std::fs::remove_file(&blocked).expect("remove");
+    later(60_000);
+    assert_eq!(copies().len(), 1, "without another edit");
+}
+
 // -- 24: Save As opens beside the document ---------------------------------------------------------
 
 struct AskedFolders(Rc<RefCell<Vec<Option<PathBuf>>>>);
@@ -1466,6 +1496,10 @@ fn nothing_made_is_lost() {
         ("23 nudge, agent", an_agents_edit_after_a_nudge),
         ("23 nudge, panel", a_panels_edit_after_a_nudge),
         ("25 clock", autosave_follows_the_steady_clock),
+        (
+            "26 copy",
+            a_recovery_copy_that_fails_is_told_and_tried_again,
+        ),
         ("24 save as", save_as_opens_beside_the_document),
     ];
     let only = std::env::var("SAFE_ONLY").unwrap_or_default();

@@ -358,6 +358,9 @@ impl FileWatcher {
     }
 }
 
+/// The pause before a recovery copy that could not be written is tried again.
+const RECOVERY_RETRY_MS: u64 = 30_000;
+
 /// Per-document lifecycle state for autosave, recovery, outside-change watching, and save errors.
 pub struct DocumentServices {
     pub autosave: AutosaveMachine,
@@ -374,6 +377,8 @@ pub struct DocumentServices {
     /// closes, so it does not become a draft of its own accord.
     file_lost: bool,
     last_revision: u64,
+    recovery_retry_at: Option<u64>,
+    recovery_failure_told: bool,
     /// When `true`, autosave is armed even before the clock advances (used by `wait: autosave`).
     pub clock_ms: u64,
     /// When the clocks below were last brought up to date.
@@ -411,6 +416,8 @@ impl DocumentServices {
             save_failure: None,
             file_lost: false,
             last_revision: revision,
+            recovery_retry_at: None,
+            recovery_failure_told: false,
             synced_at: Instant::now(),
             clock_ms: 0,
             watch_clock_ms: now_epoch_ms(),
@@ -451,6 +458,8 @@ impl DocumentServices {
             save_failure: None,
             file_lost: false,
             last_revision: revision,
+            recovery_retry_at: None,
+            recovery_failure_told: false,
             synced_at: Instant::now(),
             clock_ms: 0,
             watch_clock_ms: now_ms,
@@ -740,6 +749,30 @@ impl DocumentServices {
         // What is left of a millisecond counts the next time.
         self.synced_at += Duration::from_millis(passed);
         self.advance_clock(passed);
+    }
+
+    /// The copy of the changes was not written: it is tried again after a pause. Returns whether
+    /// it is the first failure since a copy was written, the one to tell.
+    pub fn note_recovery_failed(&mut self) -> bool {
+        self.recovery_retry_at = Some(self.clock_ms.saturating_add(RECOVERY_RETRY_MS));
+        !std::mem::replace(&mut self.recovery_failure_told, true)
+    }
+
+    pub fn note_recovery_written(&mut self) {
+        self.recovery_retry_at = None;
+        self.recovery_failure_told = false;
+    }
+
+    /// What the recovery copy owes now.
+    pub fn tick_recovery(&mut self) -> RecoveryEffect {
+        if self
+            .recovery_retry_at
+            .is_some_and(|due| self.clock_ms >= due)
+        {
+            self.recovery_retry_at = None;
+            return self.recovery.persist_now();
+        }
+        self.recovery.tick(self.clock_ms)
     }
 }
 

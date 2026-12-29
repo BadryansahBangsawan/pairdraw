@@ -11,7 +11,9 @@ use desktop_services::autosave::SaveOutcome;
 use desktop_services::close::{
     CloseChoice, CloseResult, DocumentState, QuitAction, ReviewUnsavedChoice, confirm_all_documents,
 };
-use desktop_services::recovery::{RecoveryEffect, RecoverySnapshotInput, RecoverySnapshotMeta};
+use desktop_services::recovery::{
+    RecoveryEffect, RecoverySnapshotInput, RecoverySnapshotMeta, RecoveryWriteRequest,
+};
 use desktop_services::save::SaveFailure;
 use desktop_services::watch::{
     AutosaveDiskCheck, DiskChangeAction, DiskChangeAnswer, DiskChangeChoice, DiskChangeQueue,
@@ -676,58 +678,63 @@ impl Shell {
                     .recovery
                     .build_finished(bytes.is_ok());
                 if let (Ok(fig_bytes), RecoveryEffect::Write(write_req)) = (bytes, next) {
-                    let (id, document_name) = {
-                        let a = app.borrow();
-                        (a.services.recovery.id().to_owned(), a.document_name())
-                    };
-                    let ok = self
-                        .workspace
-                        .borrow_mut()
-                        .recovery_store
-                        .write(RecoverySnapshotInput {
-                            id,
-                            document_name,
-                            fig_bytes,
-                            source: write_req.source,
-                        })
-                        .is_ok();
-                    let followup = app
-                        .borrow_mut()
-                        .services
-                        .recovery
-                        .write_finished(write_req.version, ok);
-                    self.apply_recovery_effect(app, followup);
+                    self.write_recovery_copy(app, &write_req, fig_bytes);
                 }
             }
             RecoveryEffect::Write(write_req) => {
                 let bytes = app.borrow_mut().export_recovery_fig_bytes();
-                let (id, document_name) = {
-                    let a = app.borrow();
-                    (a.services.recovery.id().to_owned(), a.document_name())
-                };
-                let ok = bytes
-                    .ok()
-                    .and_then(|fig_bytes| {
-                        self.workspace
+                match bytes {
+                    Ok(fig_bytes) => self.write_recovery_copy(app, &write_req, fig_bytes),
+                    Err(_) => {
+                        let _ = app
                             .borrow_mut()
-                            .recovery_store
-                            .write(RecoverySnapshotInput {
-                                id,
-                                document_name,
-                                fig_bytes,
-                                source: write_req.source,
-                            })
-                            .ok()
-                    })
-                    .is_some();
-                let followup = app
-                    .borrow_mut()
-                    .services
-                    .recovery
-                    .write_finished(write_req.version, ok);
-                self.apply_recovery_effect(app, followup);
+                            .services
+                            .recovery
+                            .write_finished(write_req.version, false);
+                    }
+                }
             }
         }
+    }
+
+    /// Writes the recovery copy. One that cannot be written is tried again, and the person is told
+    /// once that nothing keeps the changes meanwhile.
+    fn write_recovery_copy(
+        &mut self,
+        app: &std::rc::Rc<std::cell::RefCell<crate::App>>,
+        request: &RecoveryWriteRequest,
+        fig_bytes: Vec<u8>,
+    ) {
+        let (id, document_name) = {
+            let app = app.borrow();
+            (app.services.recovery.id().to_owned(), app.document_name())
+        };
+        let written = self
+            .workspace
+            .borrow_mut()
+            .recovery_store
+            .write(RecoverySnapshotInput {
+                id,
+                document_name: document_name.clone(),
+                fig_bytes,
+                source: request.source.clone(),
+            });
+        let ok = written.is_ok();
+        let (tell, followup) = {
+            let services = &mut app.borrow_mut().services;
+            let tell = if ok {
+                services.note_recovery_written();
+                false
+            } else {
+                services.note_recovery_failed()
+            };
+            (tell, services.recovery.write_finished(request.version, ok))
+        };
+        if tell {
+            let told = fill(native("recoveryCopyFailed"), "name", &document_name);
+            self.toast(&told, ToastTone::Error);
+        }
+        self.apply_recovery_effect(app, followup);
     }
 
     /// Periodic tick for autosave, recovery snapshots, and outside-change polling.
@@ -754,7 +761,7 @@ impl Shell {
                 any_changed = true;
             }
             any_changed |= self.tick_draft(&app);
-            let recovery_effect = app.borrow_mut().services.recovery.tick(clock_ms);
+            let recovery_effect = app.borrow_mut().services.tick_recovery();
             if recovery_effect != RecoveryEffect::None {
                 self.apply_recovery_effect(&app, recovery_effect);
             }

@@ -2,3 +2,4 @@
 - A document whose file is deleted while it is open counts as unsaved, so closing it or quitting asks.
 - A new design whose draft cannot be kept, such as on a full disk, says so and offers to try again or to save elsewhere.
 - Undo after an arrow key and a quick Delete, Group, or other edit returns to the state before each step.
+- A recovery copy that cannot be written is reported once and tried again without another edit.

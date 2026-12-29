@@ -16,6 +16,7 @@ pub mod keychain;
 pub mod recovery;
 pub mod save;
 pub mod scope;
+pub mod settings_file;
 pub mod time;
 pub mod watch;
 

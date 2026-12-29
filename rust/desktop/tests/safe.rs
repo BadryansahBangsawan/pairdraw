@@ -15,15 +15,16 @@ use desktop_services::watch::RECENT_WRITE_MS;
 use pairdraw_desktop::browser::AppBrowserEditor;
 use pairdraw_desktop::mcp::DesktopMcpBridge;
 use pairdraw_desktop::services::{RecoveryStoreHandle, SharedDraftStore, source_identity_for_path};
-use pairdraw_desktop::shell::{QueuedFilePicker, Shell, key_event, windows};
+use pairdraw_desktop::shell::{FilePicker, QueuedFilePicker, Shell, key_event, windows};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
     App, Modifiers, PointerKind, allow_headless_windows, headless_app, headless_shell,
     open_headless_session,
 };
 use pairdraw_mcp_server::{ToolCallReply, ToolCallRequest};
-use scene_graph::types::{JsString, NodeField, NodePatch, Slot};
+use scene_graph::types::{JsString, NodeField, NodePatch, NodeType, Slot};
 use serde_json::{Value, json};
+use slint::Model as _;
 use ui_theme::theme::AppTheme;
 
 const SAVE: i32 = 0;
@@ -1017,6 +1018,401 @@ fn reload_drops_the_rejected_copy_and_keeps_the_preference() {
     assert_eq!(copies(), Vec::<String>::new());
 }
 
+// -- 20: a save by hand looks at the disk ----------------------------------------------------------
+
+/// Another program writes a layer of its own into the file.
+fn changed_outside(path: &str, name: &str) {
+    std::fs::write(path, POSTER.replace("Box", name)).expect("write");
+}
+
+fn draw() {
+    with(|app| app.add_rectangle(5.0, 5.0, 10.0, 10.0)).expect("rectangle");
+}
+
+fn unsaved() -> bool {
+    with(|app| app.has_unsaved_changes())
+}
+
+fn save_asks_when_the_file_just_changed() {
+    let dir = start("save-changed");
+    let path = open_poster(&dir);
+    autosave_off();
+    let asks = || {
+        draw();
+        changed_outside(&path, "Theirs");
+        shell().borrow_mut().dispatch("save");
+        assert!(on_disk(&path).contains("Theirs"), "overwritten");
+        assert!(shell().borrow().disk_change_open());
+        assert!(unsaved());
+        // Asking for the save again answers nothing.
+        shell().borrow_mut().dispatch("save");
+        assert!(on_disk(&path).contains("Theirs"), "overwritten");
+    };
+    asks();
+    shell().borrow_mut().disk_change_answer(1);
+    assert!(!shell().borrow().disk_change_open());
+    assert!(!on_disk(&path).contains("Theirs"), "mine is saved");
+    assert!(!unsaved());
+    // Right after a save of our own too.
+    asks();
+    shell().borrow_mut().disk_change_answer(0);
+    assert!(has_layer("Theirs"));
+    assert!(!unsaved());
+    draw();
+    shell().borrow_mut().dispatch("save");
+    assert!(!unsaved());
+    assert!(!shell().borrow().disk_change_open());
+}
+
+fn save_without_changes_takes_the_file_as_it_is() {
+    let dir = start("save-clean");
+    let path = open_poster(&dir);
+    changed_outside(&path, "Theirs");
+    shell().borrow_mut().dispatch("save");
+    assert!(on_disk(&path).contains("Theirs"));
+    assert!(has_layer("Theirs"));
+}
+
+fn save_on_closing_asks_when_the_file_just_changed() {
+    let dir = start("save-changed-close");
+    let path = open_poster(&dir);
+    autosave_off();
+    draw();
+    close();
+    assert!(asked());
+    changed_outside(&path, "Theirs");
+    answer(SAVE);
+    assert!(on_disk(&path).contains("Theirs"), "overwritten");
+    assert_eq!(document_count(), 1);
+    assert!(shell().borrow().disk_change_open());
+}
+
+fn an_agents_save_does_not_overwrite_a_change() {
+    let dir = start("agent-save-changed");
+    let path = open_poster_fig(&dir);
+    autosave_off();
+    let mut agent = Agent::default();
+    agent.draws("Mine");
+    let theirs = b"written by another program";
+    std::fs::write(&path, theirs).expect("write");
+    let reply = agent.ask("save_file", json!({}));
+    assert!(!reply.ok, "{:?}", reply.result);
+    assert_eq!(std::fs::read(&path).expect("read"), theirs);
+    assert!(shell().borrow().disk_change_open());
+    shell().borrow_mut().disk_change_answer(1);
+    let kept = agent.ask("save_file", json!({}));
+    assert!(kept.ok, "{:?}", kept.error);
+    assert_ne!(std::fs::read(&path).expect("read"), theirs);
+}
+
+// -- 21: a file deleted while it is open -----------------------------------------------------------
+
+fn no_file() -> bool {
+    with(|app| app.path.is_none())
+}
+
+fn a_deleted_file_leaves_the_document_unsaved() {
+    let dir = start("deleted");
+    let store = use_drafts();
+    let path = open_poster(&dir);
+    std::thread::sleep(Duration::from_millis(300));
+    later(RECENT_WRITE_MS as u64 + 200);
+    assert!(!unsaved());
+    std::fs::remove_file(&path).expect("delete");
+    until("the file is gone", no_file);
+    assert!(unsaved());
+    later(LATER);
+    assert_eq!(copies().len(), 1, "a copy until it is saved");
+    assert!(!shell().borrow_mut().request_quit());
+    answer(2);
+    close();
+    assert!(asked());
+    let next = dir.join("Next.pen");
+    answers_save_with(&next);
+    answer(SAVE);
+    assert!(next.exists());
+    assert_eq!(document_count(), 0);
+    assert_eq!(draft_count(&store), 0);
+}
+
+fn closing_right_after_the_file_was_deleted_asks() {
+    let dir = start("deleted-close");
+    let path = open_poster(&dir);
+    std::fs::remove_file(&path).expect("delete");
+    close();
+    assert!(asked());
+    answer(2);
+    assert!(!shell().borrow_mut().request_quit());
+}
+
+fn an_agent_closing_after_the_file_was_deleted_is_told() {
+    let dir = start("deleted-agent");
+    let path = open_poster(&dir);
+    let mut agent = Agent::default();
+    let document = agent.document();
+    std::fs::remove_file(&path).expect("delete");
+    let reply = agent.ask("close_file", json!({ "document_id": document }));
+    assert!(!reply.ok);
+    assert_eq!(document_count(), 1);
+}
+
+fn a_file_deleted_right_after_a_save_is_noticed() {
+    let dir = start("deleted-saved");
+    let path = open_poster(&dir);
+    std::thread::sleep(Duration::from_millis(300));
+    draw();
+    shell().borrow_mut().dispatch("save");
+    std::fs::remove_file(&path).expect("delete");
+    until("the file is gone", no_file);
+    assert!(unsaved());
+}
+
+fn save_asks_where_when_the_file_is_gone() {
+    let dir = start("deleted-save");
+    let path = open_poster(&dir);
+    autosave_off();
+    draw();
+    std::fs::remove_file(&path).expect("delete");
+    let next = dir.join("Next.pen");
+    answers_save_with(&next);
+    shell().borrow_mut().dispatch("save");
+    assert!(!Path::new(&path).exists(), "the old file came back");
+    assert!(next.exists());
+    assert!(!unsaved());
+}
+
+// -- 22: a draft that cannot be kept ---------------------------------------------------------------
+
+/// A store on a disk that is full while `full` holds.
+struct FullDisk {
+    full: Rc<std::cell::Cell<bool>>,
+    kept: MemoryDraftStore,
+}
+
+impl DraftStore for FullDisk {
+    fn list(&mut self) -> std::io::Result<Vec<desktop_services::drafts::DraftMeta>> {
+        self.kept.list()
+    }
+    fn read(
+        &mut self,
+        id: &str,
+    ) -> std::io::Result<Option<desktop_services::drafts::DraftSnapshot>> {
+        self.kept.read(id)
+    }
+    fn write(
+        &mut self,
+        input: DraftWriteInput,
+    ) -> std::io::Result<desktop_services::drafts::DraftMeta> {
+        if self.full.get() {
+            return Err(std::io::ErrorKind::StorageFull.into());
+        }
+        self.kept.write(input)
+    }
+    fn exists(&mut self, id: &str) -> std::io::Result<bool> {
+        self.kept.exists(id)
+    }
+    fn remove(&mut self, id: &str) -> std::io::Result<()> {
+        self.kept.remove(id)
+    }
+    fn clear(&mut self) -> std::io::Result<()> {
+        self.kept.clear()
+    }
+}
+
+fn a_draft_that_cannot_be_kept_says_so() {
+    start("draft-full");
+    let window = pairdraw_desktop::headless_window().expect("window");
+    let full = Rc::new(std::cell::Cell::new(true));
+    let store: Box<dyn DraftStore> = Box::new(FullDisk {
+        full: Rc::clone(&full),
+        kept: MemoryDraftStore::new(),
+    });
+    let store = Rc::new(RefCell::new(store));
+    shell().borrow().workspace.borrow_mut().drafts = Some(Rc::clone(&store));
+    shell().borrow_mut().dispatch("new");
+    draw();
+    later(LATER);
+    assert!(window.get_save_failure_visible(), "not a word");
+    let said = window.get_save_failure_heading();
+    assert!(said.contains("the disk is full"), "{said}");
+    close();
+    assert!(asked());
+    answer(2);
+    // Try again.
+    full.set(false);
+    shell().borrow_mut().save_failure_action(2);
+    assert!(!window.get_save_failure_visible());
+    assert_eq!(draft_count(&store), 1);
+    assert!(!unsaved());
+    // The next change that finds room ends the message as well.
+    full.set(true);
+    draw();
+    later(LATER);
+    assert!(window.get_save_failure_visible());
+    full.set(false);
+    draw();
+    later(LATER);
+    assert!(!window.get_save_failure_visible());
+}
+
+// -- 23: a nudge is a step of its own --------------------------------------------------------------
+
+/// The ids of the layers of a type; a page can have the name of its first layer.
+fn of_type(kind: &NodeType) -> Vec<JsString> {
+    with(|app| {
+        let nodes = app.document.graph().nodes();
+        nodes
+            .filter(|node| node.type_.value() == Some(kind))
+            .filter_map(|node| node.id.value().cloned())
+            .collect()
+    })
+}
+
+fn box_x() -> f64 {
+    let id = of_type(&NodeType::Rectangle)[0].clone();
+    with(|app| {
+        let node = app.document.graph().node(&id).expect("layer");
+        node.x.value().copied().expect("x")
+    })
+}
+
+fn key(text: &str) {
+    let event = key_event(text, false, false, false, false, false);
+    assert!(shell().borrow_mut().key_pressed(&event), "{text:?}");
+}
+
+/// Two arrow keys, `next` before the pause that ends them, and undo.
+fn nudged_before(name: &str, next: fn()) {
+    let dir = start(name);
+    open_poster(&dir);
+    let mut ids = of_type(&NodeType::Rectangle);
+    ids.extend(of_type(&NodeType::Text));
+    assert_eq!(ids.len(), 2);
+    with(|app| app.editor.set_selected_ids(ids));
+    let steps = |app: &mut App| app.editor.undo.changes();
+    let before = with(steps);
+    key("\u{F703}");
+    key("\u{F703}");
+    assert_eq!(box_x(), 2.0);
+    next();
+    assert_eq!(with(steps), before + 2, "the nudges are one step");
+    shell().borrow_mut().dispatch("edit.undo");
+    assert_eq!(box_x(), 2.0, "back before the second step");
+    shell().borrow_mut().dispatch("edit.undo");
+    assert_eq!(box_x(), 0.0, "back before the nudges");
+    shell().borrow_mut().dispatch("edit.redo");
+    assert_eq!(box_x(), 2.0);
+}
+
+fn delete_after_a_nudge() {
+    nudged_before("nudge-delete", || {
+        key("\u{7f}");
+        assert!(of_type(&NodeType::Rectangle).is_empty());
+    });
+}
+
+fn group_after_a_nudge() {
+    nudged_before("nudge-group", || {
+        shell().borrow_mut().dispatch("selection.group");
+        assert_eq!(of_type(&NodeType::Group).len(), 1);
+    });
+}
+
+fn an_opacity_key_after_a_nudge() {
+    nudged_before("nudge-opacity", || key("5"));
+}
+
+fn an_agents_edit_after_a_nudge() {
+    nudged_before("nudge-agent", || Agent::default().draws("Agent"));
+}
+
+fn a_panels_edit_after_a_nudge() {
+    use slint::winit_030::winit::event::{DeviceId, ElementState, MouseButton, WindowEvent};
+    nudged_before("nudge-panel", || {
+        let press = WindowEvent::MouseInput {
+            device_id: DeviceId::dummy(),
+            state: ElementState::Pressed,
+            button: MouseButton::Left,
+        };
+        pairdraw_desktop::shell::nudge_window_event(&shell(), &press);
+        with(|app| app.add_rectangle(5.0, 5.0, 10.0, 10.0)).expect("rectangle");
+    });
+}
+
+// -- 25: the clock ---------------------------------------------------------------------------------
+
+/// The app's timer hands over a clock that nobody can set: the time that passed is all it takes.
+fn autosave_follows_the_steady_clock() {
+    let dir = start("clock");
+    let path = open_poster(&dir);
+    let now = Instant::now();
+    shell().borrow_mut().tick_services(Some(now));
+    draw();
+    shell().borrow_mut().tick_services(Some(now));
+    assert_eq!(on_disk(&path), POSTER);
+    shell()
+        .borrow_mut()
+        .tick_services(Some(now + Duration::from_secs(4)));
+    assert_ne!(on_disk(&path), POSTER);
+}
+
+// -- 26: a recovery copy that cannot be written ----------------------------------------------------
+
+fn a_recovery_copy_that_fails_is_told_and_tried_again() {
+    let dir = start("copy-fails");
+    open_poster(&dir);
+    autosave_off();
+    let window = pairdraw_desktop::headless_window().expect("window");
+    let told = || {
+        let toasts = window.get_toasts();
+        toasts
+            .iter()
+            .filter(|toast| toast.message.contains("recovery copy"))
+            .count()
+    };
+    // A file where the folder of the copies goes.
+    let blocked = dir.join("blocked");
+    std::fs::write(&blocked, "").expect("write");
+    shell().borrow().workspace.borrow_mut().recovery_store =
+        RecoveryStoreHandle::with_dir(blocked.clone());
+    draw();
+    later(LATER);
+    assert_eq!(told(), 1, "not a word");
+    later(60_000);
+    assert_eq!(told(), 1, "said once");
+    std::fs::remove_file(&blocked).expect("remove");
+    later(60_000);
+    assert_eq!(copies().len(), 1, "without another edit");
+}
+
+// -- 24: Save As opens beside the document ---------------------------------------------------------
+
+struct AskedFolders(Rc<RefCell<Vec<Option<PathBuf>>>>);
+
+impl FilePicker for AskedFolders {
+    fn pick_open(&mut self) -> Option<String> {
+        None
+    }
+    fn pick_save(&mut self, _name: &str) -> Option<String> {
+        None
+    }
+    fn pick_save_document(&mut self, _name: &str, folder: Option<&Path>) -> Option<String> {
+        self.0.borrow_mut().push(folder.map(Path::to_path_buf));
+        None
+    }
+}
+
+fn save_as_opens_beside_the_document() {
+    let dir = start("save-as-folder");
+    let asked = Rc::new(RefCell::new(Vec::new()));
+    shell().borrow_mut().file_picker = Box::new(AskedFolders(Rc::clone(&asked)));
+    shell().borrow_mut().dispatch("new");
+    shell().borrow_mut().dispatch("save-as");
+    open_poster(&dir);
+    shell().borrow_mut().dispatch("save-as");
+    assert_eq!(*asked.borrow(), [None, Some(dir)]);
+}
+
 // -- all of it ------------------------------------------------------------------------------------
 
 /// Slint's testing platform belongs to one thread, so the scenes run one after another in a single
@@ -1069,6 +1465,42 @@ fn nothing_made_is_lost() {
             "18 reload",
             reload_drops_the_rejected_copy_and_keeps_the_preference,
         ),
+        ("20 save, changed", save_asks_when_the_file_just_changed),
+        (
+            "20 save, clean",
+            save_without_changes_takes_the_file_as_it_is,
+        ),
+        (
+            "20 save, closing",
+            save_on_closing_asks_when_the_file_just_changed,
+        ),
+        ("20 save, agent", an_agents_save_does_not_overwrite_a_change),
+        ("21 deleted", a_deleted_file_leaves_the_document_unsaved),
+        (
+            "21 deleted, close",
+            closing_right_after_the_file_was_deleted_asks,
+        ),
+        (
+            "21 deleted, agent",
+            an_agent_closing_after_the_file_was_deleted_is_told,
+        ),
+        (
+            "21 deleted, saved",
+            a_file_deleted_right_after_a_save_is_noticed,
+        ),
+        ("21 deleted, save", save_asks_where_when_the_file_is_gone),
+        ("22 draft", a_draft_that_cannot_be_kept_says_so),
+        ("23 nudge, delete", delete_after_a_nudge),
+        ("23 nudge, group", group_after_a_nudge),
+        ("23 nudge, opacity", an_opacity_key_after_a_nudge),
+        ("23 nudge, agent", an_agents_edit_after_a_nudge),
+        ("23 nudge, panel", a_panels_edit_after_a_nudge),
+        ("25 clock", autosave_follows_the_steady_clock),
+        (
+            "26 copy",
+            a_recovery_copy_that_fails_is_told_and_tried_again,
+        ),
+        ("24 save as", save_as_opens_beside_the_document),
     ];
     let only = std::env::var("SAFE_ONLY").unwrap_or_default();
     let failed: Vec<&str> = scenes

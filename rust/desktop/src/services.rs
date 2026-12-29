@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use desktop_services::autosave::{AutosaveMachine, SaveOutcome};
 use desktop_services::credentials::{
@@ -35,8 +35,8 @@ use desktop_services::watch::{
     FileFingerprint, OutsideWatch, TAURI_WATCH_DELAY_MS, WatchOutcome, check_disk_fingerprint,
     read_file_fingerprint,
 };
-use desktop_services::write_document_bytes;
 use desktop_services::{BUNDLE_IDENTIFIER, system_roots};
+use desktop_services::{classify_write_error, write_document_bytes};
 use js_json::Json;
 use notify::event::{CreateKind, ModifyKind};
 use notify::{EventKind, RecommendedWatcher, RecursiveMode};
@@ -358,6 +358,9 @@ impl FileWatcher {
     }
 }
 
+/// The pause before a recovery copy that could not be written is tried again.
+const RECOVERY_RETRY_MS: u64 = 30_000;
+
 /// Per-document lifecycle state for autosave, recovery, outside-change watching, and save errors.
 pub struct DocumentServices {
     pub autosave: AutosaveMachine,
@@ -370,10 +373,18 @@ pub struct DocumentServices {
     pub disk_change: DiskChangeGuard,
     pub last_fingerprint: Option<FileFingerprint>,
     pub save_failure: Option<SaveFailure>,
+    /// The document's file went away while it was open. Until it is saved again it asks before it
+    /// closes, so it does not become a draft of its own accord.
+    file_lost: bool,
     last_revision: u64,
+    recovery_retry_at: Option<u64>,
+    recovery_failure_told: bool,
     /// When `true`, autosave is armed even before the clock advances (used by `wait: autosave`).
     pub clock_ms: u64,
-    /// Epoch ms when the watch was opened/saved (separate from monotonic service clock).
+    /// When the clocks below were last brought up to date.
+    synced_at: Instant,
+    /// The span since the document's own last write, from the epoch time it was opened at. It runs
+    /// with the service clock: setting the computer's clock changes neither.
     pub watch_clock_ms: i64,
 }
 
@@ -403,7 +414,11 @@ impl DocumentServices {
             disk_change: DiskChangeGuard::new(),
             last_fingerprint: None,
             save_failure: None,
+            file_lost: false,
             last_revision: revision,
+            recovery_retry_at: None,
+            recovery_failure_told: false,
+            synced_at: Instant::now(),
             clock_ms: 0,
             watch_clock_ms: now_epoch_ms(),
         }
@@ -441,7 +456,11 @@ impl DocumentServices {
             disk_change,
             last_fingerprint: fingerprint,
             save_failure: None,
+            file_lost: false,
             last_revision: revision,
+            recovery_retry_at: None,
+            recovery_failure_told: false,
+            synced_at: Instant::now(),
             clock_ms: 0,
             watch_clock_ms: now_ms,
         }
@@ -484,6 +503,7 @@ impl DocumentServices {
             .is_some_and(|w| w.path() == Path::new(path));
         self.last_revision = revision;
         self.save_failure = None;
+        self.file_lost = false;
         self.last_fingerprint = read_file_fingerprint(Path::new(path));
         self.autosave.set_has_writable_source(writable);
         self.autosave.set_saved_version(revision as f64);
@@ -521,6 +541,17 @@ impl DocumentServices {
         self.autosave.set_save_failure(Some(failure));
     }
 
+    /// The draft of a new design could not be written: it shows as a failed save does.
+    pub fn note_draft_failed(&mut self, error: &std::io::Error) {
+        self.note_save_failed(&classify_write_error(Path::new(""), error));
+    }
+
+    /// The draft holds the changes again.
+    pub fn note_draft_kept(&mut self) {
+        self.save_failure = None;
+        self.autosave.clear_save_failure();
+    }
+
     /// The document could not be turned into a file: it stops autosave and shows as a failed write
     /// does.
     pub fn note_encode_failed(&mut self, error: &str) {
@@ -548,6 +579,7 @@ impl DocumentServices {
 
     /// `leaveMissingFile`: the document has no file any more.
     fn leave_missing(&mut self) {
+        self.file_lost = true;
         self.watch = None;
         self.last_fingerprint = None;
         self.file_watcher = None;
@@ -561,6 +593,50 @@ impl DocumentServices {
     pub fn check_disk_before_autosave(&self, path: &str) -> AutosaveDiskCheck {
         let current = read_file_fingerprint(Path::new(path));
         check_disk_fingerprint(self.last_fingerprint.as_ref(), current.as_ref())
+    }
+
+    /// Whether the file is not the one last read or written, such as just before a save writes
+    /// over it. A file whose folder is gone too, as on a drive that was taken out, is left to the
+    /// save to fail on, which says so.
+    pub fn disk_differs(&self, path: &str) -> bool {
+        match self.check_disk_before_autosave(path) {
+            AutosaveDiskCheck::Proceed => false,
+            AutosaveDiskCheck::DiskChange => true,
+            AutosaveDiskCheck::FailClosed => Path::new(path)
+                .parent()
+                .is_some_and(std::path::Path::is_dir),
+        }
+    }
+
+    /// Whether the document's file was there and is not any more.
+    pub fn file_missing(&self) -> bool {
+        self.last_fingerprint.is_some()
+            && self.watch.as_ref().is_some_and(|watch| {
+                std::fs::metadata(watch.path())
+                    .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
+            })
+    }
+
+    pub fn file_lost(&self) -> bool {
+        self.file_lost
+    }
+
+    /// Looks at the disk now instead of when the system reports a change.
+    pub fn look_at_disk(&mut self) -> WatchOutcome {
+        let outcome = self
+            .watch
+            .as_mut()
+            .map_or(WatchOutcome::None, OutsideWatch::look);
+        self.follow_outcome(&outcome);
+        outcome
+    }
+
+    fn follow_outcome(&mut self, outcome: &WatchOutcome) {
+        match outcome {
+            WatchOutcome::None | WatchOutcome::DiskChange => {}
+            WatchOutcome::Moved(new_path) => self.follow_moved(new_path),
+            WatchOutcome::Gone => self.leave_missing(),
+        }
     }
 
     /// Reports the result of an autosave write back to `AutosaveMachine`.
@@ -583,19 +659,16 @@ impl DocumentServices {
                 Some(watch) => watch.handle_event(&event, self.watch_clock_ms),
                 None => WatchOutcome::None,
             };
-            match &outcome {
-                WatchOutcome::None => {}
-                WatchOutcome::DiskChange => {
-                    outcomes.push(outcome);
-                }
-                WatchOutcome::Moved(new_path) => {
-                    self.follow_moved(new_path);
-                    outcomes.push(outcome);
-                }
-                WatchOutcome::Gone => {
-                    self.leave_missing();
-                    outcomes.push(outcome);
-                }
+            self.follow_outcome(&outcome);
+            if outcome != WatchOutcome::None {
+                outcomes.push(outcome);
+            }
+        }
+        // A file deleted right after a save is reported among the events of that save.
+        if self.file_missing() {
+            let outcome = self.look_at_disk();
+            if outcome != WatchOutcome::None {
+                outcomes.push(outcome);
             }
         }
         outcomes
@@ -670,13 +743,36 @@ impl DocumentServices {
         self.watch_clock_ms = self.watch_clock_ms.saturating_add(delta_ms as i64);
     }
 
-    /// Synchronizes the watch clock to real epoch ms for live GUI sessions.
-    pub fn sync_wall_clock(&mut self, now_epoch_ms: i64) {
-        if now_epoch_ms > self.watch_clock_ms {
-            let delta = (now_epoch_ms - self.watch_clock_ms) as u64;
-            self.clock_ms = self.clock_ms.saturating_add(delta);
-            self.watch_clock_ms = now_epoch_ms;
+    /// Brings the clocks up to `now` in live GUI sessions.
+    pub fn sync_clock(&mut self, now: Instant) {
+        let passed = now.saturating_duration_since(self.synced_at).as_millis() as u64;
+        // What is left of a millisecond counts the next time.
+        self.synced_at += Duration::from_millis(passed);
+        self.advance_clock(passed);
+    }
+
+    /// The copy of the changes was not written: it is tried again after a pause. Returns whether
+    /// it is the first failure since a copy was written, the one to tell.
+    pub fn note_recovery_failed(&mut self) -> bool {
+        self.recovery_retry_at = Some(self.clock_ms.saturating_add(RECOVERY_RETRY_MS));
+        !std::mem::replace(&mut self.recovery_failure_told, true)
+    }
+
+    pub fn note_recovery_written(&mut self) {
+        self.recovery_retry_at = None;
+        self.recovery_failure_told = false;
+    }
+
+    /// What the recovery copy owes now.
+    pub fn tick_recovery(&mut self) -> RecoveryEffect {
+        if self
+            .recovery_retry_at
+            .is_some_and(|due| self.clock_ms >= due)
+        {
+            self.recovery_retry_at = None;
+            return self.recovery.persist_now();
         }
+        self.recovery.tick(self.clock_ms)
     }
 }
 

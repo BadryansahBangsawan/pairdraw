@@ -20,5 +20,5 @@ pub use local_storage::local_storage;
 use crate::ReadError;
 
 fn error<T>(message: impl Into<String>) -> Result<T, ReadError> {
-    Err(ReadError(message.into()))
+    Err(ReadError::new(message))
 }

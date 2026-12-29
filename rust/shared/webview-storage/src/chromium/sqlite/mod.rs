@@ -128,7 +128,7 @@ fn zstd(value: &[u8], length: u64) -> Result<Vec<u8>, ReadError> {
                 .take(length.saturating_add(1))
                 .read_to_end(&mut unpacked)
         })
-        .map_err(|cause| ReadError(format!("compressed data is damaged: {cause}")))?;
+        .map_err(|cause| ReadError::new(format!("compressed data is damaged: {cause}")))?;
     if unpacked.len() as u64 == length {
         Ok(unpacked)
     } else {

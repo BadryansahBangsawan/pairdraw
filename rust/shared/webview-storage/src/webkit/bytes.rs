@@ -10,7 +10,7 @@ pub struct Reader<'a> {
 }
 
 pub fn cut_short() -> ReadError {
-    ReadError("the value ends too early".to_owned())
+    ReadError::new("the value ends too early")
 }
 
 impl<'a> Reader<'a> {

@@ -263,6 +263,45 @@ pub fn tool_cursor(tool: &str, panning: bool, alt: bool) -> i32 {
     }
 }
 
+/// How far `event` nudges the selection of `app`.
+fn nudge_of(
+    app: &crate::App,
+    event: &ui_commands::KeyEvent,
+    distances: &NudgePreferences,
+) -> Option<(f64, f64)> {
+    let state = NudgeState {
+        selected_count: app.editor.state.selected_ids.len(),
+        editing_text: app.input.text.is_some(),
+        ..NudgeState::default()
+    };
+    let nudge = NudgeEvent {
+        code: event.code.clone(),
+        shift_key: event.shift_key,
+        meta_key: event.meta_key,
+        ctrl_key: event.ctrl_key,
+        alt_key: event.alt_key,
+    };
+    nudge_for_key(&state, &nudge, distances)
+}
+
+/// A press anywhere in the window, or files dragged into it, ends the run of nudges first: the
+/// panels change the document without a command.
+pub fn nudge_window_event(
+    shell: &std::rc::Rc<std::cell::RefCell<Shell>>,
+    event: &slint::winit_030::winit::event::WindowEvent,
+) {
+    use slint::winit_030::winit::event::{ElementState, TouchPhase, WindowEvent};
+    let ends = match event {
+        WindowEvent::MouseInput { state, .. } => *state == ElementState::Pressed,
+        WindowEvent::Touch(touch) => touch.phase == TouchPhase::Started,
+        WindowEvent::HoveredFile(_) | WindowEvent::DroppedFile(_) => true,
+        _ => false,
+    };
+    if ends && let Ok(mut shell) = shell.try_borrow_mut() {
+        shell.end_nudges();
+    }
+}
+
 impl Shell {
     /// The toolbar, cursor and text field for the editor in front.
     pub fn refresh_canvas_ui(&mut self) {
@@ -1024,22 +1063,8 @@ impl Shell {
             }
             return false;
         }
-        let state = {
-            let app = app.borrow();
-            NudgeState {
-                selected_count: app.editor.state.selected_ids.len(),
-                editing_text: app.input.text.is_some(),
-                ..NudgeState::default()
-            }
-        };
-        let nudge = NudgeEvent {
-            code: event.code.clone(),
-            shift_key: event.shift_key,
-            meta_key: event.meta_key,
-            ctrl_key: event.ctrl_key,
-            alt_key: event.alt_key,
-        };
-        if let Some((dx, dy)) = nudge_for_key(&state, &nudge, &self.nudge_preferences()) {
+        let nudge = nudge_of(&app.borrow(), event, &distances);
+        if let Some((dx, dy)) = nudge {
             let result = {
                 let mut app = app.borrow_mut();
                 let app = &mut *app;
@@ -1195,6 +1220,25 @@ impl Shell {
         self.refresh_menu();
         (self.redraw)();
         true
+    }
+
+    /// Ends the run of nudges in front of anything else the user or an agent does, which would
+    /// otherwise be recorded as the older step of the two and undone after them.
+    pub(crate) fn end_nudges(&mut self) {
+        let ended = self.app().map(|app| app.borrow_mut().end_nudges());
+        if let Some(Err(error)) = ended {
+            self.toast(&error, super::ToastTone::Error);
+        }
+    }
+
+    /// Whether the key goes on with a run of nudges: an arrow that moves the selection, or a key
+    /// held with it.
+    pub(super) fn goes_on_nudging(&self, event: &ui_commands::KeyEvent) -> bool {
+        if matches!(event.key.as_str(), "Shift" | "Control" | "Alt" | "Meta") {
+            return true;
+        }
+        let Some(app) = self.app() else { return false };
+        nudge_of(&app.borrow(), event, &self.nudge_preferences()).is_some()
     }
 
     /// `nudgeCommitTimer` (`nudge.ts:178`): the run of nudges becomes one undo step 300 ms after

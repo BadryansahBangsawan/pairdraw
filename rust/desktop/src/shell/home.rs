@@ -7,6 +7,7 @@ use std::rc::Rc;
 
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
+use super::services::DiskBeforeSave;
 use super::{Shell, ToastTone, home_lists, text, text_or};
 use crate::workspace::CloseRequest;
 use crate::{MainWindow, RecentEntry, TabData};
@@ -498,6 +499,7 @@ impl Shell {
         let app = self.workspace.borrow().app_of(tab_id);
         if let Some(app) = app {
             self.settle(&app);
+            self.notice_missing_file(tab_id, &app);
             self.flush_autosave(tab_id, &app);
             self.persist_draft(&app);
         }
@@ -638,7 +640,15 @@ impl Shell {
                     let kind = app.borrow().editor.view.document_kind;
                     app_documents::files::document_file_name(&name, kind)
                 };
-                let Some(path) = self.file_picker.pick_save_document(&file_name) else {
+                // The document's own folder, spelled as the system's dialogs take it.
+                let folder = current
+                    .as_deref()
+                    .and_then(|path| std::path::absolute(path).ok())
+                    .and_then(|path| path.parent().map(std::path::Path::to_path_buf));
+                let Some(path) = self
+                    .file_picker
+                    .pick_save_document(&file_name, folder.as_deref())
+                else {
                     return false;
                 };
                 path
@@ -648,9 +658,24 @@ impl Shell {
         app.borrow_mut().sync_services();
         let keep = app.borrow_mut().services.recovery.persist_now();
         self.apply_recovery_effect(&app, keep);
-        let saved = app.borrow_mut().save_to(&path);
+        let built = app.borrow_mut().build_file(&path);
+        if built.is_ok() && in_place.is_some() {
+            match self.disk_before_save(tab_id, &app, &path) {
+                DiskBeforeSave::Same => {}
+                DiskBeforeSave::Changed => {
+                    let unsaved = app.borrow().has_unsaved_changes();
+                    if unsaved {
+                        self.services_ui.saves_waiting.insert(tab_id.to_owned());
+                    }
+                    return !unsaved;
+                }
+                DiskBeforeSave::Elsewhere => return self.save_tab(tab_id, false),
+            }
+        }
+        let saved = built.and_then(|file| app.borrow_mut().write_file(&path, file));
         match saved {
             Ok(()) => {
+                self.services_ui.saves_waiting.remove(tab_id);
                 self.after_save(&app, &path);
                 self.refresh_workspace();
                 let warnings = std::mem::take(&mut app.borrow_mut().write_warnings);

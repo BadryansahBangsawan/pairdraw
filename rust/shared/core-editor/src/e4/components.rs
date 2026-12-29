@@ -111,10 +111,11 @@ fn join_units(parts: Vec<Vec<u16>>, sep: &str) -> JsString {
 }
 
 impl Editor {
-    /// `createComponentPropertyId()` with the driver's counter for `crypto.getRandomValues`.
+    /// `createComponentPropertyId()`. Every document has an editor that counts from the start, so
+    /// counted ids would meet in the document that a component is copied to.
     pub(crate) fn mint_property_id(&mut self) -> JsString {
         self.e4.minted += 1;
-        JsString::from(format!("prop:{:016x}", self.e4.minted).as_str())
+        JsString::from(scene_graph::scene::uuid::component_property_id(self.e4.minted).as_str())
     }
 
     /// `deriveSlashVariantProperties`.

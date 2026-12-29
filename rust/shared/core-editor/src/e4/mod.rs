@@ -118,7 +118,7 @@ pub struct Detached {
 /// The slice's state on the editor.
 #[derive(Clone, Debug, Default)]
 pub struct State {
-    /// Property ids minted so far (`createComponentPropertyId`'s deterministic stand-in).
+    /// Property ids minted so far (`createComponentPropertyId`'s stand-in without a random source).
     pub minted: u64,
     /// Layers the component sync still has to look at.
     pub pending: IndexSet<JsString>,

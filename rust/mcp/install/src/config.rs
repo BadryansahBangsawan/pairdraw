@@ -253,12 +253,12 @@ fn create_private(path: &Path) -> std::io::Result<fs::File> {
     options.open(path)
 }
 
-/// Replaces `target` with `content` in one rename, keeping the permissions the file had; a new
-/// file is readable by its owner only.
-fn replace_file(target: &Path, content: &str) -> std::io::Result<()> {
+/// Puts `content` at `target` in one rename, with the permissions of the file `like`; without one it
+/// is readable by its owner only.
+fn write_whole(target: &Path, content: &str, like: &Path) -> std::io::Result<()> {
     let temporary = sibling(target, &format!(".pairdraw-{}.tmp", std::process::id()))
         .ok_or_else(|| std::io::Error::other("the file has no name"))?;
-    let permissions = fs::metadata(target)
+    let permissions = fs::metadata(like)
         .ok()
         .map(|metadata| metadata.permissions());
     let written = (|| {
@@ -323,7 +323,7 @@ fn write_entry(
         .to_owned()
     })?;
     // A file that links elsewhere, as dotfile managers set up, is written where it leads.
-    let target = match current {
+    let target = match &current {
         Some(_) => fs::canonicalize(&file.path).map_err(|_| "write-failed".to_owned())?,
         None => {
             let parent = file.path.parent().ok_or("write-failed")?;
@@ -332,14 +332,15 @@ fn write_entry(
         }
     };
     let mut backup = None;
-    if current.is_some() {
+    if let Some(current) = &current {
         let copy = sibling(&target, BACKUP_SUFFIX).ok_or("write-failed")?;
         if !copy.exists() {
-            fs::copy(&target, &copy).map_err(|_| "write-failed".to_owned())?;
+            // Whole or not at all: a part of the file would later pass for the original.
+            write_whole(&copy, current, &target).map_err(|_| "write-failed".to_owned())?;
             backup = Some(display_path(&copy, &at.home));
         }
     }
-    replace_file(&target, content).map_err(|_| "write-failed".to_owned())?;
+    write_whole(&target, content, &target).map_err(|_| "write-failed".to_owned())?;
     Ok(McpClientWrite { backup })
 }
 
@@ -702,6 +703,30 @@ mod tests {
         assert_eq!(again, Ok(McpClientWrite { backup: None }));
         assert_eq!(fs::read_to_string(&path).expect("read"), NO_SERVER);
         assert_eq!(fs::read_to_string(&backup).expect("read"), NO_SERVER);
+    }
+
+    #[test]
+    fn a_backup_that_cannot_be_written_whole_is_not_there() {
+        let scratch = Scratch::new();
+        let folder = scratch.0.join(".gemini");
+        let path = folder.join("settings.json");
+        // In the place of the file that becomes the backup once it is whole.
+        let unfinished = format!(
+            "settings.json{BACKUP_SUFFIX}.pairdraw-{}.tmp",
+            std::process::id()
+        );
+        fs::create_dir_all(folder.join(unfinished)).expect("dir");
+        fs::write(&path, NO_SERVER).expect("write");
+        let write = write_client_config(
+            McpClientId::GeminiCli,
+            &scratch.at(),
+            true,
+            ONE_SERVER,
+            Some(NO_SERVER),
+        );
+        assert_eq!(write, Err("write-failed".to_owned()));
+        assert_eq!(fs::read_to_string(&path).expect("read"), NO_SERVER);
+        assert!(!folder.join("settings.json.pairdraw.bak").exists());
     }
 
     #[cfg(unix)]

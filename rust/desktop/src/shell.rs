@@ -100,6 +100,7 @@ pub mod variables;
 pub mod windows;
 mod write_warnings;
 
+pub use canvas::nudge_window_event;
 pub(crate) use fonts::with_document_faces;
 pub use num::tooltip_window_event;
 pub use paint::GradientEdit;
@@ -1183,8 +1184,13 @@ pub trait FilePicker {
     }
     /// Where to save `name`, or `None` when cancelled.
     fn pick_save(&mut self, name: &str) -> Option<String>;
-    /// Where to save a document called `name`, in one of the formats the app writes.
-    fn pick_save_document(&mut self, name: &str) -> Option<String> {
+    /// Where to save a document called `name`, in one of the formats the app writes. The dialog
+    /// opens in `folder`, else in the folder used last.
+    fn pick_save_document(
+        &mut self,
+        name: &str,
+        _folder: Option<&std::path::Path>,
+    ) -> Option<String> {
         self.pick_save(name)
     }
     /// A directory to select (e.g. MCP root directory), or `None` when cancelled.
@@ -1318,14 +1324,22 @@ impl FilePicker for SystemFilePicker {
             .map(|path| path.to_string_lossy().into_owned())
     }
 
-    fn pick_save_document(&mut self, name: &str) -> Option<String> {
+    fn pick_save_document(
+        &mut self,
+        name: &str,
+        folder: Option<&std::path::Path>,
+    ) -> Option<String> {
         // `saveFilters(kind)`: a board is a `.jam`.
         let (label, extension) = if name.to_ascii_lowercase().ends_with(".jam") {
             ("FigJam board", "jam")
         } else {
             (native("figmaDesign"), "fig")
         };
-        rfd::FileDialog::new()
+        let dialog = match folder {
+            Some(folder) => rfd::FileDialog::new().set_directory(folder),
+            None => rfd::FileDialog::new(),
+        };
+        dialog
             .files(label, &[extension])
             .files(native("pencilFile"), &["pen"])
             .set_file_name(name)
@@ -1601,6 +1615,7 @@ impl Shell {
         if windows::is_parked(&self.window_label) {
             return self.run_without_window(id);
         }
+        self.end_nudges();
         if matches!(id, "edit.undo" | "edit.redo") {
             // The colours picked so far are one step, which undo then takes back whole.
             self.flush_icon_color();
@@ -1827,6 +1842,9 @@ impl Shell {
     /// A key reached the canvas: the palette key, then every shortcut the registry fires.
     /// Returns whether the key was consumed.
     pub fn key_pressed(&mut self, event: &KeyEvent) -> bool {
+        if !self.goes_on_nudging(event) {
+            self.end_nudges();
+        }
         if self.context_menu_open() {
             return self.context_menu_key(event);
         }

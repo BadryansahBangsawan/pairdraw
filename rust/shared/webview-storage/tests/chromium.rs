@@ -411,14 +411,14 @@ fn an_unknown_version_is_an_error_that_says_so() {
     );
     assert!(local().is_ok());
     let unknown = "version 3 of its SQLite format";
-    assert!(recovery().unwrap_err().0.contains(unknown));
+    assert!(recovery().unwrap_err().why.contains(unknown));
     change(
         &root,
         None,
         "UPDATE meta SET value = 3 WHERE key = 'last_compatible_version'",
     );
-    assert!(local().unwrap_err().0.contains(unknown));
-    assert!(recovery().unwrap_err().0.contains(unknown));
+    assert!(local().unwrap_err().why.contains(unknown));
+    assert!(recovery().unwrap_err().why.contains(unknown));
     change(&root, None, "DELETE FROM meta");
     assert!(local().is_err() && recovery().is_err());
 }
@@ -445,7 +445,7 @@ fn a_blob_in_several_parts() {
     );
     let found = records(Engine::Chromium, &root, ORIGIN, "pairdraw-recovery", "fig");
     let value = found.unwrap().unwrap().remove(0).value;
-    assert!(value.unwrap_err().0.contains("is missing"));
+    assert!(value.unwrap_err().why.contains("is missing"));
 }
 
 /// Values name blobs by their place, so with one gone the others must not move up.

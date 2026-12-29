@@ -3,6 +3,7 @@
 use js_value::{JsObject, JsValue, ops};
 use scene_graph::scene::Graph;
 use scene_graph::scene::components::InstanceExposureIssue;
+use scene_graph::scene::uuid::{component_property_id, random_uuid_bytes};
 use scene_graph::types::{
     ComponentPropertyDefinition, ComponentPropertyReference, ComponentPropertyReferenceField,
     ComponentPropertyType, Field, JsString, NodeField, NodePatch, Record, SceneNode, Slot,
@@ -585,8 +586,8 @@ pub fn expose_instance(graph: &mut Graph, instance: &JsString) -> Result<(), Str
 ///
 /// `createComponentPropertyId()` draws `randomHex(8)`, eight bytes from `crypto.getRandomValues`;
 /// a recording pins those bytes with the driver's splitmix32 source, and the Rust renderer draws
-/// the same stream from the same seed (ADR-024). Without a seed there is no random source, and a
-/// property that needs an id fails instead of making one up.
+/// the same stream from the same seed (ADR-024). Without a seed the ids are the program's random
+/// ones, and a program without a random source fails instead of making one up.
 pub struct PropertyIds {
     seed: Option<u32>,
     state: u32,
@@ -628,24 +629,21 @@ impl PropertyIds {
     /// # Errors
     /// The message for a render without a random source.
     pub fn next_component_property_id(&mut self) -> Result<JsString, String> {
-        let mut hex = String::with_capacity(24);
-        hex.push_str("prop:");
         if let Some(counter) = &self.counter {
             let count = counter.get() + 1;
             counter.set(count);
-            // Counted anew in each session, two of them would give the same id twice in one document.
-            let drawn = scene_graph::scene::uuid::random_uuid_bytes()
-                .and_then(|drawn| drawn.last_chunk::<8>().copied())
-                .map(u64::from_be_bytes);
-            for byte in drawn.unwrap_or(count).to_be_bytes() {
-                hex.push_str(&format!("{byte:02x}"));
-            }
-        } else if self.seed.is_some() {
-            for _ in 0..8 {
-                hex.push_str(&format!("{:02x}", self.next_byte()));
-            }
-        } else {
-            return Err("component property ids need a random source".to_owned());
+            return Ok(JsString::from(component_property_id(count).as_str()));
+        }
+        if self.seed.is_none() {
+            return match random_uuid_bytes() {
+                Some(_) => Ok(JsString::from(component_property_id(0).as_str())),
+                None => Err("component property ids need a random source".to_owned()),
+            };
+        }
+        let mut hex = String::with_capacity(24);
+        hex.push_str("prop:");
+        for _ in 0..8 {
+            hex.push_str(&format!("{:02x}", self.next_byte()));
         }
         Ok(JsString(hex.encode_utf16().collect()))
     }

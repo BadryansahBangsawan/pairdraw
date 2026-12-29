@@ -11,6 +11,7 @@ mod value;
 mod webkit;
 
 use std::fmt;
+use std::io::{self, ErrorKind};
 use std::path::Path;
 
 pub use value::{Bytes, Value};
@@ -26,11 +27,73 @@ pub enum Engine {
 
 /// Why something could not be read.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ReadError(pub String);
+pub struct ReadError {
+    pub why: String,
+    pub cause: Cause,
+}
+
+/// Whether reading it later may help.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cause {
+    /// It does not help: the data is damaged or missing.
+    Data,
+    /// There is no room for the copy that is read.
+    Space,
+    /// Another app is using the data.
+    Busy,
+}
+
+impl ReadError {
+    pub fn new(why: impl Into<String>) -> Self {
+        Self {
+            why: why.into(),
+            cause: Cause::Data,
+        }
+    }
+
+    fn busy(why: impl Into<String>) -> Self {
+        Self {
+            why: why.into(),
+            cause: Cause::Busy,
+        }
+    }
+
+    /// The same, told as the reason for `what`.
+    fn about(self, what: &str) -> Self {
+        Self {
+            why: format!("{what}: {}", self.why),
+            ..self
+        }
+    }
+
+    /// `why` tells what the system said.
+    fn io(why: impl Into<String>, error: &io::Error) -> Self {
+        // A file that another program has open for itself alone, on Windows.
+        const SHARING_VIOLATION: i32 = 32;
+        const LOCK_VIOLATION: i32 = 33;
+        let cause = match error.kind() {
+            ErrorKind::StorageFull | ErrorKind::QuotaExceeded => Cause::Space,
+            ErrorKind::ResourceBusy => Cause::Busy,
+            _ if cfg!(windows)
+                && matches!(
+                    error.raw_os_error(),
+                    Some(SHARING_VIOLATION | LOCK_VIOLATION)
+                ) =>
+            {
+                Cause::Busy
+            }
+            _ => Cause::Data,
+        };
+        Self {
+            why: why.into(),
+            cause,
+        }
+    }
+}
 
 impl fmt::Display for ReadError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
+        f.write_str(&self.why)
     }
 }
 

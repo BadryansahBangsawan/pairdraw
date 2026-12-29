@@ -465,6 +465,12 @@ pub(crate) fn seed_pen_session() {
     pen::read::ids::reset(session);
 }
 
+/// The session of this process, for a document whose ids count from 1.
+pub(crate) fn id_session() -> u64 {
+    seed_pen_session();
+    pen::read::ids::session()
+}
+
 pub fn name(node: &SceneNode) -> String {
     node.name.value().map(text).unwrap_or_default()
 }

@@ -17,7 +17,7 @@ pub struct Origin {
 impl Origin {
     /// `tauri://localhost`, or with a port. Only plain host names, since WebKit escapes others.
     pub fn parse(text: &str) -> Result<Self, ReadError> {
-        let wrong = || ReadError(format!("{text} is not an origin"));
+        let wrong = || ReadError::new(format!("{text} is not an origin"));
         let (scheme, rest) = text.split_once("://").ok_or_else(wrong)?;
         let (host, port) = match rest.split_once(':') {
             Some((host, port)) => (host, Some(port.parse().map_err(|_| wrong())?)),

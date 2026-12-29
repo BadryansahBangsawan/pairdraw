@@ -28,6 +28,7 @@ use serde_json::{Map, Value, json};
 use tokio::sync::oneshot;
 
 use crate::shell::Shell;
+use crate::shell::services::DiskBeforeSave;
 
 /// Default local MCP HTTP port matching `AUTOMATION_HTTP_PORT` (`packages/core/src/constants.ts`).
 pub const DEFAULT_MCP_HTTP_PORT: u16 = 7600;
@@ -309,6 +310,11 @@ fn read_document(
         page_changed: false,
         current_page_id: Some(app.page_id.spelled()),
     }
+}
+
+/// Whether two spellings of a path lead to one file.
+fn same_file(a: &str, b: &str) -> bool {
+    a == b || std::fs::canonicalize(a).is_ok_and(|a| std::fs::canonicalize(b).is_ok_and(|b| a == b))
 }
 
 fn stepped(app: &mut crate::App, redo: bool) -> ToolCallReply {
@@ -681,7 +687,28 @@ impl DesktopMcpBridge {
             .borrow()
             .app_of(&target.tab_id)
             .ok_or_else(|| format!("Document \"{}\" not found", target.tab_id))?;
-        app.borrow_mut().save_to(&path)?;
+        let file = app.borrow_mut().build_file(&path)?;
+        if tab.path.as_deref().is_some_and(|own| same_file(own, &path)) {
+            match shell.disk_before_save(&target.tab_id, &app, &path) {
+                DiskBeforeSave::Same => {}
+                DiskBeforeSave::Changed if app.borrow().has_unsaved_changes() => {
+                    return Err(format!(
+                        "\"{path}\" was changed by another program, so it was not overwritten. The app asks the user which version to keep."
+                    ));
+                }
+                DiskBeforeSave::Changed => {
+                    return Err(format!(
+                        "\"{path}\" was changed by another program and the document had no changes to save, so it was reloaded."
+                    ));
+                }
+                // Named by its path, the file is made again; otherwise the document says where.
+                DiskBeforeSave::Elsewhere if args.contains_key("path") => {}
+                DiskBeforeSave::Elsewhere => {
+                    return self.save_document(shell, args, session_id, cli_facing);
+                }
+            }
+        }
+        app.borrow_mut().write_file(&path, file)?;
         shell.after_save(&app, &path);
         shell.workspace.borrow_mut().sync_tabs();
         if let Some(tab) = shell
@@ -730,6 +757,7 @@ impl DesktopMcpBridge {
             .app_of(&target.tab_id)
             .ok_or_else(|| format!("Document \"{}\" not found", target.tab_id))?;
         shell.settle(&app);
+        shell.notice_missing_file(&target.tab_id, &app);
         let (dirty, name) = {
             let ws = shell.workspace.borrow();
             let tab = ws
@@ -1172,6 +1200,9 @@ impl DesktopMcpBridge {
         let is_browser_tool = req.command == "tool"
             && req.args.get("name").and_then(Value::as_str) == Some("browser");
         let mut selection_changed = false;
+        if !reads_document && let Err(error) = app_rc.borrow_mut().end_nudges() {
+            return ToolCallReply::err(error);
+        }
         let undo_before = crate::shell::agents::before_call(&mut app_rc.borrow_mut());
         let call_result = if is_browser_tool {
             let edited_flag = Arc::new(AtomicBool::new(false));

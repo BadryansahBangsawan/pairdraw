@@ -87,6 +87,26 @@ fn an_import_writes_the_format_its_output_name_asks_for() {
     }
 }
 
+/// A layer copied from one of them to the other must not meet its own id there.
+#[test]
+fn two_imports_name_their_layers_apart() {
+    let dir = folder("apart");
+    let at = |name: &str| dir.path().join(name);
+    std::fs::write(at("page.html"), "<div>Hello</div>").expect("write");
+    let card = "export default () => <div className=\"p-4\">Hello</div>";
+    std::fs::write(at("card.tsx"), card).expect("write");
+    for input in ["page.html", "card.tsx"] {
+        let layer = || {
+            done(&pairdraw(dir.path(), &["import", input, "-o", "out.pen"]));
+            let text = std::fs::read_to_string(at("out.pen")).expect("read");
+            let document: serde_json::Value = serde_json::from_str(&text).expect("JSON");
+            let id = document["children"][0]["id"].as_str();
+            id.expect("a layer with an id").to_owned()
+        };
+        assert_ne!(layer(), layer(), "{input}");
+    }
+}
+
 #[test]
 fn a_pen_document_brings_the_files_beside_it() {
     let dir = folder("beside");

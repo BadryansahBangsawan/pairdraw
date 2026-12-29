@@ -65,7 +65,7 @@ pub fn records(path: &Path, store: &str) -> Result<Option<Vec<Record>>, ReadErro
     if let Some(error) = damage {
         records.push(Record {
             key: Value::Undefined,
-            value: Err(ReadError(format!("some records are lost: {error}"))),
+            value: Err(error.about("some records are lost")),
         });
     }
     Ok(Some(records))
@@ -86,7 +86,7 @@ fn record(row: &Row, blobs: &Blobs) -> Result<Record, ReadError> {
 fn bytes(value: ValueRef<'_>) -> Result<&[u8], ReadError> {
     match value {
         ValueRef::Blob(bytes) | ValueRef::Text(bytes) => Ok(bytes),
-        _ => Err(ReadError("the record is empty".to_owned())),
+        _ => Err(ReadError::new("the record is empty")),
     }
 }
 

@@ -1242,7 +1242,7 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   for their upload become drafts, because this app has no cloud pages. Component libraries come too. Chats, skills,
   open tabs, caches and logs stay behind, and so do keys and sign-ins kept as plain text; the keys in the system's
   keychain are the same for both apps.
-- What cannot be read is named to the person and tried at three starts, then left. A full disk does not count as a try.
+- What cannot be read is named to the person and tried at three starts, then left. A full disk does not count as a try, nor does an earlier app that is writing. The command to import stays as long as something was left.
 - Consequences: the app reads formats without a specification, WebKit's and Chromium's two, and is tested against data
   a real 0.22.5 wrote on each system. Chromium's newer form, IndexedDB in SQLite, is tested with Chromium 159 on Linux
   only: the WebView2 of today still writes the older one.

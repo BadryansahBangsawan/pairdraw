@@ -19,22 +19,21 @@ mod state;
 mod web;
 
 use std::fs::{self, File, TryLockError};
-use std::io::{self, Cursor, ErrorKind, Read, Write};
+use std::io::{self, Cursor, ErrorKind, Read};
 use std::path::{Path, PathBuf};
 
 use desktop_services::WriteRoots;
-use desktop_services::atomic_write::commit;
 use desktop_services::drafts::{DraftMeta, FileDraftStore};
 use desktop_services::recovery::{FileRecoveryStore, RecoverySnapshotMeta, StoredSourceIdentity};
+use desktop_services::settings_file::SettingsFile;
 use desktop_services::time::{iso_string_from_ms, ms_from_iso, now_ms};
-use serde_json::Map;
 
 pub use beta::Beta;
 pub use place::{BETA_IDENTIFIER, beta_folder, web_profile};
 pub use settings::{Own, merge};
 pub use state::Progress;
 pub use web::{Profile, Source, Web};
-pub use webview_storage::{Bytes, Engine, ReadError, Record, Value};
+pub use webview_storage::{Bytes, Cause, Engine, ReadError, Record, Value};
 
 /// Settings under the names this app stores them.
 pub type Settings = Vec<(String, String)>;
@@ -81,6 +80,8 @@ pub struct Problem {
     pub why: String,
     /// The disk is full: trying again later may help.
     pub space: bool,
+    /// Another app was using it, which trying again later helps as well.
+    pub busy: bool,
 }
 
 impl Problem {
@@ -89,17 +90,26 @@ impl Problem {
             what,
             why: why.to_string(),
             space: false,
+            busy: false,
+        }
+    }
+
+    pub fn read(what: What, error: &ReadError) -> Self {
+        Self {
+            space: error.cause == Cause::Space,
+            busy: error.cause == Cause::Busy,
+            ..Self::new(what, error)
         }
     }
 
     pub fn io(what: What, error: &io::Error) -> Self {
         Self {
-            what,
-            why: error.to_string(),
             space: matches!(
                 error.kind(),
                 ErrorKind::StorageFull | ErrorKind::QuotaExceeded
             ),
+            busy: error.kind() == ErrorKind::ResourceBusy,
+            ..Self::new(what, error)
         }
     }
 }
@@ -126,7 +136,7 @@ pub type Take<'a> = &'a mut dyn FnMut(Document) -> Result<(), Refused>;
 /// An earlier app's data. Nothing here writes to it.
 pub trait Earlier: Send {
     /// Its settings under this app's names.
-    fn settings(&self) -> Result<Settings, String>;
+    fn settings(&self) -> Result<Settings, Problem>;
     /// Gives each document to `take`, up to a refusal that [`Refused::stops`].
     fn documents(&self, take: Take<'_>, problems: &mut Vec<Problem>);
     /// Larger entries of this app's settings: component libraries and where linked style sheets are.
@@ -233,7 +243,7 @@ impl Takeover {
 
     /// The earlier settings, for an app that runs already: it stores what [`merge`] says and then
     /// calls [`Takeover::settings_stored`].
-    pub fn earlier_settings(&self) -> Result<Settings, String> {
+    pub fn earlier_settings(&self) -> Result<Settings, Problem> {
         self.earlier.settings()
     }
 
@@ -241,19 +251,16 @@ impl Takeover {
     /// there was anything to fill in.
     pub fn settings_into(&self, file: &Path, unchosen_locale: &str) -> Result<bool, Problem> {
         let failed = |error: &io::Error| Problem::io(What::Settings, error);
-        let mut stored: Map<String, serde_json::Value> = match fs::read(file) {
-            // The app starts afresh over a damaged file as well.
-            Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_default(),
-            Err(error) if error.kind() == ErrorKind::NotFound => Map::new(),
-            Err(error) => return Err(failed(&error)),
-        };
+        // The app starts afresh over a damaged file as well, and keeps it.
+        let (mut file, mut stored) = SettingsFile::open(file.to_owned());
+        if let Some(error) = file.unread() {
+            return Err(failed(error));
+        }
         let values = stored
             .iter()
             .filter_map(|(key, value)| Some((key.clone(), value.as_str()?.to_owned())))
             .collect();
-        let earlier = self
-            .earlier_settings()
-            .map_err(|why| Problem::new(What::Settings, why))?;
+        let earlier = self.earlier_settings()?;
         let own = Own {
             values: &values,
             unchosen_locale,
@@ -262,10 +269,7 @@ impl Takeover {
         let any = !changes.is_empty();
         if any {
             stored.extend(changes.into_iter().map(|(key, value)| (key, value.into())));
-            let text = serde_json::to_vec_pretty(&stored)
-                .map_err(|error| Problem::new(What::Settings, error))?;
-            commit(file, &self.places.roots, |file| file.write_all(&text))
-                .map_err(|error| failed(&error))?;
+            file.store(&mut stored).map_err(|error| failed(&error))?;
         }
         self.settings_stored().map_err(|error| failed(&error))?;
         Ok(any)
@@ -383,19 +387,21 @@ impl Takeover {
     }
 
     /// Ends a run whose entries are stored. Returns whether its problems are news to the person:
-    /// a later start does not repeat them, unless the disk is full.
+    /// a later start does not repeat them, unless the disk is full. That, and
+    /// data another app was using, does not count as an attempt.
     pub fn close(&self, problems: &[Problem]) -> io::Result<bool> {
         let told: Vec<String> = problems
             .iter()
             .map(|problem| format!("{:?}: {}", problem.what, problem.why))
             .collect();
         let space = problems.iter().any(|problem| problem.space);
+        let later = space || problems.iter().any(|problem| problem.busy);
         let news = !problems.is_empty() && (space || told != self.progress().problems);
         self.note(|progress| {
-            if !space {
+            if !later {
                 progress.attempts += 1;
             }
-            progress.finished = problems.is_empty() || progress.attempts >= ATTEMPTS && !space;
+            progress.finished = problems.is_empty() || progress.attempts >= ATTEMPTS && !later;
             progress.problems = told;
         })?;
         Ok(news)

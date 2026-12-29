@@ -1,11 +1,17 @@
 # @pairdraw/mcp
 
-The TypeScript MCP server and the `pairdraw-connect` companion. The package is not published from 1.0.0 on: the desktop app ships its own MCP server (`rust/mcp`), which needs neither npm nor Node.
+`pairdraw-connect`, the companion that runs coding agents for the Pairdraw web app. It starts Pairdraw's MCP server with an agent bridge on your computer and prints a link that pairs the browser tab:
 
-This workspace stays for the code others build from: the web app and the CLI bundle parts of it, the web app's coding agents run `pairdraw-connect`, and the Rust server is checked against it.
+```sh
+npx -p @pairdraw/mcp pairdraw-connect
+```
 
-- Setup and client configuration: https://github.com/BadryansahBangsawan/pairdraw/blob/main/packages/docs/programmable/mcp-server.md
-- Coding agents in the browser (`pairdraw-connect`): https://github.com/BadryansahBangsawan/pairdraw/blob/v0.22.5/packages/docs/programmable/browser-agents.md
+`pairdraw-connect --help` lists its options.
+
+**Looking for the MCP server for Claude Code, Codex, or another client?** It ships in the Pairdraw desktop app and is no longer in this package. Turn your client on in the app under **Settings, AI assistants**. From 1.0.0 on, `pairdraw-mcp` and `pairdraw-mcp-http` from this package only say so on stderr and exit with an error.
+
+- MCP server setup: https://github.com/BadryansahBangsawan/pairdraw/blob/main/packages/docs/programmable/mcp-server.md
+- Coding agents in the browser: https://github.com/BadryansahBangsawan/pairdraw/blob/v0.22.5/packages/docs/programmable/browser-agents.md
 - Source and issues: https://github.com/BadryansahBangsawan/pairdraw
 
 MIT License.

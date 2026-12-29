@@ -22,7 +22,7 @@ use pairdraw_desktop::{
     open_headless_session,
 };
 use pairdraw_mcp_server::{ToolCallReply, ToolCallRequest};
-use scene_graph::types::{JsString, NodeField, NodePatch, Slot};
+use scene_graph::types::{JsString, NodeField, NodePatch, NodeType, Slot};
 use serde_json::{Value, json};
 use ui_theme::theme::AppTheme;
 
@@ -1254,6 +1254,90 @@ fn a_draft_that_cannot_be_kept_says_so() {
     assert!(!window.get_save_failure_visible());
 }
 
+// -- 23: a nudge is a step of its own --------------------------------------------------------------
+
+/// The ids of the layers of a type; a page can have the name of its first layer.
+fn of_type(kind: &NodeType) -> Vec<JsString> {
+    with(|app| {
+        let nodes = app.document.graph().nodes();
+        nodes
+            .filter(|node| node.type_.value() == Some(kind))
+            .filter_map(|node| node.id.value().cloned())
+            .collect()
+    })
+}
+
+fn box_x() -> f64 {
+    let id = of_type(&NodeType::Rectangle)[0].clone();
+    with(|app| {
+        let node = app.document.graph().node(&id).expect("layer");
+        node.x.value().copied().expect("x")
+    })
+}
+
+fn key(text: &str) {
+    let event = key_event(text, false, false, false, false, false);
+    assert!(shell().borrow_mut().key_pressed(&event), "{text:?}");
+}
+
+/// Two arrow keys, `next` before the pause that ends them, and undo.
+fn nudged_before(name: &str, next: fn()) {
+    let dir = start(name);
+    open_poster(&dir);
+    let mut ids = of_type(&NodeType::Rectangle);
+    ids.extend(of_type(&NodeType::Text));
+    assert_eq!(ids.len(), 2);
+    with(|app| app.editor.set_selected_ids(ids));
+    let steps = |app: &mut App| app.editor.undo.changes();
+    let before = with(steps);
+    key("\u{F703}");
+    key("\u{F703}");
+    assert_eq!(box_x(), 2.0);
+    next();
+    assert_eq!(with(steps), before + 2, "the nudges are one step");
+    shell().borrow_mut().dispatch("edit.undo");
+    assert_eq!(box_x(), 2.0, "back before the second step");
+    shell().borrow_mut().dispatch("edit.undo");
+    assert_eq!(box_x(), 0.0, "back before the nudges");
+    shell().borrow_mut().dispatch("edit.redo");
+    assert_eq!(box_x(), 2.0);
+}
+
+fn delete_after_a_nudge() {
+    nudged_before("nudge-delete", || {
+        key("\u{7f}");
+        assert!(of_type(&NodeType::Rectangle).is_empty());
+    });
+}
+
+fn group_after_a_nudge() {
+    nudged_before("nudge-group", || {
+        shell().borrow_mut().dispatch("selection.group");
+        assert_eq!(of_type(&NodeType::Group).len(), 1);
+    });
+}
+
+fn an_opacity_key_after_a_nudge() {
+    nudged_before("nudge-opacity", || key("5"));
+}
+
+fn an_agents_edit_after_a_nudge() {
+    nudged_before("nudge-agent", || Agent::default().draws("Agent"));
+}
+
+fn a_panels_edit_after_a_nudge() {
+    use slint::winit_030::winit::event::{DeviceId, ElementState, MouseButton, WindowEvent};
+    nudged_before("nudge-panel", || {
+        let press = WindowEvent::MouseInput {
+            device_id: DeviceId::dummy(),
+            state: ElementState::Pressed,
+            button: MouseButton::Left,
+        };
+        pairdraw_desktop::shell::nudge_window_event(&shell(), &press);
+        with(|app| app.add_rectangle(5.0, 5.0, 10.0, 10.0)).expect("rectangle");
+    });
+}
+
 // -- all of it ------------------------------------------------------------------------------------
 
 /// Slint's testing platform belongs to one thread, so the scenes run one after another in a single
@@ -1331,6 +1415,11 @@ fn nothing_made_is_lost() {
         ),
         ("21 deleted, save", save_asks_where_when_the_file_is_gone),
         ("22 draft", a_draft_that_cannot_be_kept_says_so),
+        ("23 nudge, delete", delete_after_a_nudge),
+        ("23 nudge, group", group_after_a_nudge),
+        ("23 nudge, opacity", an_opacity_key_after_a_nudge),
+        ("23 nudge, agent", an_agents_edit_after_a_nudge),
+        ("23 nudge, panel", a_panels_edit_after_a_nudge),
     ];
     let only = std::env::var("SAFE_ONLY").unwrap_or_default();
     let failed: Vec<&str> = scenes

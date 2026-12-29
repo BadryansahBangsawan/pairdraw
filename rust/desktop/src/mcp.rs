@@ -1200,6 +1200,9 @@ impl DesktopMcpBridge {
         let is_browser_tool = req.command == "tool"
             && req.args.get("name").and_then(Value::as_str) == Some("browser");
         let mut selection_changed = false;
+        if !reads_document && let Err(error) = app_rc.borrow_mut().end_nudges() {
+            return ToolCallReply::err(error);
+        }
         let undo_before = crate::shell::agents::before_call(&mut app_rc.borrow_mut());
         let call_result = if is_browser_tool {
             let edited_flag = Arc::new(AtomicBool::new(false));

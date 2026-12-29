@@ -2816,6 +2816,9 @@ fn build_gui_window(
         let label = label.to_owned();
         let drag = file_drag::FileDrag::new(ui.as_weak(), std::rc::Weak::clone(&shell));
         ui.window().on_winit_window_event(move |_, event| {
+            if let Some(shell) = shell.upgrade() {
+                shell::nudge_window_event(&shell, event);
+            }
             drag.event(event);
             if let winit::event::WindowEvent::ScaleFactorChanged { scale_factor, .. } = event
                 && let Some(ui) = ui_weak.upgrade()

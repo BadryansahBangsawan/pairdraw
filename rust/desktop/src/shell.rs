@@ -100,6 +100,7 @@ pub mod variables;
 pub mod windows;
 mod write_warnings;
 
+pub use canvas::nudge_window_event;
 pub(crate) use fonts::with_document_faces;
 pub use num::tooltip_window_event;
 pub use paint::GradientEdit;
@@ -1601,6 +1602,7 @@ impl Shell {
         if windows::is_parked(&self.window_label) {
             return self.run_without_window(id);
         }
+        self.end_nudges();
         if matches!(id, "edit.undo" | "edit.redo") {
             // The colours picked so far are one step, which undo then takes back whole.
             self.flush_icon_color();
@@ -1827,6 +1829,9 @@ impl Shell {
     /// A key reached the canvas: the palette key, then every shortcut the registry fires.
     /// Returns whether the key was consumed.
     pub fn key_pressed(&mut self, event: &KeyEvent) -> bool {
+        if !self.goes_on_nudging(event) {
+            self.end_nudges();
+        }
         if self.context_menu_open() {
             return self.context_menu_key(event);
         }

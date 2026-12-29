@@ -151,8 +151,8 @@ fn c_path(path: &Path) -> io::Result<CString> {
     CString::new(path.as_os_str().as_bytes()).map_err(io::Error::from)
 }
 
-/// Exchanges the two bundles; the old one is then at `fresh`. APFS does it in one step. Another
-/// file system gets two renames, the first undone when the second fails.
+/// Exchanges the two bundles; the old one is then at `fresh`. APFS does it in one step, another
+/// file system takes [`move_apart`].
 fn exchange(fresh: &Path, app: &Path) -> io::Result<()> {
     let (from, to) = (c_path(fresh)?, c_path(app)?);
     // SAFETY: both are NUL-terminated paths that outlive the call, which only reads them.
@@ -166,22 +166,31 @@ fn exchange(fresh: &Path, app: &Path) -> io::Result<()> {
     move_apart(fresh, app)
 }
 
+/// Two renames. Between them no app is in the place, so the old one waits beside it, where a person
+/// finds it if this process ends there.
 fn move_apart(fresh: &Path, app: &Path) -> io::Result<()> {
-    let old = fresh.with_extension("old");
+    let old = beside(app);
     fs::rename(app, &old)?;
     if let Err(error) = fs::rename(fresh, app) {
-        if fs::rename(&old, app).is_err() {
-            // The workplace is about to be removed: the only copy left goes beside the app.
-            let kept = app.with_extension("previous.app");
-            fs::rename(&old, &kept)?;
-            return Err(io::Error::other(format!(
-                "{error}; the app is now at {}",
-                kept.display()
-            )));
-        }
-        return Err(error);
+        return Err(match fs::rename(&old, app) {
+            Ok(()) => error,
+            Err(_) => io::Error::other(format!("{error}; the app is now at {}", old.display())),
+        });
     }
+    // One that stays is a second app, not a failed update.
+    _ = fs::remove_dir_all(&old);
     Ok(())
+}
+
+/// Where the old app waits: `Pairdraw.previous.app`, or the first such name that is free.
+fn beside(app: &Path) -> PathBuf {
+    let mut place = app.with_extension("previous.app");
+    let mut count = 2;
+    while fs::symlink_metadata(&place).is_ok() {
+        place = app.with_extension(format!("previous-{count}.app"));
+        count += 1;
+    }
+    place
 }
 
 /// `exchange` for an app that belongs to an administrator: macOS asks for the password.
@@ -205,12 +214,12 @@ fn exchange_as_administrator(fresh: &Path, app: &Path) -> Result<(), UpdateError
     Err(failed("the new app could not be put in place", why.trim()))
 }
 
-/// The old app is moved away, and back again when the new one cannot take its place.
+/// [`move_apart`] as a command.
 fn administrator_command(fresh: &Path, app: &Path) -> String {
-    let old = shell_word(&fresh.with_extension("old"));
+    let old = shell_word(&beside(app));
     let (fresh, app) = (shell_word(fresh), shell_word(app));
     format!(
-        "/bin/mv -f {app} {old} && {{ /bin/mv -f {fresh} {app} || {{ /bin/mv -f {old} {app}; exit 1; }}; }} && /bin/rm -rf {old}"
+        "/bin/mv -f {app} {old} && {{ /bin/mv -f {fresh} {app} || {{ /bin/mv -f {old} {app}; exit 1; }}; }} && {{ /bin/rm -rf {old} || true; }}"
     )
 }
 
@@ -274,6 +283,44 @@ mod tests {
             fs::read_dir(folder.join("work")).expect("a folder").count(),
             0
         );
+        fs::remove_dir_all(&folder).expect("cleaned");
+    }
+
+    #[test]
+    fn an_exchange_that_was_killed_leaves_the_old_app_beside_its_place() {
+        let folder = std::env::temp_dir().join(format!("pairdraw-killed-{}", std::process::id()));
+        let (fresh, app) = (folder.join("work/New.app"), folder.join("Pairdraw.app"));
+        fs::create_dir_all(&fresh).expect("a folder");
+        fs::create_dir_all(&app).expect("a folder");
+        fs::write(app.join("which"), "old").expect("a file");
+        let command = administrator_command(&fresh, &app);
+        let (killed, _) = command.split_once(" && ").expect("two moves");
+        let done = Command::new("/bin/sh").args(["-c", killed]).status();
+        assert!(done.expect("a shell").success());
+        let kept = folder.join("Pairdraw.previous.app");
+        assert_eq!(
+            fs::read_to_string(kept.join("which")).expect("a file"),
+            "old"
+        );
+        // The next one does not move an app into that one.
+        assert_eq!(beside(&app), folder.join("Pairdraw.previous-2.app"));
+        fs::remove_dir_all(&folder).expect("cleaned");
+    }
+
+    #[test]
+    fn two_moves_leave_only_the_new_app() {
+        let folder = std::env::temp_dir().join(format!("pairdraw-moves-{}", std::process::id()));
+        let (fresh, app) = (folder.join("New.app"), folder.join("Pairdraw.app"));
+        for (place, text) in [(&fresh, "new"), (&app, "old")] {
+            fs::create_dir_all(place).expect("a folder");
+            fs::write(place.join("which"), text).expect("a file");
+        }
+        move_apart(&fresh, &app).expect("moved");
+        assert_eq!(
+            fs::read_to_string(app.join("which")).expect("a file"),
+            "new"
+        );
+        assert_eq!(fs::read_dir(&folder).expect("a folder").count(), 1);
         fs::remove_dir_all(&folder).expect("cleaned");
     }
 

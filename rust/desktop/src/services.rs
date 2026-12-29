@@ -370,6 +370,9 @@ pub struct DocumentServices {
     pub disk_change: DiskChangeGuard,
     pub last_fingerprint: Option<FileFingerprint>,
     pub save_failure: Option<SaveFailure>,
+    /// The document's file went away while it was open. Until it is saved again it asks before it
+    /// closes, so it does not become a draft of its own accord.
+    file_lost: bool,
     last_revision: u64,
     /// When `true`, autosave is armed even before the clock advances (used by `wait: autosave`).
     pub clock_ms: u64,
@@ -403,6 +406,7 @@ impl DocumentServices {
             disk_change: DiskChangeGuard::new(),
             last_fingerprint: None,
             save_failure: None,
+            file_lost: false,
             last_revision: revision,
             clock_ms: 0,
             watch_clock_ms: now_epoch_ms(),
@@ -441,6 +445,7 @@ impl DocumentServices {
             disk_change,
             last_fingerprint: fingerprint,
             save_failure: None,
+            file_lost: false,
             last_revision: revision,
             clock_ms: 0,
             watch_clock_ms: now_ms,
@@ -484,6 +489,7 @@ impl DocumentServices {
             .is_some_and(|w| w.path() == Path::new(path));
         self.last_revision = revision;
         self.save_failure = None;
+        self.file_lost = false;
         self.last_fingerprint = read_file_fingerprint(Path::new(path));
         self.autosave.set_has_writable_source(writable);
         self.autosave.set_saved_version(revision as f64);
@@ -548,6 +554,7 @@ impl DocumentServices {
 
     /// `leaveMissingFile`: the document has no file any more.
     fn leave_missing(&mut self) {
+        self.file_lost = true;
         self.watch = None;
         self.last_fingerprint = None;
         self.file_watcher = None;
@@ -561,6 +568,50 @@ impl DocumentServices {
     pub fn check_disk_before_autosave(&self, path: &str) -> AutosaveDiskCheck {
         let current = read_file_fingerprint(Path::new(path));
         check_disk_fingerprint(self.last_fingerprint.as_ref(), current.as_ref())
+    }
+
+    /// Whether the file is not the one last read or written, such as just before a save writes
+    /// over it. A file whose folder is gone too, as on a drive that was taken out, is left to the
+    /// save to fail on, which says so.
+    pub fn disk_differs(&self, path: &str) -> bool {
+        match self.check_disk_before_autosave(path) {
+            AutosaveDiskCheck::Proceed => false,
+            AutosaveDiskCheck::DiskChange => true,
+            AutosaveDiskCheck::FailClosed => Path::new(path)
+                .parent()
+                .is_some_and(std::path::Path::is_dir),
+        }
+    }
+
+    /// Whether the document's file was there and is not any more.
+    pub fn file_missing(&self) -> bool {
+        self.last_fingerprint.is_some()
+            && self.watch.as_ref().is_some_and(|watch| {
+                std::fs::metadata(watch.path())
+                    .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
+            })
+    }
+
+    pub fn file_lost(&self) -> bool {
+        self.file_lost
+    }
+
+    /// Looks at the disk now instead of when the system reports a change.
+    pub fn look_at_disk(&mut self) -> WatchOutcome {
+        let outcome = self
+            .watch
+            .as_mut()
+            .map_or(WatchOutcome::None, OutsideWatch::look);
+        self.follow_outcome(&outcome);
+        outcome
+    }
+
+    fn follow_outcome(&mut self, outcome: &WatchOutcome) {
+        match outcome {
+            WatchOutcome::None | WatchOutcome::DiskChange => {}
+            WatchOutcome::Moved(new_path) => self.follow_moved(new_path),
+            WatchOutcome::Gone => self.leave_missing(),
+        }
     }
 
     /// Reports the result of an autosave write back to `AutosaveMachine`.
@@ -583,19 +634,16 @@ impl DocumentServices {
                 Some(watch) => watch.handle_event(&event, self.watch_clock_ms),
                 None => WatchOutcome::None,
             };
-            match &outcome {
-                WatchOutcome::None => {}
-                WatchOutcome::DiskChange => {
-                    outcomes.push(outcome);
-                }
-                WatchOutcome::Moved(new_path) => {
-                    self.follow_moved(new_path);
-                    outcomes.push(outcome);
-                }
-                WatchOutcome::Gone => {
-                    self.leave_missing();
-                    outcomes.push(outcome);
-                }
+            self.follow_outcome(&outcome);
+            if outcome != WatchOutcome::None {
+                outcomes.push(outcome);
+            }
+        }
+        // A file deleted right after a save is reported among the events of that save.
+        if self.file_missing() {
+            let outcome = self.look_at_disk();
+            if outcome != WatchOutcome::None {
+                outcomes.push(outcome);
             }
         }
         outcomes

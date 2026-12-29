@@ -1,0 +1,2 @@
+- Save asks before it overwrites a file that another program changed a moment ago, as autosave does.
+- A document whose file is deleted while it is open counts as unsaved, so closing it or quitting asks.

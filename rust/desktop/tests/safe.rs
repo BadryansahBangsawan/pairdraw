@@ -1017,6 +1017,169 @@ fn reload_drops_the_rejected_copy_and_keeps_the_preference() {
     assert_eq!(copies(), Vec::<String>::new());
 }
 
+// -- 20: a save by hand looks at the disk ----------------------------------------------------------
+
+/// Another program writes a layer of its own into the file.
+fn changed_outside(path: &str, name: &str) {
+    std::fs::write(path, POSTER.replace("Box", name)).expect("write");
+}
+
+fn draw() {
+    with(|app| app.add_rectangle(5.0, 5.0, 10.0, 10.0)).expect("rectangle");
+}
+
+fn unsaved() -> bool {
+    with(|app| app.has_unsaved_changes())
+}
+
+fn save_asks_when_the_file_just_changed() {
+    let dir = start("save-changed");
+    let path = open_poster(&dir);
+    autosave_off();
+    let asks = || {
+        draw();
+        changed_outside(&path, "Theirs");
+        shell().borrow_mut().dispatch("save");
+        assert!(on_disk(&path).contains("Theirs"), "overwritten");
+        assert!(shell().borrow().disk_change_open());
+        assert!(unsaved());
+        // Asking for the save again answers nothing.
+        shell().borrow_mut().dispatch("save");
+        assert!(on_disk(&path).contains("Theirs"), "overwritten");
+    };
+    asks();
+    shell().borrow_mut().disk_change_answer(1);
+    assert!(!shell().borrow().disk_change_open());
+    assert!(!on_disk(&path).contains("Theirs"), "mine is saved");
+    assert!(!unsaved());
+    // Right after a save of our own too.
+    asks();
+    shell().borrow_mut().disk_change_answer(0);
+    assert!(has_layer("Theirs"));
+    assert!(!unsaved());
+    draw();
+    shell().borrow_mut().dispatch("save");
+    assert!(!unsaved());
+    assert!(!shell().borrow().disk_change_open());
+}
+
+fn save_without_changes_takes_the_file_as_it_is() {
+    let dir = start("save-clean");
+    let path = open_poster(&dir);
+    changed_outside(&path, "Theirs");
+    shell().borrow_mut().dispatch("save");
+    assert!(on_disk(&path).contains("Theirs"));
+    assert!(has_layer("Theirs"));
+}
+
+fn save_on_closing_asks_when_the_file_just_changed() {
+    let dir = start("save-changed-close");
+    let path = open_poster(&dir);
+    autosave_off();
+    draw();
+    close();
+    assert!(asked());
+    changed_outside(&path, "Theirs");
+    answer(SAVE);
+    assert!(on_disk(&path).contains("Theirs"), "overwritten");
+    assert_eq!(document_count(), 1);
+    assert!(shell().borrow().disk_change_open());
+}
+
+fn an_agents_save_does_not_overwrite_a_change() {
+    let dir = start("agent-save-changed");
+    let path = open_poster_fig(&dir);
+    autosave_off();
+    let mut agent = Agent::default();
+    agent.draws("Mine");
+    let theirs = b"written by another program";
+    std::fs::write(&path, theirs).expect("write");
+    let reply = agent.ask("save_file", json!({}));
+    assert!(!reply.ok, "{:?}", reply.result);
+    assert_eq!(std::fs::read(&path).expect("read"), theirs);
+    assert!(shell().borrow().disk_change_open());
+    shell().borrow_mut().disk_change_answer(1);
+    let kept = agent.ask("save_file", json!({}));
+    assert!(kept.ok, "{:?}", kept.error);
+    assert_ne!(std::fs::read(&path).expect("read"), theirs);
+}
+
+// -- 21: a file deleted while it is open -----------------------------------------------------------
+
+fn no_file() -> bool {
+    with(|app| app.path.is_none())
+}
+
+fn a_deleted_file_leaves_the_document_unsaved() {
+    let dir = start("deleted");
+    let store = use_drafts();
+    let path = open_poster(&dir);
+    std::thread::sleep(Duration::from_millis(300));
+    later(RECENT_WRITE_MS as u64 + 200);
+    assert!(!unsaved());
+    std::fs::remove_file(&path).expect("delete");
+    until("the file is gone", no_file);
+    assert!(unsaved());
+    later(LATER);
+    assert_eq!(copies().len(), 1, "a copy until it is saved");
+    assert!(!shell().borrow_mut().request_quit());
+    answer(2);
+    close();
+    assert!(asked());
+    let next = dir.join("Next.pen");
+    answers_save_with(&next);
+    answer(SAVE);
+    assert!(next.exists());
+    assert_eq!(document_count(), 0);
+    assert_eq!(draft_count(&store), 0);
+}
+
+fn closing_right_after_the_file_was_deleted_asks() {
+    let dir = start("deleted-close");
+    let path = open_poster(&dir);
+    std::fs::remove_file(&path).expect("delete");
+    close();
+    assert!(asked());
+    answer(2);
+    assert!(!shell().borrow_mut().request_quit());
+}
+
+fn an_agent_closing_after_the_file_was_deleted_is_told() {
+    let dir = start("deleted-agent");
+    let path = open_poster(&dir);
+    let mut agent = Agent::default();
+    let document = agent.document();
+    std::fs::remove_file(&path).expect("delete");
+    let reply = agent.ask("close_file", json!({ "document_id": document }));
+    assert!(!reply.ok);
+    assert_eq!(document_count(), 1);
+}
+
+fn a_file_deleted_right_after_a_save_is_noticed() {
+    let dir = start("deleted-saved");
+    let path = open_poster(&dir);
+    std::thread::sleep(Duration::from_millis(300));
+    draw();
+    shell().borrow_mut().dispatch("save");
+    std::fs::remove_file(&path).expect("delete");
+    until("the file is gone", no_file);
+    assert!(unsaved());
+}
+
+fn save_asks_where_when_the_file_is_gone() {
+    let dir = start("deleted-save");
+    let path = open_poster(&dir);
+    autosave_off();
+    draw();
+    std::fs::remove_file(&path).expect("delete");
+    let next = dir.join("Next.pen");
+    answers_save_with(&next);
+    shell().borrow_mut().dispatch("save");
+    assert!(!Path::new(&path).exists(), "the old file came back");
+    assert!(next.exists());
+    assert!(!unsaved());
+}
+
 // -- all of it ------------------------------------------------------------------------------------
 
 /// Slint's testing platform belongs to one thread, so the scenes run one after another in a single
@@ -1069,6 +1232,30 @@ fn nothing_made_is_lost() {
             "18 reload",
             reload_drops_the_rejected_copy_and_keeps_the_preference,
         ),
+        ("20 save, changed", save_asks_when_the_file_just_changed),
+        (
+            "20 save, clean",
+            save_without_changes_takes_the_file_as_it_is,
+        ),
+        (
+            "20 save, closing",
+            save_on_closing_asks_when_the_file_just_changed,
+        ),
+        ("20 save, agent", an_agents_save_does_not_overwrite_a_change),
+        ("21 deleted", a_deleted_file_leaves_the_document_unsaved),
+        (
+            "21 deleted, close",
+            closing_right_after_the_file_was_deleted_asks,
+        ),
+        (
+            "21 deleted, agent",
+            an_agent_closing_after_the_file_was_deleted_is_told,
+        ),
+        (
+            "21 deleted, saved",
+            a_file_deleted_right_after_a_save_is_noticed,
+        ),
+        ("21 deleted, save", save_asks_where_when_the_file_is_gone),
     ];
     let only = std::env::var("SAFE_ONLY").unwrap_or_default();
     let failed: Vec<&str> = scenes

@@ -25,6 +25,7 @@ impl Shell {
         let services = &mut app.services;
         services.drafts.set_enabled(on);
         services.drafts.set_is_sourceless(sourceless);
+        services.drafts.suspend(services.file_lost());
         services
             .recovery
             .set_kept_elsewhere(services.drafts.keeps_changes());

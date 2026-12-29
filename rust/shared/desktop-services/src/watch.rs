@@ -208,6 +208,15 @@ impl OutsideWatch {
         outcome
     }
 
+    /// Looks at the disk now, whatever this document wrote last: the span that ignores its own
+    /// events also covers what another program does right after.
+    pub fn look(&mut self) -> WatchOutcome {
+        if self.stopped {
+            return WatchOutcome::None;
+        }
+        self.inspect()
+    }
+
     fn inspect(&mut self) -> WatchOutcome {
         let present = match file_identity(&self.path) {
             Ok(present) => present,
@@ -448,6 +457,25 @@ mod tests {
             WatchAction::Inspect
         );
         assert_eq!(watch_event_action(&json!([])), WatchAction::Ignore);
+    }
+
+    #[test]
+    fn a_look_sees_what_follows_our_own_write() {
+        let scratch = Scratch::new();
+        let path = scratch.0.join("design.fig");
+        fs::write(&path, b"MINE").unwrap();
+        let mut watch = OutsideWatch::new(path.clone(), 0);
+        watch.record_own_write(0);
+        assert_eq!(watch.look(), WatchOutcome::None);
+        fs::write(&path, b"THEIRS").unwrap();
+        assert_eq!(
+            watch.handle_event(&json!({"modify": {"kind": "data"}}), 10),
+            WatchOutcome::None
+        );
+        assert_eq!(watch.look(), WatchOutcome::DiskChange);
+        fs::remove_file(&path).unwrap();
+        assert_eq!(watch.look(), WatchOutcome::Gone);
+        assert_eq!(watch.look(), WatchOutcome::None);
     }
 
     #[test]

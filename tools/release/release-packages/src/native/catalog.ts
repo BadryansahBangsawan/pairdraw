@@ -82,7 +82,10 @@ export interface DesktopProduct {
   dataId?: string
 }
 
-/** The program's name matters too: the updater of 0.22.5 starts it again by its path on macOS. */
+/**
+ * The program's name matters too: on Linux the updater of 0.22.5 starts it again by its path. On
+ * macOS it reads `CFBundleExecutable` of the new app.
+ */
 const RELEASED: DesktopProduct = {
   name: 'Pairdraw',
   identifier: 'engineer.badry.pairdraw',
@@ -102,6 +105,15 @@ export const BESIDE_RELEASED = {
 
 export function desktopProduct(version: string): DesktopProduct {
   return isPrerelease(version) ? BESIDE_RELEASED : RELEASED
+}
+
+/**
+ * The file name of the MCP stdio program a package puts beside the app's, without `.exe`: the one
+ * the app looks for there (`system_mcp_program`). The packages of both apps install into
+ * `/usr/bin`, so their programs differ in name too.
+ */
+export function mcpProgramName(version: string): string {
+  return desktopProduct(version).dataId ? 'pairdraw-native-mcp' : 'pairdraw-mcp'
 }
 
 /** Bundles are named after the product; the published files are `Pairdraw` whatever it is. */

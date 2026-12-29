@@ -5,6 +5,7 @@ import { join } from 'node:path'
 
 import type { WorkspacePackage } from '#package-artifacts/manifest/types'
 import {
+  discoverBuildPackages,
   discoverPublicPackages,
   groupPackagesByDependencyLevel,
   orderPackagesByDependencies
@@ -37,6 +38,35 @@ describe('discoverPublicPackages', () => {
         directory: 'packages/public',
         manifest: { name: '@fixture/public', version: '1.0.0' }
       }
+    ])
+  })
+})
+
+describe('discoverBuildPackages', () => {
+  test('adds a private package that a published one bundles, and builds it first', async () => {
+    const root = join(tmpdir(), `pairdraw-package-catalog-${crypto.randomUUID()}`)
+    const manifests = {
+      cli: { name: '@fixture/cli', devDependencies: { '@fixture/server': 'workspace:*' } },
+      server: { name: '@fixture/server', private: true },
+      tooling: { name: '@fixture/tooling', private: true }
+    }
+    const workspaces = Object.keys(manifests).map((name) => `packages/${name}`)
+    for (const [name, manifest] of Object.entries(manifests)) {
+      await mkdir(join(root, 'packages', name), { recursive: true })
+      await writeFile(
+        join(root, 'packages', name, 'package.json'),
+        JSON.stringify({ version: '1.0.0', ...manifest })
+      )
+    }
+    await writeFile(join(root, 'package.json'), JSON.stringify({ workspaces }))
+
+    expect((await discoverPublicPackages(root)).map(({ manifest }) => manifest.name)).toEqual([
+      '@fixture/cli'
+    ])
+    const levels = groupPackagesByDependencyLevel(await discoverBuildPackages(root))
+    expect(levels.map((level) => level.map(({ manifest }) => manifest.name))).toEqual([
+      ['@fixture/server'],
+      ['@fixture/cli']
     ])
   })
 })

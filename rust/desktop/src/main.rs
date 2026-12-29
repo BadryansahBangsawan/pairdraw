@@ -2111,6 +2111,9 @@ fn run_gui(options: &Options) -> Result<(), String> {
     } else {
         LocalStorage::system()
     };
+    if check_dir.is_none() {
+        pairdraw_desktop::services::keep_mcp_program();
+    }
     // Before the first window: its menu asks whether windows can be opened.
     windows::reset(Some(Rc::new(GuiHost { size: options.size })));
     let (main, shared) = build_gui_window(
@@ -2963,6 +2966,7 @@ fn random_uuid_bytes() -> [u8; 16] {
 }
 
 fn main() {
+    pairdraw_desktop::xkb::ensure();
     pairdraw_desktop::stack::make_room();
     let options = match parse_args() {
         Ok(options) => options,

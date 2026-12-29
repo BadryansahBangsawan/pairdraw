@@ -263,6 +263,9 @@ pub(super) fn mcp_client_note(status: &MCPClientStatus) -> String {
     match status.state {
         MCPClientState::Entry(pairdraw_mcp_install::MCPClientEntryState::Absent)
         | MCPClientState::Entry(pairdraw_mcp_install::MCPClientEntryState::Added) => String::new(),
+        MCPClientState::Entry(pairdraw_mcp_install::MCPClientEntryState::Outdated) => {
+            native("mcpClientOutdated").to_owned()
+        }
         MCPClientState::Entry(pairdraw_mcp_install::MCPClientEntryState::Custom) => text_or(
             "automation",
             "mcpClientCustom",
@@ -331,6 +334,7 @@ fn mcp_failure_text(reason: MCPClientChangeFailure) -> String {
             "mcpClientFailedTooLarge",
             "The file is too large to edit here.",
         ),
+        "no-program" => native("mcpClientNoProgram").to_owned(),
         "not-installed" => text_or(
             "automation",
             "mcpClientNotInstalled",

@@ -239,12 +239,21 @@ impl Document {
 
     /// `populateAllFigPages`: for a format that is written from the whole graph.
     pub fn load_all_pages(&mut self) -> Result<(), String> {
-        for page in self.graph().get_pages(false) {
-            if self.load_page(&page)? {
-                self.layout(Some(&page))?;
+        self.loads_more(true);
+        let loaded = self.graph().get_pages(false).iter().try_for_each(|page| {
+            if self.load_page(page)? {
+                self.layout(Some(page))?;
             }
+            Ok(())
+        });
+        self.loads_more(false);
+        loaded
+    }
+
+    fn loads_more(&mut self, follows: bool) {
+        if let Some(session) = &mut self.session {
+            session.loads_more(follows);
         }
-        Ok(())
     }
 
     /// The document as `.fig` bytes, with its fonts and the preview of the page `preview`. One

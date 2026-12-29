@@ -3,6 +3,8 @@
 #
 #   deb.sh <built program> <output folder>
 #
+# The MCP program is taken from beside the built one (`cargo build --release -p pairdraw-mcp-stdio` in rust/mcp,
+# into the same folder); PAIRDRAW_MCP_PROGRAM names another.
 # The icons are desktop/icons/*.png (`bun run generate:icons --target desktop` writes them); PAIRDRAW_ICONS names
 # another folder. Needs dpkg-dev, and the libraries the program was built with to be installed.
 set -eu
@@ -25,6 +27,8 @@ identifier=engineer.badry.pairdraw.native
 
 [ -f "$program" ] && [ -x "$program" ] || die "not an executable file: $program"
 # `~` sorts a pre-release before the release it leads to; `-` would sort it after.
+mcp=${PAIRDRAW_MCP_PROGRAM:-$(dirname -- "$program")/pairdraw-mcp}
+[ -f "$mcp" ] && [ -x "$mcp" ] || die "no MCP program at $mcp (build pairdraw-mcp-stdio)"
 version=$(sh "$here/../version.sh" | sed 's/-beta/~beta/')
 architecture=$(dpkg --print-architecture)
 
@@ -37,6 +41,9 @@ trap 'exit 1' HUP INT TERM
 files=$work/files
 install -Dm755 "$program" "$files/usr/bin/$name"
 strip --strip-unneeded "$files/usr/bin/$name"
+# The released app's package has a `pairdraw-mcp`, so this one's has a name of its own.
+install -Dm755 "$mcp" "$files/usr/bin/$name-mcp"
+strip --strip-unneeded "$files/usr/bin/$name-mcp"
 install -Dm644 "$here/$identifier.desktop" "$files/usr/share/applications/$identifier.desktop"
 install -Dm644 "$here/$identifier.xml" "$files/usr/share/mime/packages/$identifier.xml"
 install -Dm644 "$root/LICENSE" "$files/usr/share/doc/$name/copyright"

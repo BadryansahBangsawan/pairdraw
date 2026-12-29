@@ -121,6 +121,12 @@ with the fixes:
   random numbers (`core_editor::e10::set_now`); the window's sessions have the real ones.
 - **Path operations.** The outlines of the SVG and PDF export come from the renderer. `path-ops` has
   31 cases.
+- **JSON.** `desktop`, `app` and `mcp` build serde_json from `rust/serde-json` (ADR-078); a crate beside them that
+  gets a workspace of its own and ships needs the same `[patch.crates-io]`.
+- **`/rpc`.** `font-status`, `query` and `tokens` give their real answers (`core_rpc::execute`). The web app sends `{}`;
+  `core_rpc::web_app_result` keeps that for the recorded comparison only.
+- **Linux packages.** They carry `libxkbcommon-x11` for a system that has none, because the updater of 0.22.5 installs
+  without fetching dependencies; `desktop/src/xkb.rs` starts the program again with it only there.
 - **MCP server.** `origin_guard` stands in front of every route; `/rpc` checks the token before it
   reads the body. A call of a server that shares only the selection is limited in the host
   (`mcp/host/src/selection_scope.rs`); which argument names a merged tool's action is known in one

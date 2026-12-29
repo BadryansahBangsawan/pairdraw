@@ -5,7 +5,7 @@ use std::rc::Rc;
 use scene_graph::scene::Graph;
 use scene_graph::scene::undo::Program;
 use scene_graph::types::{
-    CanvasGuide, CanvasGuideAxis, Field, JsString, NodeField, Slot, SourceMetadata,
+    CanvasGuide, CanvasGuideAxis, Field, JsString, NodeField, Shared, Slot, SourceMetadata,
 };
 
 use super::Act as E5Act;
@@ -15,7 +15,7 @@ fn run(act: E5Act) -> Program<Act> {
     Program::Run(Act::E5(act))
 }
 
-type Sources = Vec<(JsString, SourceMetadata)>;
+type Sources = Vec<(JsString, Shared<SourceMetadata>)>;
 
 impl Editor {
     /// `owner(ctx, ownerId)`: a page, frame or component, with its guides.

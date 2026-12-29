@@ -87,15 +87,13 @@ Open web pages in their own window and bring them onto the canvas: import the wh
 
 Connect Claude Code, Codex, Cursor, or any MCP client to the documents open in the app. It offers 40 tools, over stdio and HTTP.
 
-```sh
-npm install -g @pairdraw/mcp
-```
+The server ships with the app. Turn on your client in **Settings → AI assistants**, or write the entry yourself with the [full path of the program](/programmable/mcp-server#program):
 
 ```json
 {
   "mcpServers": {
     "pairdraw": {
-      "command": "pairdraw-mcp"
+      "command": "/full/path/to/pairdraw-mcp"
     }
   }
 }

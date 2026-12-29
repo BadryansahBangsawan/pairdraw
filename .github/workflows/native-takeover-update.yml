@@ -1,0 +1,362 @@
+name: Native takeover by update
+
+# The released 0.22.5 replaces itself with a native package from a feed of the test's own
+# (rust/parity/takeover/update-app.py). The packages are built here as native-packages.yml builds them, but as
+# version 1.0.0, which no commit names yet. A key made for the run signs them; nothing can be published from here.
+on:
+  push:
+    branches: [native/linux-windows]
+    paths:
+      - '.github/workflows/native-takeover-update.yml'
+      - 'rust/parity/takeover/update-app.py'
+  workflow_dispatch:
+    inputs:
+      packages_run:
+        description: A run of this workflow whose packages are taken instead of building them
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: native-takeover-update-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VERSION: '1.0.0'
+
+jobs:
+  plan:
+    if: ${{ !inputs.packages_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - id: plan
+        run: |
+          echo "matrix=$(bun -e "import { desktopBuilds } from './tools/release/release-packages/src/native/catalog.ts'
+            const wanted = ['aarch64-apple-darwin', 'x86_64-unknown-linux-gnu', 'x86_64-pc-windows-msvc']
+            console.log(JSON.stringify({ include: desktopBuilds.filter((build) => wanted.includes(build.target)) }))")" \
+            >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ${{ matrix.platform }}
+    timeout-minutes: 350
+    defaults:
+      run:
+        shell: bash
+    env:
+      RELEASE_TARGET: ${{ matrix.target }}
+      CARGO_TARGET_DIR: ${{ matrix.folder }}t
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_TERM_COLOR: never
+      SCCACHE_DIR: ${{ matrix.folder }}sccache
+      SCCACHE_CACHE_SIZE: 450M
+      SCCACHE_IDLE_TIMEOUT: 0
+      SKIA_GN_ARGS: cc_wrapper="sccache"
+    steps:
+      - name: Keep line endings and long paths as they are
+        if: runner.os == 'Windows'
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.x
+      - uses: ./.github/actions/setup-bun
+        with:
+          cache-scope: desktop
+          cache-save: 'false'
+      - name: Name this source 1.0.0, make the icons and a key, and write what the build takes
+        run: |
+          bun run version:set "$VERSION"
+          bun run generate:icons --target desktop
+          tar -cf frontend.tar desktop/icons
+          node node_modules/@tauri-apps/cli/tauri.js signer generate --ci -p '' -w "$RUNNER_TEMP/key" > /dev/null
+          echo "TAURI_SIGNING_PRIVATE_KEY=$(cat "$RUNNER_TEMP/key")" >> "$GITHUB_ENV"
+          {
+            echo "UPDATER_PUBLIC_KEY=$(cat "$RUNNER_TEMP/key.pub")"
+            echo "RELEASE_TAG=v$VERSION"
+            echo "SOURCE_COMMIT=$GITHUB_SHA"
+            echo "WORKFLOW_COMMIT=$GITHUB_WORKFLOW_SHA"
+            echo "FRONTEND_SHA256=$(openssl dgst -sha256 -r frontend.tar | cut -d ' ' -f 1)"
+          } >> "$GITHUB_ENV"
+      - run: bun tools/release/release-packages/src/native/frontend.ts
+      - uses: ./.github/actions/native-linux
+        if: runner.os == 'Linux'
+        with:
+          cache: release-${{ matrix.label }}
+      - uses: ./.github/actions/native-macos
+        if: runner.os == 'macOS'
+        with:
+          cache: release-${{ matrix.label }}
+      - uses: ./.github/actions/native-windows
+        if: runner.os == 'Windows'
+        with:
+          cache: release-${{ matrix.label }}
+      - name: Install what Tauri's bundler needs on Linux
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y librsvg2-dev patchelf file rpm
+      - run: cd rust && rustup target add "$RELEASE_TARGET"
+      - name: Build the native app
+        if: runner.os != 'Windows'
+        working-directory: rust/desktop
+        run: |
+          cargo build --release --locked --target "$RELEASE_TARGET" -p pairdraw-desktop-ui
+          cargo build --release --locked --target "$RELEASE_TARGET"
+      - name: Build the native app with its icon
+        if: runner.os == 'Windows'
+        run: sh rust/desktop/packaging/windows/program.sh "$PRODUCT_NAME" "$RELEASE_TARGET"
+      - uses: actions/cache/save@v6
+        if: ${{ !cancelled() && env.RUSTC_WRAPPER == 'sccache' }}
+        with:
+          path: ${{ env.SCCACHE_DIR }}
+          key: native-${{ runner.os == 'macOS' && 'macos' || runner.os == 'Windows' && 'windows' || 'linux' }}-release-${{ matrix.label }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - run: bun tools/release/release-packages/src/native/program.ts
+      - name: Bundle, without the icon of macOS 26, and collect the packages
+        run: |
+          env -u CARGO_TARGET_DIR node node_modules/@tauri-apps/cli/tauri.js bundle --target "$RELEASE_TARGET" \
+            --no-binary-patching --config release-build-config.json
+          bun tools/release/release-packages/src/native/collect.ts
+      - uses: actions/upload-artifact@v7
+        with:
+          name: update-package-${{ runner.os }}
+          path: native-output/*
+          if-no-files-found: error
+          compression-level: 0
+
+  update:
+    name: update (${{ matrix.system }}, ${{ matrix.kind }})
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.packages_run) }}
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: macos-15, os: macOS, kind: app, package: Pairdraw_aarch64.app.tar.gz }
+          - { system: ubuntu-24.04, os: Linux, kind: deb, package: Pairdraw_1.0.0_amd64.deb }
+          - { system: windows-latest, os: Windows, kind: nsis, package: Pairdraw_1.0.0_x64-setup.exe }
+          - { system: windows-latest, os: Windows, kind: msi, package: Pairdraw_1.0.0_x64_en-US.msi }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: update-package-${{ matrix.os }}
+          path: ${{ runner.temp }}/packages
+          run-id: ${{ inputs.packages_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Fetch 0.22.5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ matrix.kind }}
+        run: |
+          case "$KIND" in
+            app) package=Pairdraw_0.22.5_aarch64.zip ;;
+            deb) package=Pairdraw_0.22.5_amd64.deb ;;
+            nsis) package=Pairdraw_0.22.5_x64-setup.exe ;;
+            msi) package=Pairdraw_0.22.5_x64_en-US.msi ;;
+          esac
+          gh release download v0.22.5 --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release" \
+            --pattern "$package" --pattern SHA256SUMS
+          cd "$RUNNER_TEMP/release"
+          grep -E "  ${package//./\\.}$" SHA256SUMS > package.sum
+          if command -v sha256sum; then sha256sum -c package.sum; else shasum -a 256 -c package.sum; fi
+      # The automation server the data is made through, and the signer of the feed.
+      - run: npm install --global @pairdraw/mcp@0.22.5 @tauri-apps/cli@2.12.1
+
+      # The small disk is filled to the last byte to make the update meet a full one.
+      - name: Install 0.22.5 and make a small disk (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          # What a desktop has and the runner may not. Whether 0.22.5's dependencies bring all that the package
+          # needs is the job `bare`.
+          sudo apt-get install -y xvfb dbus imagemagick libvulkan1 mesa-vulkan-drivers \
+            "$RUNNER_TEMP/release/Pairdraw_0.22.5_amd64.deb"
+          # Nobody can be asked for a password here: this pkexec runs the command as root at once.
+          mkdir "$RUNNER_TEMP/bin"
+          printf '#!/bin/sh\necho "pkexec $*" >> "%s/pkexec.log"\nexec sudo -n "$@"\n' "$RUNNER_TEMP" > "$RUNNER_TEMP/bin/pkexec"
+          chmod +x "$RUNNER_TEMP/bin/pkexec"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          mkdir "$RUNNER_TEMP/small"
+          sudo mount -t tmpfs -o "size=64m,uid=$(id -u)" tmpfs "$RUNNER_TEMP/small"
+          {
+            echo "APP=/usr/bin/Pairdraw"
+            echo "HOME_OF_APP=--home=$RUNNER_TEMP/home"
+            echo "RUN=xvfb-run -a -s -screen\ 0\ 1600x1000x24 dbus-run-session --"
+            echo "PYTHON=python3"
+            echo "SMALL=$RUNNER_TEMP/small"
+          } >> "$GITHUB_ENV"
+
+      - name: Install 0.22.5 and make a small disk (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          ditto -x -k "$RUNNER_TEMP/release/Pairdraw_0.22.5_aarch64.zip" /Applications
+          mkdir "$RUNNER_TEMP/small"
+          hdiutil create -size 64m -fs HFS+ -volname small "$RUNNER_TEMP/small.dmg"
+          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/small" "$RUNNER_TEMP/small.dmg"
+          {
+            echo "APP=/Applications/Pairdraw.app/Contents/MacOS/Pairdraw"
+            echo "PYTHON=python3"
+            echo "SMALL=$RUNNER_TEMP/small"
+          } >> "$GITHUB_ENV"
+
+      - name: Install 0.22.5 and make a small disk (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if ('${{ matrix.kind }}' -eq 'nsis') {
+            Start-Process "$env:RUNNER_TEMP\release\Pairdraw_0.22.5_x64-setup.exe" '/S' -Wait
+            $program = "$env:LOCALAPPDATA\Pairdraw\Pairdraw.exe"
+          } else {
+            Start-Process msiexec "/i `"$env:RUNNER_TEMP\release\Pairdraw_0.22.5_x64_en-US.msi`" /qn" -Wait
+            $program = "$env:ProgramFiles\Pairdraw\Pairdraw.exe"
+          }
+          Get-Item $program | ForEach-Object { "$($_.FullName) $($_.VersionInfo.ProductVersion)" }
+          $small = "$env:RUNNER_TEMP\small"
+          New-Item -ItemType Directory $small | Out-Null
+          @"
+          create vdisk file="$env:RUNNER_TEMP\small.vhdx" maximum=64 type=expandable
+          attach vdisk
+          create partition primary
+          format fs=ntfs quick
+          assign mount="$small"
+          "@ | Set-Content "$env:RUNNER_TEMP\disk.txt"
+          diskpart /s "$env:RUNNER_TEMP\disk.txt"
+          if ($LASTEXITCODE -ne 0) { throw 'diskpart failed' }
+          "APP=$program" >> $env:GITHUB_ENV
+          "PYTHON=python" >> $env:GITHUB_ENV
+          "SMALL=$small" >> $env:GITHUB_ENV
+
+      - name: Sign the package with a key of this run and name it in a feed
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          $PYTHON rust/parity/takeover/update-app.py prepare --out "$RUNNER_TEMP/update" \
+            --package "$RUNNER_TEMP/packages/$PACKAGE" --version "$VERSION" --kind ${{ matrix.kind }}
+      - name: Trust the certificate of the feed
+        if: runner.os != 'Linux'
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain "$RUNNER_TEMP/update/ca.pem"
+          else
+            certutil -addstore -f Root "$(cygpath -w "$RUNNER_TEMP/update/ca.pem")"
+          fi
+      - name: Give 0.22.5 the key of this run
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo python3 rust/parity/takeover/update-app.py patch --out "$RUNNER_TEMP/update" --app "$APP"
+          else
+            $PYTHON rust/parity/takeover/update-app.py patch --out "$RUNNER_TEMP/update" --app "$APP"
+          fi
+      - name: Update
+        run: |
+          eval "run=(${RUN:-})"
+          "${run[@]}" $PYTHON rust/parity/takeover/update-app.py run --out "$RUNNER_TEMP/update" --app "$APP" \
+            $HOME_OF_APP --small-disk "$SMALL"
+      - name: The log of the apps
+        if: ${{ failure() }}
+        run: cat "$RUNNER_TEMP/update/app.log" || true
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: update-${{ matrix.os }}-${{ matrix.kind }}
+          path: |
+            ${{ runner.temp }}/update/after.png
+            ${{ runner.temp }}/update/app.log
+            ${{ runner.temp }}/update/expected.json
+          retention-days: 14
+
+  # The updater of 0.22.5 installs the package with `dpkg -i` or `rpm -U`, which fetch nothing: every dependency
+  # of the new one has to be there already on a system that has what 0.22.5 asked for, with what is recommended or
+  # without. The app then has to start there. The X server is the runner's, so that nothing of it is in the container.
+  bare:
+    name: bare ${{ matrix.image }}, recommendations ${{ matrix.recommends }}
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.packages_run) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['ubuntu:22.04', 'ubuntu:24.04', 'debian:12', 'fedora:42', 'opensuse/tumbleweed']
+        recommends: ['on', 'off']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/parity
+      - uses: actions/download-artifact@v8
+        with:
+          name: update-package-Linux
+          path: ${{ runner.temp }}/packages
+          run-id: ${{ inputs.packages_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Fetch 0.22.5 and start an X server
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.22.5 --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/packages" \
+            --pattern Pairdraw_0.22.5_amd64.deb --pattern Pairdraw-0.22.5-1.x86_64.rpm
+          sudo apt-get update -q > /dev/null
+          sudo apt-get install -y xvfb > /dev/null
+          Xvfb :99 -screen 0 1600x1000x24 -ac > "$RUNNER_TEMP/xvfb.log" 2>&1 &
+      - name: Install 0.22.5, put the new package over it as the updater does, and open a document
+        env:
+          IMAGE: ${{ matrix.image }}
+          RECOMMENDS: ${{ matrix.recommends }}
+        run: |
+          cat > "$RUNNER_TEMP/packages/bare.sh" <<'SCRIPT'
+          set -eux
+          case $IMAGE in
+            ubuntu* | debian*)
+              export DEBIAN_FRONTEND=noninteractive
+              without=$([ "$RECOMMENDS" = on ] || echo --no-install-recommends)
+              apt-get update -q
+              apt-get install -qy $without /packages/Pairdraw_0.22.5_amd64.deb > /dev/null
+              dpkg -i /packages/Pairdraw_1.0.0_amd64.deb
+              dpkg-query -W -f '${Package} ${Version} ${db:Status-Abbrev}\n' pairdraw
+              dpkg-query -W libxkbcommon-x11-0 || true ;;
+            fedora*)
+              without=$([ "$RECOMMENDS" = on ] || echo --setopt=install_weak_deps=False)
+              dnf install -y $without /packages/Pairdraw-0.22.5-1.x86_64.rpm > /dev/null
+              rpm -U /packages/Pairdraw-1.0.0-1.x86_64.rpm
+              rpm -q pairdraw
+              rpm -q libxkbcommon-x11 || true ;;
+            *)
+              without=$([ "$RECOMMENDS" = on ] || echo --no-recommends)
+              zypper --non-interactive --no-gpg-checks install --allow-unsigned-rpm $without \
+                /packages/Pairdraw-0.22.5-1.x86_64.rpm > /dev/null
+              rpm -U /packages/Pairdraw-1.0.0-1.x86_64.rpm
+              rpm -q pairdraw
+              rpm -q libxkbcommon-x11-0 || true ;;
+          esac
+          mkdir -p /tmp/check /tmp/home
+          cp /fixtures/gold-preview.fig /tmp/check/
+          HOME=/tmp/home DISPLAY=:99 PAIRDRAW_DESKTOP_CHECK=/tmp/check PAIRDRAW_DESKTOP_FRAMES=60 \
+            timeout 600 /usr/bin/Pairdraw --size 1100x700 /tmp/check/gold-preview.fig 2>&1 | tee /tmp/run.log
+          grep -q '^CHECK ok' /tmp/run.log
+          SCRIPT
+          docker run --rm --network host -e IMAGE -e RECOMMENDS -v "$RUNNER_TEMP/packages:/packages:ro" \
+            -v "$PWD/rust/parity/fixtures:/fixtures:ro" "$IMAGE" bash /packages/bare.sh

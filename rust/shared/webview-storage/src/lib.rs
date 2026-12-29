@@ -6,6 +6,7 @@
 //! beside those that can.
 
 mod chromium;
+mod sqlite;
 mod value;
 mod webkit;
 

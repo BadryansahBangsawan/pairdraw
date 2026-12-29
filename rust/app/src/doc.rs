@@ -352,6 +352,7 @@ impl Doc {
         };
         let pages: Vec<JsString> = session.graph.get_pages(false);
         let mut changed = false;
+        session.loads_more(true);
         for page in pages {
             let source = session.pages.iter().find_map(|p| {
                 (session.graph_page_id(&p.id).as_ref() == Some(&page)).then(|| p.id.clone())
@@ -363,6 +364,7 @@ impl Doc {
                 changed = true;
             }
         }
+        session.loads_more(false);
         if changed {
             self.layout(None)?;
         }

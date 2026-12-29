@@ -3,7 +3,7 @@
 
 use js_json::Json;
 
-use crate::catalog::{McpClient, McpClientId, mcp_client};
+use crate::catalog::{MCP_CLIENT_COMMAND, McpClient, McpClientId, mcp_client_for};
 use crate::entry::{
     MCPClientEdit, MCPClientEditFailure, MCPClientEntryState, edit_entry, inspect_entry,
 };
@@ -12,6 +12,8 @@ use crate::entry::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MCPClientFileError {
     NotInstalled,
+    /// This build has no program for the entry to start.
+    NoProgram,
     Changed,
     Invalid,
     Refused,
@@ -24,6 +26,7 @@ impl MCPClientFileError {
     pub fn as_str(self) -> &'static str {
         match self {
             MCPClientFileError::NotInstalled => "not-installed",
+            MCPClientFileError::NoProgram => "no-program",
             MCPClientFileError::Changed => "changed",
             MCPClientFileError::Invalid => "invalid",
             MCPClientFileError::Refused => "refused",
@@ -36,6 +39,7 @@ impl MCPClientFileError {
     pub fn parse(text: &str) -> Option<Self> {
         Some(match text {
             "not-installed" => MCPClientFileError::NotInstalled,
+            "no-program" => MCPClientFileError::NoProgram,
             "changed" => MCPClientFileError::Changed,
             "invalid" => MCPClientFileError::Invalid,
             "refused" => MCPClientFileError::Refused,
@@ -64,6 +68,10 @@ pub struct MCPClientWrite {
 /// Reads and writes clients' config files; the desktop shell resolves each client's path.
 /// Values are JSON-shaped like the shell's replies, so a malformed answer is `unreadable`.
 pub trait MCPClientConfigStore {
+    /// What the entries of this store start.
+    fn command(&self) -> &str {
+        MCP_CLIENT_COMMAND
+    }
     fn read(&mut self, client: McpClientId) -> Result<Json, String>;
     fn write(
         &mut self,
@@ -291,7 +299,8 @@ pub fn set_client_entry(
 
 /// `inspectClient` by client id.
 pub fn inspect_client_id(store: &mut dyn MCPClientConfigStore, id: McpClientId) -> MCPClientStatus {
-    inspect_client(store, &mcp_client(id))
+    let client = mcp_client_for(id, store.command());
+    inspect_client(store, &client)
 }
 
 /// `setClientEntry` by client id.
@@ -300,5 +309,6 @@ pub fn set_client_entry_id(
     id: McpClientId,
     enabled: bool,
 ) -> MCPClientChange {
-    set_client_entry(store, &mcp_client(id), enabled)
+    let client = mcp_client_for(id, store.command());
+    set_client_entry(store, &client, enabled)
 }

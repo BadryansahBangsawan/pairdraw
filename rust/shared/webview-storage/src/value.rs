@@ -21,8 +21,8 @@ pub enum Value {
     Map(Vec<(Value, Value)>),
 }
 
-/// The bytes of a binary value. A `Blob` is a file of its own, so a large document is not in memory
-/// until it is copied.
+/// The bytes of a binary value. A `Blob` is a file of its own where the engine keeps it in one, so that
+/// a large document is not in memory until it is copied. Chromium's SQLite databases hold blobs too.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Bytes {
     Inline(Vec<u8>),

@@ -12,12 +12,13 @@ use std::time::{Duration, SystemTime};
 
 use tempfile::TempDir;
 
-use super::profile::failed;
+use super::failed;
 use crate::ReadError;
 
 const ATTEMPTS: usize = 5;
 const PAUSE: Duration = Duration::from_millis(50);
-/// The log's header names its generation. WebKit empties the log when it has written it back.
+/// The log's header names its generation. An app begins a new one when it has written
+/// the log back.
 const LOG_HEADER: u64 = 32;
 
 /// Deleted when it is dropped.

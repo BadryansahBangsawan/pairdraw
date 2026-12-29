@@ -100,6 +100,7 @@ pub mod variables;
 pub mod windows;
 mod write_warnings;
 
+pub(crate) use fonts::with_document_faces;
 pub use num::tooltip_window_event;
 pub use paint::GradientEdit;
 pub use services::stop_mcp_server;

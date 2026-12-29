@@ -10,6 +10,7 @@
 pub mod bind;
 pub mod closure;
 pub mod index;
+mod names;
 pub mod occ;
 pub mod props;
 pub mod scale;

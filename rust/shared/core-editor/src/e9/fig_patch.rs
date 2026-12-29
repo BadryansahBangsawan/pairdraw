@@ -20,7 +20,7 @@ use fig_patch::{
     fig_archive_component_use_pages, fig_component_use_pages, fig_record_bytes, patch_fig_archive,
     patch_fig_message, patch_fig_records, rename_fig_archive,
 };
-use fig_session::records::{Opened, read_archive};
+use fig_session::records::{Contents, Opened, read_archive};
 use fig_session::{Checkpoint, Populate, Session};
 use indexmap::{IndexMap, IndexSet};
 use js_json::Json;
@@ -1703,6 +1703,26 @@ pub fn open_session_with_info(
     open_session_with_fonts(bytes, populate).map(|(session, info, _)| (session, info))
 }
 
+/// The variables and their sets, whole; the GUIDs that the removed records hold go to `seen`.
+fn read_resources(
+    contents: &Contents,
+    removed_at: &[usize],
+    resources_at: &[usize],
+    seen: &Mutex<RecordInfo>,
+) -> R<Vec<JsObject>> {
+    let whole = |at: &usize| contents.whole(*at).map_err(script_error);
+    for at in removed_at {
+        see_guids(&whole(at)?, &mut locked(seen));
+    }
+    let mut resources = Vec::new();
+    for at in resources_at {
+        if let JsValue::Object(record) = js_of(&whole(at)?)? {
+            resources.push(record);
+        }
+    }
+    Ok(resources)
+}
+
 /// [`open_session_with_info`] with the fonts the archive carries (`session.fonts`), which the
 /// caller registers for the document.
 pub fn open_session_with_fonts(
@@ -1749,18 +1769,11 @@ pub fn open_session_with_fonts(
             head.get("type").and_then(|v| v.as_str()),
         );
     }
+    // Read while the message is still inflated; what fails here is told after what the session says.
+    let resources = read_resources(&contents, &removed_at, &resources_at, &seen);
     let session = Session::open(archive, populate)?;
-    let whole = |at: &usize| contents.whole(*at).map_err(script_error);
-    for at in &removed_at {
-        see_guids(&whole(at)?, &mut locked(&seen));
-    }
+    let resources = resources?;
     info.take_seen(&locked(&seen));
-    let mut resources = Vec::new();
-    for at in &resources_at {
-        if let JsValue::Object(record) = js_of(&whole(at)?)? {
-            resources.push(record);
-        }
-    }
     let info = info
         .finish(&resources, blob_count, image_hashes)
         .map_err(script_error)?;

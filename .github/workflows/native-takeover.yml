@@ -105,7 +105,7 @@ jobs:
 
       - name: Read it back and compare
         run: |
-          program=rust/shared/webview-storage/target/debug/examples/dump
+          program=rust/target/debug/examples/dump
           if [ "$RUNNER_OS" = Windows ]; then program="$program.exe"; fi
           $PYTHON rust/parity/takeover/old-app.py compare --out "$RUNNER_TEMP/takeover" --dump "$program"
 

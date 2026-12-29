@@ -100,7 +100,13 @@ impl Shell {
                     detail: match status {
                         None => native("plugLooking").to_owned(),
                         Some(_) if !installed => native("plugNotFound").to_owned(),
-                        Some(status) if own => crate::shell::services::mcp_client_note(status),
+                        Some(status)
+                            if own
+                                || status.state
+                                    == MCPClientState::Entry(MCPClientEntryState::Outdated) =>
+                        {
+                            crate::shell::services::mcp_client_note(status)
+                        }
                         Some(_) => native(if cfg!(target_os = "macos") {
                             "plugOnThisMac"
                         } else {
@@ -249,7 +255,11 @@ pub(super) fn install(window: &MainWindow, with: &With) {
     let run = with.clone();
     ui.on_plug_copy(move |id| {
         run(&|shell| {
-            let command = pairdraw_mcp_install::install_command(pairdraw_mcp_manifest::MCP_VERSION);
+            // What a client is told to start, for one whose file is written by hand.
+            let store = shell.workspace.borrow().mcp_client_store.clone();
+            let Ok(command) = store.lock().map(|store| store.command().to_owned()) else {
+                return;
+            };
             shell.plug_copies(&id, &command);
         });
     });

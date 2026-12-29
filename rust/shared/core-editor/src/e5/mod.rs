@@ -28,7 +28,7 @@ use std::rc::Rc;
 use js_json::Json;
 use scene_graph::scene::Graph;
 use scene_graph::scene::figjam::fig_jam_color_names;
-use scene_graph::types::{CanvasGuide, JsString, SourceMetadata};
+use scene_graph::types::{CanvasGuide, JsString, Shared, SourceMetadata};
 use scene_graph::types::{ConnectorLineType, StrokeCap};
 use sg_script::encode::{UNDEFINED, enc_js};
 use sg_script::read::{field, invalid, num, optional_bool, optional_num, optional_text, text};
@@ -44,7 +44,7 @@ pub enum Act {
     /// A guide list written to its owner, with the source marks `replaceGuides` adds.
     Guides(JsString, Rc<Vec<CanvasGuide>>),
     /// Source metadata put back without touching values (`restoreSources`).
-    Sources(Rc<Vec<(JsString, SourceMetadata)>>),
+    Sources(Rc<Vec<(JsString, Shared<SourceMetadata>)>>),
     /// Redo (`true`) or undo (`false`) of `createShape`'s step (shapes.ts:58).
     Shape {
         id: JsString,

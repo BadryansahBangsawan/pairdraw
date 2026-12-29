@@ -21,21 +21,29 @@ Turn on **Only see the layers I select** in **Settings → AI assistants** to le
 
 The server enforces this on every call it sends to the app, including `POST /rpc` and stdio clients, so a client cannot widen it. A stdio client can also limit itself while the server shares the whole document: set `PAIRDRAW_MCP_SCOPE=selection` for it.
 
-## Install
+## The program clients start {#program}
 
-```sh
-npm install -g @pairdraw/mcp
-```
+There is nothing to install: the server ships with Pairdraw. Every package holds the program stdio clients start, `pairdraw-mcp`, and the app keeps a copy of it in its data folder, renewed each time the app opens:
+
+| System  | Program                                                                  |
+| ------- | ------------------------------------------------------------------------ |
+| macOS   | `~/Library/Application Support/engineer.badry.pairdraw/bin/pairdraw-mcp` |
+| Linux   | `~/.local/share/engineer.badry.pairdraw/bin/pairdraw-mcp`                |
+| Windows | `%LOCALAPPDATA%\engineer.badry.pairdraw\bin\pairdraw-mcp.exe`             |
+
+Name that copy in a client's configuration. Its path stays the same when the app is updated or moved, also for an AppImage, whose own folder changes at every start. Pre-release builds use `engineer.badry.pairdraw.native` in place of `engineer.badry.pairdraw`.
+
+The `@pairdraw/mcp` npm package is retired at 1.0.0: no newer version is published. When an entry still starts it, the switch of that client in **Settings → AI assistants** shows as off with a note, and turning it on points the entry at the app's program.
 
 ## Stdio (Claude Code, Codex, VS Code, etc.)
 
-The stdio program finds the running app by itself. Make sure Pairdraw is open with a document.
+The stdio program finds the running app by itself. Make sure Pairdraw is open with a document: while it is closed, the program still connects, and each tool call answers that the app is not running.
 
-Every client below starts the same command, `pairdraw-mcp`, from `npm install -g @pairdraw/mcp`. Name the server `pairdraw` so tool names and the examples here match.
+Every client below starts that program. In the examples, replace `/full/path/to/pairdraw-mcp` with the path above, written in full, without `~` or `%LOCALAPPDATA%`; in JSON and TOML strings, double each backslash of a Windows path. **Copy** in **Settings → AI assistants** copies the path. Name the server `pairdraw` so tool names and the examples here match.
 
 ### Set up from the app {#client-setup}
 
-The app can write the entry for you. Open **Settings → AI assistants** and, under **Use Pairdraw from**, turn on each app you use: Claude Code, Claude Desktop, Codex, Gemini CLI, OpenCode, Kiro, Cursor, VS Code, agy, or omp. Turning a switch on adds a `pairdraw` entry that starts `pairdraw-mcp` to that app's own config file, the file this page names for it; turning it off removes the entry again. Everything else in the file, including comments and formatting, stays as it was, and before its first change the app keeps a copy of the file next to it with `.pairdraw.bak` appended to the name.
+The app can write the entry for you. Open **Settings → AI assistants** and, under **Use Pairdraw from**, turn on each app you use: Claude Code, Claude Desktop, Codex, Gemini CLI, OpenCode, Kiro, Cursor, VS Code, agy, or omp. Turning a switch on adds a `pairdraw` entry that starts the app's program to that app's own config file, the file this page names for it; turning it off removes the entry again. Everything else in the file, including comments and formatting, stays as it was, and before its first change the app keeps a copy of the file next to it with `.pairdraw.bak` appended to the name.
 
 | App            | File                                                                          |
 | -------------- | ----------------------------------------------------------------------------- |
@@ -50,15 +58,14 @@ The app can write the entry for you. Open **Settings → AI assistants** and, un
 | agy            | `~/.gemini/config/mcp_config.json`                                            |
 | omp            | `~/.omp/agent/mcp.json` (in `PI_CODING_AGENT_DIR` when set)                   |
 
-An app shows as not found until its settings folder exists, so run it once first. A switch stays locked when the file has syntax errors, or when the entry was written by hand in a form the app does not rewrite, such as a Codex inline table, or Codex keeps all its servers in one inline `mcp_servers = { … }` table; edit the file yourself in those cases. The app checks each write and refuses one that would change anything in the file beyond that entry. Restart the app, or reload its MCP servers, after a change. Apps started from the Dock or Start menu may not see the folder npm installs global commands into; if one cannot start `pairdraw-mcp`, set the entry's `command` to the full path that `which pairdraw-mcp` (or `where pairdraw-mcp` on Windows) prints.
+An app shows as not found until its settings folder exists, so run it once first. A switch stays locked when the file has syntax errors, or when the entry was written by hand in a form the app does not rewrite, such as a Codex inline table, or Codex keeps all its servers in one inline `mcp_servers = { … }` table; edit the file yourself in those cases. The app checks each write and refuses one that would change anything in the file beyond that entry. Restart the app, or reload its MCP servers, after a change.
 
 ### Claude Code
 
-Install the MCP package and register it with Claude Code:
+Register the server with Claude Code:
 
 ```sh
-npm install -g @pairdraw/mcp
-claude mcp add --scope user pairdraw -- pairdraw-mcp
+claude mcp add --scope user pairdraw -- "/full/path/to/pairdraw-mcp"
 ```
 
 Check the connection:
@@ -92,14 +99,14 @@ Type `/mcp__pairdraw__design` to load the [design skill](#design-skill) into the
 Register the server with the Codex CLI:
 
 ```sh
-codex mcp add pairdraw -- pairdraw-mcp
+codex mcp add pairdraw -- "/full/path/to/pairdraw-mcp"
 ```
 
 This writes the entry to `~/.codex/config.toml`, where you can also add it by hand:
 
 ```toml
 [mcp_servers.pairdraw]
-command = "pairdraw-mcp"
+command = "/full/path/to/pairdraw-mcp"
 ```
 
 Run `/mcp` in Codex to check the connection. The Codex IDE extension reads the same file. Codex follows the server's instructions, which tell it to call `read_skill` before designing.
@@ -113,7 +120,7 @@ Add the server to the workspace's `.vscode/mcp.json`. VS Code uses a `servers` k
   "servers": {
     "pairdraw": {
       "type": "stdio",
-      "command": "pairdraw-mcp"
+      "command": "/full/path/to/pairdraw-mcp"
     }
   }
 }
@@ -122,7 +129,7 @@ Add the server to the workspace's `.vscode/mcp.json`. VS Code uses a `servers` k
 To add it to your user profile instead, run:
 
 ```sh
-code --add-mcp '{"name":"pairdraw","type":"stdio","command":"pairdraw-mcp"}'
+code --add-mcp '{"name":"pairdraw","type":"stdio","command":"/full/path/to/pairdraw-mcp"}'
 ```
 
 Start the server from the `mcp.json` editor or with **MCP: List Servers**, then use the tools from Copilot Chat in agent mode. Type `/pairdraw.design` to load the [design skill](#design-skill), or attach its files from **Add Context** → **MCP Resources**.
@@ -135,7 +142,7 @@ In the Agent panel, open the **…** menu and choose **MCP Servers** → **Manag
 {
   "mcpServers": {
     "pairdraw": {
-      "command": "pairdraw-mcp"
+      "command": "/full/path/to/pairdraw-mcp"
     }
   }
 }
@@ -150,7 +157,7 @@ Add the server under `mcp_servers` in `~/.hermes/config.yaml`:
 ```yaml
 mcp_servers:
   pairdraw:
-    command: 'pairdraw-mcp'
+    command: '/full/path/to/pairdraw-mcp'
 ```
 
 Run `/reload-mcp` in a running session, or start a new one. Hermes also offers the server's resources and prompts as tools, so the agent can read the [design skill](#design-skill) through `read_skill` or the resources.
@@ -163,7 +170,7 @@ Add to your MCP config (for example `.cursor/mcp.json`):
 {
   "mcpServers": {
     "pairdraw": {
-      "command": "pairdraw-mcp"
+      "command": "/full/path/to/pairdraw-mcp"
     }
   }
 }

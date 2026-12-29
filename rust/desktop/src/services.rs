@@ -36,11 +36,14 @@ use desktop_services::watch::{
     read_file_fingerprint,
 };
 use desktop_services::write_document_bytes;
+use desktop_services::{BUNDLE_IDENTIFIER, system_roots};
 use js_json::Json;
 use notify::event::{CreateKind, ModifyKind};
 use notify::{EventKind, RecommendedWatcher, RecursiveMode};
 use notify_debouncer_full::{DebounceEventResult, Debouncer, RecommendedCache, new_debouncer};
-use pairdraw_mcp_install::{FsClientConfigStore, MCPClientConfigStore, McpClientId, mcp_clients};
+use pairdraw_mcp_install::{
+    FsClientConfigStore, MCPClientConfigStore, McpClientId, Program, mcp_clients,
+};
 
 static NEXT_RECOVERY_SEQ: AtomicU64 = AtomicU64::new(1);
 
@@ -724,11 +727,52 @@ pub fn failing_credential_store(error: BackendError) -> SharedCredentialStore {
 
 pub type SharedMcpClientStore = Arc<Mutex<Box<dyn MCPClientConfigStore + Send>>>;
 
+/// The MCP stdio program of this build: the one its package puts beside the app, and the copy
+/// clients start, in the app's local data folder.
+pub fn system_mcp_program() -> Option<Program> {
+    let source = std::env::current_exe().ok().and_then(|exe| {
+        let app = exe.file_stem()?.to_string_lossy().to_lowercase();
+        // The app that stands beside the released one (`pairdraw-native`, "Pairdraw Native") has
+        // a program of its own name: both packages put theirs into one folder on Linux.
+        let name = if app.contains("native") {
+            "pairdraw-native-mcp"
+        } else {
+            "pairdraw-mcp"
+        };
+        Some(
+            exe.parent()?
+                .join(format!("{name}{}", std::env::consts::EXE_SUFFIX)),
+        )
+    });
+    let roots = system_roots().ok()?;
+    Some(Program::new(
+        source,
+        roots.local_data.join(BUNDLE_IDENTIFIER).join("bin"),
+    ))
+}
+
 /// Opens the system MCP client config store (reads/writes real agent config files).
 pub fn system_mcp_client_store()
 -> Result<SharedMcpClientStore, pairdraw_mcp_install::MCPClientFileError> {
     let store = FsClientConfigStore::system()?;
+    let store = match system_mcp_program() {
+        Some(program) => store.with_program(program),
+        None => store,
+    };
     Ok(Arc::new(Mutex::new(Box::new(store))))
+}
+
+/// Renews the copy of the MCP program that clients start, after an update or a move of the app.
+pub fn keep_mcp_program() {
+    std::thread::spawn(|| {
+        if let Some(program) = system_mcp_program()
+            && let Err(error) = program.publish()
+            // A build from source has none.
+            && error.kind() != std::io::ErrorKind::NotFound
+        {
+            eprintln!("[MCP] the program for clients was not updated: {error}");
+        }
+    });
 }
 
 /// The stores the windows of the app have in common: a pause of the keychain in one window, and the

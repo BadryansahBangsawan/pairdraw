@@ -58,7 +58,10 @@ bun run dev
 ```sh
 cargo test --release --manifest-path rust/desktop/Cargo.toml   # Tests
 bun run generate:icons --target desktop                        # App icons, needed once
-sh rust/desktop/packaging/macos/bundle.sh <built program> <folder>
+PAIRDRAW_DATA_ID=engineer.badry.pairdraw.native \
+  cargo build --release --manifest-path rust/mcp/Cargo.toml -p pairdraw-mcp-stdio
+PAIRDRAW_MCP_PROGRAM=rust/mcp/target/release/pairdraw-mcp \
+  sh rust/desktop/packaging/macos/bundle.sh <built program> <folder>
 ```
 
 Последняя команда помещает собранную программу в **Pairdraw Native.app** в папке `<folder>` с ad-hoc-подписью.

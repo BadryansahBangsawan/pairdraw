@@ -313,6 +313,90 @@ fn alpha_suffix(alpha: &JsValue) -> Result<String, String> {
     }
 }
 
+/// culori's conversions out of `rgb` compare the channels as they are given (`M === r`, `g < b`,
+/// `r === b`), so a channel that is no number takes another branch than its number does.
+struct AsGiven {
+    channels: [JsValue; 3],
+    rgb: culori::Color,
+}
+
+impl AsGiven {
+    /// The `rgb` channels when one of them is neither a number nor missing.
+    fn read(color: &JsValue, rgb: &culori::Color) -> Result<Option<Self>, String> {
+        let channels = [
+            ops::get(color, "r")?,
+            ops::get(color, "g")?,
+            ops::get(color, "b")?,
+        ];
+        let plain = |channel: &JsValue| matches!(channel, JsValue::Number(_) | JsValue::Undefined);
+        let plain = rgb.mode != Mode::Rgb || channels.iter().all(plain);
+        Ok((!plain).then_some(Self {
+            channels,
+            rgb: *rgb,
+        }))
+    }
+
+    /// The hue of `convertRgbToHsl` and `convertRgbToHsv`.
+    fn hue(&self) -> Result<Option<f64>, String> {
+        let [r, g, b] = self.rgb.c.map(|channel| channel.unwrap_or(0.0));
+        let max = culori::js_max(culori::js_max(r, g), b);
+        let delta = max - culori::js_min(culori::js_min(r, g), b);
+        if delta == 0.0 {
+            return Ok(None);
+        }
+        let [given_r, given_g, given_b] = &self.channels;
+        let is_max = |channel: &JsValue, number: f64| {
+            matches!(channel, JsValue::Number(_) | JsValue::Undefined) && max == number
+        };
+        let sector = if is_max(given_r, r) {
+            let below = less_than((given_g, g), (given_b, b))?;
+            (g - b) / delta + if below { 6.0 } else { 0.0 }
+        } else if is_max(given_g, g) {
+            (b - r) / delta + 2.0
+        } else {
+            (r - g) / delta + 4.0
+        };
+        Ok(Some(sector * 60.0))
+    }
+
+    /// The end of `convertRgbToLab` and `convertRgbToOklab`: no chroma when the channels are the same.
+    fn without_gray(&self, mut lab: culori::Color) -> culori::Color {
+        let [r, g, b] = &self.channels;
+        if ops::strict_equals(r, b) && ops::strict_equals(b, g) {
+            let [l, ..] = lab.c;
+            lab.c = [l, Some(0.0), Some(0.0)];
+        }
+        lab
+    }
+
+    fn lab(&self) -> culori::Color {
+        self.without_gray(culori::to_lab(&culori::rgb_to_xyz50(&self.rgb)))
+    }
+
+    fn oklab(&self) -> culori::Color {
+        self.without_gray(culori::to_oklab(&culori::to_lrgb(&self.rgb)))
+    }
+}
+
+/// `a < b`: by code unit when both read as text, by number otherwise.
+fn less_than(a: (&JsValue, f64), b: (&JsValue, f64)) -> Result<bool, String> {
+    let is_text = |value: &JsValue| {
+        !matches!(
+            value,
+            JsValue::Number(_)
+                | JsValue::Undefined
+                | JsValue::Null
+                | JsValue::Bool(_)
+                | JsValue::BigInt(_)
+        )
+    };
+    Ok(if is_text(a.0) && is_text(b.0) {
+        ops::to_js_string(a.0)? < ops::to_js_string(b.0)?
+    } else {
+        a.1 < b.1
+    })
+}
+
 /// A color written in a notation.
 pub fn format_css_color(
     color: Value,
@@ -339,13 +423,17 @@ pub fn format_css_color(
     };
     let alpha = ops::get(&value, "a")?;
     let a = alpha_suffix(&alpha)?;
+    let given = AsGiven::read(&value, &rgb)?;
+    let hue = |converted: Option<f64>| given.as_ref().map_or(Ok(converted), AsGiven::hue);
+    let lab = given.as_ref().map_or(rgb, AsGiven::lab);
+    let oklab = given.as_ref().map_or(rgb, AsGiven::oklab);
     let r = |v: Option<f64>, digits: usize| round(v, digits);
     let pct = |v: Option<f64>| round(v.map(|v| v * 100.0), 1);
     Ok(match notation {
         "rgb" => sg_color::color_to_css(color)?,
         "hsl" | "hsl-channels" => {
             let [h, s, l] = culori::to_hsl(&rgb).c;
-            let channels = format!("{} {}% {}%", r(h, 1), pct(s), pct(l));
+            let channels = format!("{} {}% {}%", r(hue(h)?, 1), pct(s), pct(l));
             if notation == "hsl" {
                 format!("hsl({channels}{a})")
             } else {
@@ -354,22 +442,22 @@ pub fn format_css_color(
         }
         "hwb" => {
             let [h, w, b] = culori::to_hwb(&rgb).c;
-            format!("hwb({} {}% {}%{a})", r(h, 1), pct(w), pct(b))
+            format!("hwb({} {}% {}%{a})", r(hue(h)?, 1), pct(w), pct(b))
         }
         "lab" => {
-            let [l, x, b] = culori::to_lab(&rgb).c;
+            let [l, x, b] = culori::to_lab(&lab).c;
             format!("lab({} {} {}{a})", r(l, 2), r(x, 2), r(b, 2))
         }
         "lch" => {
-            let [l, c, h] = culori::to_lch(&rgb).c;
+            let [l, c, h] = culori::to_lch(&lab).c;
             format!("lch({} {} {}{a})", r(l, 2), r(c, 2), r(h, 2))
         }
         "oklab" => {
-            let [l, x, b] = culori::to_oklab(&rgb).c;
+            let [l, x, b] = culori::to_oklab(&oklab).c;
             format!("oklab({} {} {}{a})", r(l, 4), r(x, 4), r(b, 4))
         }
         "oklch" => {
-            let [l, c, h] = culori::to_oklch(&rgb).c;
+            let [l, c, h] = culori::to_oklch(&oklab).c;
             format!("oklch({} {} {}{a})", r(l, 4), r(c, 4), r(h, 2))
         }
         _ if below_one(&alpha)? => culori::format_hex8(&rgb),
@@ -585,4 +673,29 @@ pub fn rewrite_css_token_value(
         }
     }
     Ok(next_css.into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Expected values are what `formatCSSColor` returns.
+
+    #[test]
+    fn a_channel_that_is_no_number_takes_the_branch_culori_takes() {
+        let written = |color: serde_json::Value, notation: &str| {
+            format_css_color(color, notation, None).unwrap_or_else(|error| error)
+        };
+        let half = serde_json::json!({"r": "0.5", "g": 0, "b": 0, "a": 1});
+        assert_eq!(written(half, "hsl"), "hsl(300 100% 25%)");
+        let yes = serde_json::json!({"r": true, "g": 0, "b": 0, "a": 1});
+        assert_eq!(written(yes, "hwb"), "hwb(300 0% 0%)");
+        let texts = serde_json::json!({"r": 10, "g": "10", "b": "9", "a": 1});
+        assert_eq!(written(texts, "hwb"), "hwb(420 900% -900%)");
+        let gray = serde_json::json!({"r": "0.25", "g": 0.25, "b": 0.25, "a": 1});
+        assert_eq!(written(gray.clone(), "oklch"), "oklch(0.3705 0 161.57)");
+        assert_eq!(written(gray, "lab"), "lab(26.98 0 0)");
+        let words = serde_json::json!({"r": "x", "g": "x", "b": "x", "a": 1});
+        assert_eq!(written(words, "lab"), "lab(NaN 0 0)");
+    }
 }

@@ -1,16 +1,20 @@
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 // Makes the Chromium profiles the tests read, with the storage code WebView2 has too. Beside each
 // profile lies what the page itself read back (`expected.txt`), which is what the reader must give.
 //
-//   node make-profiles.mjs <folder> [--large] [--sqlite]
+//   node make-profiles.mjs <folder> [<name> ...]     without names all that are in the repository
 //
-// `closed`   written in three runs, each closed as usual; rewritten often enough to be compacted
-// `killed`   the browser was killed (SIGKILL), so the newest data is in the write-ahead log only
-// `undone`   killed inside a transaction that had already written to the disk, which never happened
-// `large`    (--large) blobs of several megabytes and thousands of records; not in the repository
-// --sqlite   the same in the SQLite stores Chromium can use instead of LevelDB, which the reader
-//            does not know: the tests check only that it says so
+// In LevelDB, which Chromium uses unless an experiment says otherwise:
+// `closed`         written in three runs, each closed as usual, and often enough to be compacted
+// `killed`         the browser was killed (SIGKILL), so the newest data is in the log only
+// `undone`         killed inside a transaction that had already written to the disk
+// In the SQLite databases of the experiment:
+// `sqlite-killed`  as `undone`: committed data in the log only, and a transaction that never ended
+// `sqlite-moved`   written in LevelDB, and moved by Chromium itself
+// `both`           other data in each of the two, and what Chromium reads with the experiment over
+// Too large for the repository, with blobs of several megabytes and thousands of records:
+// `large`, `sqlite-large`, `sqlite-closed`
 //
 // Needs `playwright` with its Chromium.
 import { createRequire } from 'node:module'
@@ -20,18 +24,23 @@ import { join, resolve } from 'node:path'
 const { chromium } = createRequire(import.meta.url)('playwright')
 
 const ORIGIN = 'http://tauri.localhost'
-const [target] = process.argv.slice(2).filter((argument) => !argument.startsWith('--'))
-if (!target) throw new Error('usage: make-profiles.mjs <folder> [--large] [--sqlite]')
+const [target, ...names] = process.argv.slice(2)
+if (!target) throw new Error('usage: make-profiles.mjs <folder> [<name> ...]')
 const out = resolve(target)
-const large = process.argv.includes('--large')
-const sqlite = process.argv.includes('--sqlite')
+/** Mostly empty pages. */
+const PACKED = ['sqlite-killed', 'sqlite-moved', 'both']
 
-const features = sqlite ? ['--enable-features=IdbSqliteBackingStore,DomStorageSqlite'] : []
+const LEVELDB = ''
+const SQLITE = 'IdbSqliteBackingStore,DomStorageSqlite'
+/** Moves IndexedDB when it is no longer used, and localStorage after a time without changes. */
+const MOVE =
+  'IdbSqliteOnDiskRollout:stage/MigrateDataToSqliteGentle,' +
+  'DomStorageSqliteMigration:DomStorageSqliteMigrationInactivityTimeoutParam/2s'
 
-async function open(profile) {
+async function open(profile, features) {
   const context = await chromium.launchPersistentContext(profile, {
     headless: true,
-    args: features,
+    args: features ? [`--enable-features=${features}`] : [],
     // Playwright switches features of its own off with the same flag; the last one wins.
     ignoreDefaultArgs: ['--password-store=basic']
   })
@@ -178,7 +187,7 @@ function library() {
 }
 
 /** The records the app stores, in every shape a version of it stored them. */
-async function first() {
+async function first(wrapped) {
   const { noise, write, LOCAL, RECOVERY, LIBRARIES, SHAPES } = window
   localStorage.setItem('pairdraw-settings', JSON.stringify({ theme: 'dark', zoom: 1.25 }))
   localStorage.setItem('pairdraw-recent', JSON.stringify(['/home/a.fig', 'C:\\Gambar\\é.fig']))
@@ -213,8 +222,8 @@ async function first() {
     store('fig').put(new Blob([noise(99)]), 'deleted')
     store('thumb').put(new Blob([]), 'a')
     store('thumb').put(new Uint8Array(0), 'b')
-    // Over 64 KiB, so Chromium keeps the serialized value in a blob of its own.
-    store('thumb').put(noise(70_000, 3), 'c')
+    // Over 64 KiB in LevelDB, so Chromium keeps the serialized value in a blob of its own.
+    store('thumb').put(noise(wrapped, 3), 'c')
   })
 
   await write(...RECOVERY, (store) => {
@@ -306,7 +315,7 @@ async function first() {
     )
     values.put('compressible '.repeat(20_000), 'long')
     values.put(
-      { text: 'compressible '.repeat(9000), blob: new Blob([noise(50)]), raw: noise(66_000, 5) },
+      { text: 'compressible '.repeat(9000), blob: new Blob([noise(50)]), raw: noise(wrapped, 5) },
       'wrapped'
     )
     values.put(new DataView(new ArrayBuffer(12), 4, 4), 'data view')
@@ -365,6 +374,25 @@ async function second() {
     await new Promise((resolve) => setTimeout(resolve, 1))
   }
   localStorage.setItem('rewritten', 'last')
+}
+
+/** Opens and leaves a database, which is when Chromium moves them. */
+async function touch() {
+  const { done, RECOVERY } = window
+  const db = await done(indexedDB.open(RECOVERY[0]))
+  db.close()
+}
+
+/** Little data that says which of two runs wrote it. */
+async function mark(text) {
+  const { noise, write, RECOVERY } = window
+  localStorage.setItem('written', text)
+  localStorage.setItem(text, '')
+  await write(...RECOVERY, (store) => {
+    store('meta').put({ id: 'draft', documentName: text })
+    store('meta').put({ id: text })
+    store('fig').put(new Blob([noise(text.length)]), 'draft')
+  })
 }
 
 async function many() {
@@ -426,12 +454,13 @@ function kill(profile) {
   }
 }
 
-function keep(profile, name, expected) {
+function keep(profile, name) {
   const kept = join(out, name)
   rmSync(kept, { recursive: true, force: true })
   mkdirSync(kept, { recursive: true })
   // `LocalStorage` is the SQLite one.
-  for (const folder of ['IndexedDB', 'Local Storage', 'LocalStorage']) {
+  const localStorage = ['Local Storage', 'LocalStorage', 'LocalStorage-wal']
+  for (const folder of ['IndexedDB', ...localStorage]) {
     const from = join(profile, 'Default', folder)
     if (!existsSync(from)) continue
     // The locks and LevelDB's diary say nothing about the data, and the diary names local paths.
@@ -440,19 +469,33 @@ function keep(profile, name, expected) {
       filter: (path) => !/[\\/](LOCK|LOG|LOG\.old)$/.test(path)
     })
   }
-  writeFileSync(join(kept, 'expected.txt'), expected)
 }
 
+function finish(name, expected) {
+  const kept = join(out, name)
+  writeFileSync(join(kept, 'expected.txt'), expected)
+  if (!PACKED.includes(name)) return
+  execFileSync('tar', ['czf', `${kept}.tar.gz`, '--owner=0', '--group=0', '-C', out, name])
+  rmSync(kept, { recursive: true })
+}
+
+/** Runs `steps`, each a browser: its features, what the page does, and how long it stays. */
 async function scenario(name, steps, killed) {
   const profile = join(tmpdir(), `webview-storage-${process.pid}-${name}`)
   let expected = ''
   try {
-    for (const [index, step] of steps.entries()) {
-      const { context, page } = await open(profile)
-      await page.evaluate(step)
-      expected = await page.evaluate(() => window.dump())
+    for (const [index, { before, features, run, argument, stay = 500 }] of steps.entries()) {
+      if (before) {
+        before(profile)
+        // The state Chromium finds: it tidies up what it does not use.
+        keep(profile, name)
+      }
+      const { context, page } = await open(profile, features)
+      if (run) await page.evaluate(run, argument)
       const last = index === steps.length - 1
-      await pause(last && killed ? LOCAL_STORAGE_WRITES : 500)
+      // Only then: what holds a blob keeps Chromium from moving the data.
+      if (last) expected = await page.evaluate(() => window.dump())
+      await pause(last && killed ? LOCAL_STORAGE_WRITES : stay)
       if (last && killed) {
         if (killed !== true) await page.evaluate(killed)
         await pause(500)
@@ -460,15 +503,47 @@ async function scenario(name, steps, killed) {
         await context.close().catch(() => undefined)
       } else await context.close()
     }
-    keep(profile, name, expected)
+    if (!steps.at(-1).before) keep(profile, name)
+    finish(name, expected)
   } finally {
     rmSync(profile, { recursive: true, force: true })
   }
 }
 
-await Promise.all([
-  scenario('closed', [first, second, () => undefined], false),
-  scenario('killed', [first], true),
-  scenario('undone', [first], unfinished),
-  ...(large ? [scenario('large', [first, many, second], true)] : [])
-])
+/** Chromium has no moment to stop it at while it moves IndexedDB, when both are there. */
+const indexedDb = (profile) => join(profile, 'Default', 'IndexedDB')
+const hide = (profile) => renameSync(indexedDb(profile), join(profile, 'moving'))
+const show = (profile) => cpSync(join(profile, 'moving'), indexedDb(profile), { recursive: true })
+
+const start = (features, argument) => ({ features, run: first, argument })
+const scenarios = {
+  closed: [[start(LEVELDB, 70_000), { run: second }, {}], false],
+  killed: [[start(LEVELDB, 70_000)], true],
+  undone: [[start(LEVELDB, 70_000)], unfinished],
+  'sqlite-killed': [[start(SQLITE, 500)], unfinished],
+  'sqlite-moved': [
+    [start(LEVELDB, 66_000), { features: MOVE, run: touch, stay: 15_000 }, {}],
+    false
+  ],
+  both: [
+    [
+      { features: LEVELDB, run: mark, argument: 'LevelDB' },
+      { before: hide, features: SQLITE, run: mark, argument: 'SQLite' },
+      { before: show }
+    ],
+    false
+  ],
+  large: [[start(LEVELDB, 70_000), { run: many }, { run: second }], true],
+  'sqlite-large': [
+    [start(SQLITE, 70_000), { features: SQLITE, run: many }, { features: SQLITE, run: second }],
+    true
+  ],
+  'sqlite-closed': [
+    [start(SQLITE, 70_000), { features: SQLITE, run: second }, { features: SQLITE }],
+    false
+  ]
+}
+const inRepository = Object.keys(scenarios).filter((name) => !/large|sqlite-closed/.test(name))
+await Promise.all(
+  (names.length ? names : inRepository).map((name) => scenario(name, ...scenarios[name]))
+)

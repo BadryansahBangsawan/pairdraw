@@ -224,13 +224,17 @@ jobs:
       - name: Build the native app with its icon
         if: runner.os == 'Windows'
         run: sh rust/desktop/packaging/windows/program.sh "$PRODUCT_NAME" "$RELEASE_TARGET"
+      # With the app's environment: it finds the app through the folder compiled into it.
+      - name: Build the MCP program the packages hand to agents
+        working-directory: rust/mcp
+        run: cargo build --release --locked --target "$RELEASE_TARGET" -p pairdraw-mcp-stdio
       # Also after a failure: the next attempt then has Skia at once.
       - uses: actions/cache/save@v6
         if: ${{ !cancelled() && env.RUSTC_WRAPPER == 'sccache' }}
         with:
           path: ${{ env.SCCACHE_DIR }}
           key: native-${{ runner.os == 'macOS' && 'macos' || runner.os == 'Windows' && 'windows' || 'linux' }}-release-${{ matrix.label }}-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Check the program and put it where the bundler takes it
+      - name: Check the programs and put them where the bundler takes them
         run: bun .pipeline/tools/release/release-packages/src/native/program.ts
       # Windows on ARM is compiled on x64, which cannot start it.
       - name: Open a document with it
@@ -298,6 +302,47 @@ jobs:
           tar -tzf "$app.tar.gz" > "$RUNNER_TEMP/files"
           [ "$(cut -d / -f 1 "$RUNNER_TEMP/files" | sort -u)" = "$app" ]
           ! grep -E '(^|/)\._' "$RUNNER_TEMP/files"
+      # As a client meets it: the app of the package is opened, and the copy of the program it keeps
+      # for clients answers over stdio. Windows on ARM is compiled on x64, which cannot start it.
+      - name: Check the MCP program of each package
+        timeout-minutes: 30
+        run: |
+          bundle="$PWD/desktop/target/$RELEASE_TARGET/release/bundle"
+          check=rust/desktop/packaging/check-mcp.mjs
+          document="$PWD/rust/parity/fixtures/gold-preview.fig"
+          mcp=pairdraw-mcp
+          if [ "$PRODUCT_PROGRAM" = pairdraw-native ]; then mcp=pairdraw-native-mcp; fi
+          case $RUNNER_OS in
+            macOS)
+              app="$bundle/macos/$PRODUCT_NAME.app/Contents/MacOS"
+              codesign --verify --strict --verbose=2 "$app/$mcp"
+              [ "$(lipo -archs "$app/$mcp")" = "$(lipo -archs "$app/$PRODUCT_PROGRAM")" ]
+              node "$check" "$app/$PRODUCT_PROGRAM" "$document"
+              ;;
+            Linux)
+              open() {
+                dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' node "$check" "$1" "$document"
+              }
+              dpkg-deb -x "$bundle"/deb/*.deb "$RUNNER_TEMP/deb"
+              test -x "$RUNNER_TEMP/deb/usr/bin/$mcp"
+              open "$RUNNER_TEMP/deb/usr/bin/$PRODUCT_PROGRAM"
+              rpm -qlp "$bundle"/rpm/*.rpm | grep -qx "/usr/bin/$mcp"
+              # Unpacked to another folder at every start, as a mounted AppImage is.
+              image=("$bundle"/appimage/*.AppImage)
+              APPIMAGE_EXTRACT_AND_RUN=1 open "${image[0]}"
+              ;;
+            Windows)
+              setup=("$bundle"/nsis/*-setup.exe)
+              7z l "${setup[0]}" | grep -q "$mcp.exe"
+              msi=("$bundle"/msi/*.msi)
+              MSYS2_ARG_CONV_EXCL='*' msiexec /a "$(cygpath -w "${msi[0]}")" /qn "TARGETDIR=$(cygpath -w "$RUNNER_TEMP/msi")"
+              program="$(find "$RUNNER_TEMP/msi" -name "$PRODUCT_PROGRAM.exe")"
+              test -f "$(dirname "$program")/$mcp.exe"
+              if [ "$RELEASE_TARGET" != aarch64-pc-windows-msvc ]; then
+                node "$check" "$(cygpath -w "$program")" "$(cygpath -w "$document")"
+              fi
+              ;;
+          esac
       - name: Collect the named bundles and signatures
         run: bun .pipeline/tools/release/release-packages/src/native/collect.ts
       - uses: actions/upload-artifact@v7

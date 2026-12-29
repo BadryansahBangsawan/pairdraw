@@ -58,7 +58,10 @@ Die Desktop-Anwendung ist in Rust geschrieben, mit einer Slint-Oberfläche und n
 ```sh
 cargo test --release --manifest-path rust/desktop/Cargo.toml   # Tests
 bun run generate:icons --target desktop                        # App-Symbole, einmalig nötig
-sh rust/desktop/packaging/macos/bundle.sh <built program> <folder>
+PAIRDRAW_DATA_ID=engineer.badry.pairdraw.native \
+  cargo build --release --manifest-path rust/mcp/Cargo.toml -p pairdraw-mcp-stdio
+PAIRDRAW_MCP_PROGRAM=rust/mcp/target/release/pairdraw-mcp \
+  sh rust/desktop/packaging/macos/bundle.sh <built program> <folder>
 ```
 
 Der letzte Befehl legt ein gebautes Programm mit Ad-hoc-Signatur als **Pairdraw Native.app** in `<folder>` ab.

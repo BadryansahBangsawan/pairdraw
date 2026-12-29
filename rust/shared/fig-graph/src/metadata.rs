@@ -183,28 +183,27 @@ pub fn apply_document_metadata(
     let Some(root) = graph.node(&root_id) else {
         return Ok(());
     };
-    let mut source =
-        root.source
-            .value()
-            .cloned()
-            .unwrap_or_else(|| scene_graph::types::SourceMetadata {
-                drawio: scene_graph::types::Field::Absent,
-                edited_fields: Vec::new(),
-                fig: scene_graph::types::FigmaSourcePayload {
-                    component_prop_assignments: Vec::new(),
-                    derived_symbol_data: Vec::new(),
-                    derived_symbol_data_layout_version: None,
-                    layout: None,
-                    raw_node_fields: scene_graph::types::Record(Vec::new()),
-                    raw_size: None,
-                    raw_transform: None,
-                    symbol_overrides: Vec::new(),
-                    uniform_scale_factor: None,
-                },
-                format: None,
-                id: None,
-                order_key: None,
-            });
+    let mut source = root.source.value().cloned().unwrap_or_else(|| {
+        scene_graph::types::SourceMetadata {
+            drawio: scene_graph::types::Field::Absent,
+            edited_fields: Vec::new(),
+            fig: scene_graph::types::FigmaSourcePayload {
+                component_prop_assignments: Vec::new(),
+                derived_symbol_data: Vec::new(),
+                derived_symbol_data_layout_version: None,
+                layout: None,
+                raw_node_fields: scene_graph::types::Record(Vec::new()),
+                raw_size: None,
+                raw_transform: None,
+                symbol_overrides: Vec::new(),
+                uniform_scale_factor: None,
+            },
+            format: None,
+            id: None,
+            order_key: None,
+        }
+        .into()
+    });
     source.format = Some(SourceMetadataFormat::Fig);
     let stroke_join = document
         .get("strokeJoin")

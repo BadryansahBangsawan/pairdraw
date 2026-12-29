@@ -472,6 +472,63 @@ impl<'s> Compiled<'s> {
         self.decode_at(definition, &mut Reader::new(bytes), false, 0)
     }
 
+    /// [`Compiled::decode`] of a message whose array `name` may be most of it: `make` gets each
+    /// item as soon as it is read, and what it makes of them comes beside the rest of the
+    /// message. No items come when `name` holds no array.
+    pub fn decode_items<T>(
+        &self,
+        definition: usize,
+        bytes: &[u8],
+        name: &str,
+        mut make: impl FnMut(Decoded) -> T,
+    ) -> Result<(Decoded, Option<Vec<T>>), String> {
+        let target = &self.definitions[definition];
+        let mut entries = <Decoded as Build>::Fields::default();
+        let mut made = None;
+        if target.kind == Some(Kind::Struct) || target.header {
+            let mut whole = self.decode(definition, bytes)?;
+            if let Decoded::Object { entries, .. } = &mut whole
+                && let Some(at) = entries.iter().position(|(key, value)| {
+                    matches!(value, Decoded::Array(_))
+                        && name.encode_utf16().eq(key.iter().copied())
+                })
+                && let (_, Decoded::Array(items)) = entries.remove(at)
+            {
+                made = Some(items.into_iter().map(make).collect());
+            }
+            return Ok((whole, made));
+        }
+        let bb = &mut Reader::new(bytes);
+        loop {
+            let id = bb.var_uint()?;
+            if id == 0 {
+                break;
+            }
+            let field = target
+                .by_id
+                .get(&id)
+                .map(|at| &target.fields[*at])
+                .ok_or_else(invalid_message)?;
+            let is_named = field.name == name;
+            if is_named && field.is_array && !matches!(field.ty, Ty::Byte) {
+                let length = array_length(bb)?;
+                let mut items = Vec::with_capacity(length);
+                for _ in 0..length {
+                    items.push(make(self.read_value(field.ty, bb, false, 0)?));
+                }
+                made = Some(items);
+            } else {
+                // Of two fields with one name the later stands.
+                if is_named {
+                    made = None;
+                }
+                let value = self.read(field, bb, false, 0)?;
+                Decoded::assign(&mut entries, &field.name, value);
+            }
+        }
+        Ok((Decoded::object(entries, None), made))
+    }
+
     /// The two definitions `extractFigPageManifest` looks up before it reads any byte, so a
     /// missing definition is reported ahead of an argument the scan would not accept.
     pub fn check_page_manifest(&self) -> Result<(), String> {

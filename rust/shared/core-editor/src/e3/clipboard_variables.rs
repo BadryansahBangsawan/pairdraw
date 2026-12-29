@@ -15,7 +15,7 @@ use scene_graph::scene::transfer::{
 use scene_graph::scene::variables::{Collection, Mode, VarValue, Variable};
 use scene_graph::types::{
     CharacterStyleOverride, Field, FigmaSourcePayload, Fill, JsString, NodeField, NodePatch,
-    Record, SceneNode, Slot, SourceMetadata, Stroke, StyleRun,
+    Record, SceneNode, Shared, Slot, SourceMetadata, Stroke, StyleRun,
 };
 
 use crate::R;
@@ -892,27 +892,30 @@ pub fn apply_existing_styles(
 /// The `NodePatch` assigning a style's fields to a node, for a style definition's own patch
 /// helpers.
 pub(crate) fn style_metadata_with_id(
-    source: &Field<SourceMetadata>,
+    source: &Field<Shared<SourceMetadata>>,
     id: &JsString,
-) -> SourceMetadata {
-    let mut metadata = source.value().cloned().unwrap_or(SourceMetadata {
-        drawio: Field::Absent,
-        edited_fields: Vec::new(),
-        fig: FigmaSourcePayload {
-            component_prop_assignments: Vec::new(),
-            derived_symbol_data: Vec::new(),
-            derived_symbol_data_layout_version: None,
-            layout: None,
-            raw_node_fields: Record::default(),
-            raw_size: None,
-            raw_transform: None,
-            symbol_overrides: Vec::new(),
-            uniform_scale_factor: None,
-        },
-        format: None,
-        id: None,
-        order_key: None,
-    });
+) -> Shared<SourceMetadata> {
+    let mut metadata = source.value().cloned().unwrap_or(
+        SourceMetadata {
+            drawio: Field::Absent,
+            edited_fields: Vec::new(),
+            fig: FigmaSourcePayload {
+                component_prop_assignments: Vec::new(),
+                derived_symbol_data: Vec::new(),
+                derived_symbol_data_layout_version: None,
+                layout: None,
+                raw_node_fields: Record::default(),
+                raw_size: None,
+                raw_transform: None,
+                symbol_overrides: Vec::new(),
+                uniform_scale_factor: None,
+            },
+            format: None,
+            id: None,
+            order_key: None,
+        }
+        .into(),
+    );
     metadata.id = Some(id.clone());
     metadata
 }

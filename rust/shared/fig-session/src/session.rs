@@ -124,6 +124,8 @@ pub struct Session {
     pub(crate) diagnostics: Diagnostics,
     pub(crate) archive_images: Vec<(String, Vec<u8>)>,
     loaded: Vec<String>,
+    /// Whether another page is loaded right after this one, which reads more records.
+    pub(crate) more_follows: bool,
     /// Whether [`Session::open`] is over: from then on the graph keeps its events to be drained.
     pub(crate) opened: Rc<Cell<bool>>,
     pub pages: Vec<Page>,
@@ -150,6 +152,7 @@ impl Session {
             diagnostics: Diagnostics::default(),
             archive_images: images,
             loaded: Vec::new(),
+            more_follows: !matches!(populate, Populate::None),
             opened: Rc::default(),
             pages: Vec::new(),
         };
@@ -166,11 +169,13 @@ impl Session {
             }
             Populate::FirstPage => {
                 if let Some(page) = pages.iter().find(|p| !p.internal_only) {
+                    session.more_follows = false;
                     session.load_page(&page.id)?;
                 }
             }
             Populate::None => {}
         }
+        session.loads_more(false);
         session.opened.set(true);
         Ok(session)
     }
@@ -189,6 +194,14 @@ impl Session {
         assemble::materialize_reader(self, &[id.to_owned()], edited)?;
         self.loaded.push(id.to_owned());
         Ok(())
+    }
+
+    /// Whether further pages are loaded in a row, which keeps what they are read from at hand.
+    pub fn loads_more(&mut self, follows: bool) {
+        self.more_follows = follows;
+        if !follows {
+            self.reader.rest();
+        }
     }
 
     /// The reader diagnostics so far.

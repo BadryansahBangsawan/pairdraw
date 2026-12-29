@@ -117,23 +117,19 @@ Every command supports `--json`. See the [CLI reference](packages/docs/reference
 
 ## Agents & MCP
 
-Pairdraw has no chat of its own: the agent you already use draws in the app, under your own subscription. Install the program it starts, then choose **Agents → Plug in an agent** in the left panel:
+Pairdraw has no chat of its own: the agent you already use draws in the app, under your own subscription. The MCP server ships with the app, so there is nothing to install: choose **Agents → Plug in an agent** in the left panel, or turn your client on in **Settings → AI assistants**.
+
+To set one up by hand, use the [full path of the program](packages/docs/programmable/mcp-server.md#program) the app keeps in its data folder:
 
 ```sh
-npm install -g @pairdraw/mcp
-```
-
-To set one up by hand:
-
-```sh
-claude mcp add --scope user pairdraw -- pairdraw-mcp
+claude mcp add --scope user pairdraw -- "/full/path/to/pairdraw-mcp"
 ```
 
 ```json
 {
   "mcpServers": {
     "pairdraw": {
-      "command": "pairdraw-mcp"
+      "command": "/full/path/to/pairdraw-mcp"
     }
   }
 }

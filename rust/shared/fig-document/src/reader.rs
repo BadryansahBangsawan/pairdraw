@@ -116,6 +116,9 @@ pub type Checked = Box<dyn Iterator<Item = Result<Vec<Diagnostic>, E>>>;
 /// Reads the records at these places whole and gives each to the check, one after the other.
 pub type ReadAll = Box<dyn FnOnce(Vec<usize>, Check) -> Checked>;
 
+/// See [`Records::rest`].
+pub type Rest = Box<dyn Fn()>;
+
 /// An archive's records in order, the removed ones included.
 pub struct Records {
     /// Each record, or its header (`RECORD_HEADER_FIELDS`) when `whole` reads the rest.
@@ -123,6 +126,8 @@ pub struct Records {
     pub whole: Option<ReadWhole>,
     /// The same for many records, which may be read and checked side by side.
     pub all: Option<ReadAll>,
+    /// Lets go of what `whole` can make again: called when no record is read for a while.
+    pub rest: Option<Rest>,
 }
 
 impl From<Vec<Value>> for Records {
@@ -131,6 +136,7 @@ impl From<Vec<Value>> for Records {
             heads,
             whole: None,
             all: None,
+            rest: None,
         }
     }
 }
@@ -227,13 +233,19 @@ type Scope = RefCell<HashMap<usize, Arc<Value>>>;
 pub struct Reader {
     core: Rc<Core>,
     source: Option<Interpreter>,
+    rest: Option<Rest>,
     pub binding_diagnostics: Vec<Diagnostic>,
 }
 
 impl Reader {
     /// Opens the live records of an archive: indexes them, and checks every record's bindings.
     pub fn open(records: impl Into<Records>) -> Result<Reader, E> {
-        let Records { heads, whole, all } = records.into();
+        let Records {
+            heads,
+            whole,
+            all,
+            rest,
+        } = records.into();
         let (places, originals): (Vec<usize>, Vec<Arc<Value>>) = heads
             .into_iter()
             .enumerate()
@@ -304,8 +316,16 @@ impl Reader {
         Ok(Reader {
             core: Rc::new(core),
             source: None,
+            rest,
             binding_diagnostics,
         })
+    }
+
+    /// No record is read for a while: what is only there to read them may go.
+    pub fn rest(&self) {
+        if let Some(rest) = &self.rest {
+            rest();
+        }
     }
 
     pub fn len(&self) -> usize {

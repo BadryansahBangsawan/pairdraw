@@ -132,12 +132,9 @@ fn mark_definitions(
             source_asset_key = existing_asset_key(source);
         }
         let library_source = match source_asset_key {
-            Some(key) if !key.0.is_empty() => Slot::Value(Some(library_source_obj(
-                &library_id,
-                &key,
-                &revision_id,
-                &source_id,
-            ))),
+            Some(key) if !key.0.is_empty() => Slot::Value(Some(
+                library_source_obj(&library_id, &key, &revision_id, &source_id).into(),
+            )),
             _ => match &target.library_source {
                 Field::Value(value) => Slot::Value(value.clone()),
                 Field::Undefined | Field::Absent => Slot::Undefined,

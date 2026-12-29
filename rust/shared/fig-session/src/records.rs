@@ -2,12 +2,12 @@
 //! an archive's records kept as headers over its inflated message, each decoded whole when a
 //! reader asks for it.
 
-use std::sync::Arc;
 use std::sync::mpsc::{Receiver, sync_channel};
+use std::sync::{Arc, PoisonError, RwLock};
 
 use fig_document::reader::{ReadAll, ReadWhole, Records};
 use fig_graph::interpret::E;
-use fig_kiwi::canvas::{Canvas, parse_fig_buffer};
+use fig_kiwi::canvas::{Canvas, inflate_message, parse_fig_buffer_with};
 use indexmap::IndexMap;
 use js_value::JsValue;
 use kiwi::{Build, Compiled, Decoded, HeaderValue, Headers};
@@ -43,21 +43,47 @@ pub fn record_headers() -> Headers {
     )]
 }
 
-/// The inflated message of an archive, and where each of its records stands in it.
+/// The message of an archive, and where each of its records stands in it.
 pub struct Contents {
     codec: Compiled<'static>,
-    message: Vec<u8>,
+    /// The inflated message while records are read. It is several times what the file holds of it,
+    /// so it goes in between and is inflated again for the next record.
+    message: RwLock<Option<Arc<Vec<u8>>>>,
+    packed: Vec<u8>,
     headers: Vec<Option<(usize, usize)>>,
 }
 
 impl Contents {
+    fn message(&self) -> R<Arc<Vec<u8>>> {
+        let here = self
+            .message
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        if let Some(message) = here {
+            return Ok(message);
+        }
+        let mut place = self.message.write().unwrap_or_else(PoisonError::into_inner);
+        if let Some(message) = &*place {
+            return Ok(Arc::clone(message));
+        }
+        let message = Arc::new(inflate_message(&self.packed)?);
+        *place = Some(Arc::clone(&message));
+        Ok(message)
+    }
+
+    /// Lets the inflated message go until a record is read.
+    pub fn rest(&self) {
+        *self.message.write().unwrap_or_else(PoisonError::into_inner) = None;
+    }
+
     /// `decodeRecord(header)`: record `at` read again from the archive's bytes, its plugin data
     /// deduplicated.
     pub fn whole(&self, at: usize) -> R<Value> {
         let Some(header) = self.headers[at] else {
             return Err("Record header has no archive bytes to read it whole".to_owned());
         };
-        let Marker(mut record) = self.codec.whole_at(header, &self.message)?;
+        let Marker(mut record) = self.codec.whole_at(header, &self.message()?)?;
         deduplicate_plugin_data(&mut record);
         Ok(record)
     }
@@ -150,7 +176,13 @@ pub struct Opened {
 /// Parses a `.fig` file, keeping its records' headers. `each` sees every record that is read
 /// whole, on whichever thread read it and in any order; opening a session reads each live one once.
 pub fn read_archive(bytes: &[u8], each: impl Fn(&Value) + Send + Sync + 'static) -> R<Opened> {
-    let parsed = parse_fig_buffer(bytes, Some(&record_headers()))?;
+    let parsed = parse_fig_buffer_with(bytes, Some(&record_headers()), |record| {
+        let header = match &record {
+            Decoded::Object { header, .. } => *header,
+            _ => None,
+        };
+        (header, marker_value(&record))
+    })?;
     let Canvas {
         node_changes,
         blobs,
@@ -159,19 +191,13 @@ pub fn read_archive(bytes: &[u8], each: impl Fn(&Value) + Send + Sync + 'static)
         kind,
         schema,
         data_raw,
+        data_packed,
     } = parsed.canvas;
-    let mut headers = Vec::with_capacity(node_changes.len());
-    let mut heads = Vec::with_capacity(node_changes.len());
-    for record in node_changes {
-        headers.push(match &record {
-            Decoded::Object { header, .. } => *header,
-            _ => None,
-        });
-        heads.push(marker_value(&record));
-    }
+    let (headers, heads): (Vec<_>, Vec<_>) = node_changes.into_iter().unzip();
     let contents = Arc::new(Contents {
         codec: Compiled::new(&schema, None)?.into_owned(),
-        message: data_raw,
+        message: RwLock::new(Some(Arc::new(data_raw))),
+        packed: data_packed,
         headers,
     });
     let each = Arc::new(each);
@@ -189,11 +215,13 @@ pub fn read_archive(bytes: &[u8], each: impl Fn(&Value) + Send + Sync + 'static)
             check(record)
         }))
     });
+    let source = Arc::clone(&contents);
     let archive = Archive {
         records: Records {
             heads,
             whole: Some(whole),
             all: Some(all),
+            rest: Some(Box::new(move || source.rest())),
         },
         blobs: blobs.into(),
         images: parsed.images,
@@ -443,9 +471,17 @@ mod tests {
         let one_by_one: Vec<R<Value>> =
             places.iter().map(|at| opened.contents.whole(*at)).collect();
         let contents = opened.contents;
+        let contents_at_rest = Arc::clone(&contents);
         let whole = move |at| contents.whole(at);
         let read: Vec<R<Value>> = SideBySide::new(places.clone(), whole.clone()).collect();
         assert_eq!(read, one_by_one);
+        // The message goes and comes back.
+        let contents = Arc::clone(&contents_at_rest);
+        contents.rest();
+        assert!(contents.message.read().expect("no thread panics").is_none());
+        let read: Vec<R<Value>> = SideBySide::new(places, whole.clone()).collect();
+        assert_eq!(read, one_by_one);
+        assert!(contents.message.read().expect("no thread panics").is_some());
         assert_eq!(SideBySide::new(Vec::new(), whole).count(), 0);
     }
 

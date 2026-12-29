@@ -171,3 +171,4 @@ femtovg = { version = "=0.28.0", default-features = false, features = ["wgpu"] }
 [patch.crates-io]
 i-slint-renderer-skia = { path = "no-slint-skia" }
 femtovg = { path = "femtovg" }
+serde_json = { path = "../serde-json" }

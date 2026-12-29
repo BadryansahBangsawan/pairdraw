@@ -1173,13 +1173,16 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
 - Decision: these differences are right as they are, on Windows and Linux only:
   - `core/F06`: the rocket is the system's own emoji.
   - `core/F19` on Windows: a page that names no font gets `Times New Roman`, not Safari's `-webkit-standard`.
-  - `core/F24` on Windows: a notch of the wheel zooms by the web app's own rule for Windows.
   - `menu/M06`: Ctrl+Alt+V pastes properties and does not distribute, as in the web app.
   - `export_image/rand_5`, `6`, `10`, `16`, `17` and `18`: `circle-text.fig` as JPEG or WebP, off by at most 10
     where the limit is 2.
 - Consequences: the limits, the recordings and the tests stay as they are, so these cases still fail there, and
   a run is read against this list: anything else that fails is a fault. macOS keeps every check; `rand_5` and
   `rand_10` fail there too and are not accepted by this. Distributing needs a key of its own off macOS.
+- Amended 2026-12-29: `core/F24` stood here with a wrong reason and came off; it was a fault of ours and matches now
+  (`../docs/specs/native-linux-windows.md`). Replayed on a processor that is not a Mac's, a few cases of
+  `core-editor-e5-rs`, `e9`, `e11` and `sg-color-rs` differ in the last digit of a number: the recordings hold the digits
+  of Apple's `pow` and of sines computed with fused multiply-add. The web app itself gives our digits on such a machine.
 
 ## ADR-074: the generated interface is compiled in nine crates
 
@@ -1231,3 +1234,19 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   for import instead of taken over silently.
 - Consequences: the app reads two storage formats without a specification, WebKit's and Chromium's, and is tested
   against data a real 0.22.5 wrote on each system.
+
+## ADR-078: serde_json is built from the repository
+
+- Status: Accepted, 2026-12-29 (decided by the agent; the owner asked for less memory in large documents before 1.0.0)
+- Context: the records of a `.fig` are kept as `serde_json` objects in the order of their keys. The published crate
+  holds such an object as an `IndexMap`: 72 bytes a value, 104 more an entry, a text of its own for every key and a
+  table. `nuxtui.fig` has millions of objects of two or three fields with the same few hundred names, so these maps were
+  most of what opening it held at once. The crate has no setting for it.
+- Decision: `rust/serde-json` holds serde_json 1.0.157 without its tests, and `[patch.crates-io]` of `rust/desktop`,
+  `rust/app` and `rust/mcp` puts it in place of the published crate. An object is a list of fields: a value takes 32
+  bytes, an entry 48, and a name that many objects have is kept once, 4,096 of them at most. An object of more than 128
+  fields has a table as before (`src/fields.rs`). Order, equality and the public interface stay.
+- Consequences: opening `nuxtui.fig` with the session crate alone peaks at 3,509 MB instead of 5,012 and takes 78 s of
+  processor time instead of 99. `rust/app/tests/json_map.rs` compares the map with an `IndexMap` step for step; the
+  recorded comparisons give the same with it. The driver crates (`rust/*-rs`) use the published crate. For a new version,
+  copy it and apply `src/fields.rs` and the lines of `src/map.rs` that use it again.

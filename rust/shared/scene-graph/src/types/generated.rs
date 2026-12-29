@@ -4,11 +4,6 @@
 // `NodePatch`, decoding from marker JSON with the TS checker's error strings
 // (`rust/parity/scene-graph/types/check.ts`), and encoding to its canonical text.
 
-#![expect(
-    clippy::large_enum_variant,
-    reason = "variants are node data structs of different sizes"
-)]
-
 use super::value::*;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -4237,7 +4232,7 @@ pub struct SceneNode {
     pub layout_wrap: Field<LayoutWrap>,
     pub leading_trim: Field<LeadingTrim>,
     pub letter_spacing: Field<TextLength>,
-    pub library_source: Field<Option<LibraryAssetSource>>,
+    pub library_source: Field<Option<Shared<LibraryAssetSource>>>,
     pub line_height: Field<Option<TextLength>>,
     pub list_spacing: Field<f64>,
     pub locked: Field<bool>,
@@ -4276,7 +4271,7 @@ pub struct SceneNode {
     pub shape_with_text_type: Field<ShapeWithTextType>,
     pub shared_style_type: Field<Option<SharedStyleType>>,
     pub shared_symbol_version: Field<Option<JsString>>,
-    pub source: Field<SourceMetadata>,
+    pub source: Field<Shared<SourceMetadata>>,
     pub source_library_key: Field<Option<JsString>>,
     pub star_inner_radius: Field<f64>,
     pub status: Field<Option<JsString>>,
@@ -4307,7 +4302,7 @@ pub struct SceneNode {
     pub text_language: Field<Option<JsString>>,
     pub text_paragraphs: Field<Vec<TextParagraphStyle>>,
     pub text_path_box: Field<Option<Rect>>,
-    pub text_path_data: Field<Option<TextPathData>>,
+    pub text_path_data: Field<Option<Shared<TextPathData>>>,
     pub text_picture: Field<Option<Vec<u8>>>,
     pub text_style_id: Field<Option<JsString>>,
     pub text_truncation: Field<SceneNodeTextTruncation>,
@@ -4641,7 +4636,7 @@ fn decode_scene_node(v: Val, p: &Path<'_>, desc: &str) -> Result<SceneNode, Stri
                     value,
                     &at,
                     "LibraryAssetSource | null",
-                    d_opt_library_asset_source,
+                    d_opt_shared_library_asset_source,
                 )?
             }
             Some("lineHeight") => {
@@ -4757,7 +4752,7 @@ fn decode_scene_node(v: Val, p: &Path<'_>, desc: &str) -> Result<SceneNode, Stri
                 x.shared_symbol_version = dec_field(value, &at, "string | null", d_opt_str)?
             }
             Some("source") => {
-                x.source = dec_field(value, &at, "SourceMetadata", decode_source_metadata)?
+                x.source = dec_field(value, &at, "SourceMetadata", d_shared_source_metadata)?
             }
             Some("sourceLibraryKey") => {
                 x.source_library_key = dec_field(value, &at, "string | null", d_opt_str)?
@@ -4870,8 +4865,12 @@ fn decode_scene_node(v: Val, p: &Path<'_>, desc: &str) -> Result<SceneNode, Stri
                 x.text_path_box = dec_field(value, &at, "Rect | null", d_opt_rect)?
             }
             Some("textPathData") => {
-                x.text_path_data =
-                    dec_field(value, &at, "TextPathData | null", d_opt_text_path_data)?
+                x.text_path_data = dec_field(
+                    value,
+                    &at,
+                    "TextPathData | null",
+                    d_opt_shared_text_path_data,
+                )?
             }
             Some("textPicture") => {
                 x.text_picture = dec_field(value, &at, "Uint8Array | null", d_opt_bytes)?
@@ -5285,7 +5284,7 @@ fn encode_scene_node(x: &SceneNode, out: &mut Vec<u16>) {
     o.field(
         "librarySource",
         &x.library_source,
-        e_opt_library_asset_source,
+        e_opt_shared_library_asset_source,
     );
     o.field("lineHeight", &x.line_height, e_opt_text_length);
     o.field("listSpacing", &x.list_spacing, e_num);
@@ -5388,7 +5387,11 @@ fn encode_scene_node(x: &SceneNode, out: &mut Vec<u16>) {
         e_vec_text_paragraph_style,
     );
     o.field("textPathBox", &x.text_path_box, e_opt_rect);
-    o.field("textPathData", &x.text_path_data, e_opt_text_path_data);
+    o.field(
+        "textPathData",
+        &x.text_path_data,
+        e_opt_shared_text_path_data,
+    );
     o.field("textPicture", &x.text_picture, e_opt_bytes);
     o.field("textStyleId", &x.text_style_id, e_opt_str);
     o.field("textTruncation", &x.text_truncation, enc_enum);
@@ -7118,7 +7121,7 @@ pub enum NodeField {
     Layoutwrap(Slot<LayoutWrap>),
     Leadingtrim(Slot<LeadingTrim>),
     Letterspacing(Slot<OrderedLength>),
-    Librarysource(Slot<Option<LibraryAssetSource>>),
+    Librarysource(Slot<Option<Shared<LibraryAssetSource>>>),
     Lineheight(Slot<Option<OrderedLength>>),
     Listspacing(Slot<f64>),
     Locked(Slot<bool>),
@@ -7157,7 +7160,7 @@ pub enum NodeField {
     Shapewithtexttype(Slot<ShapeWithTextType>),
     Sharedstyletype(Slot<Option<SharedStyleType>>),
     Sharedsymbolversion(Slot<Option<JsString>>),
-    Source(Slot<SourceMetadata>),
+    Source(Slot<Shared<SourceMetadata>>),
     Sourcelibrarykey(Slot<Option<JsString>>),
     Starinnerradius(Slot<f64>),
     Status(Slot<Option<JsString>>),
@@ -7188,7 +7191,7 @@ pub enum NodeField {
     Textlanguage(Slot<Option<JsString>>),
     Textparagraphs(Slot<Vec<TextParagraphStyle>>),
     Textpathbox(Slot<Option<Rect>>),
-    Textpathdata(Slot<Option<TextPathData>>),
+    Textpathdata(Slot<Option<Shared<TextPathData>>>),
     Textpicture(Slot<Option<Vec<u8>>>),
     Textstyleid(Slot<Option<JsString>>),
     Texttruncation(Slot<SceneNodeTextTruncation>),
@@ -7739,7 +7742,7 @@ pub(crate) fn decode_node_patch(v: Val) -> Result<NodePatch, String> {
                 value,
                 &at,
                 "LibraryAssetSource | null",
-                d_opt_library_asset_source,
+                d_opt_shared_library_asset_source,
             )?),
             Some("lineHeight") => NodeField::Lineheight(dec_ordered_opt_length_slot(
                 value,
@@ -7875,7 +7878,7 @@ pub(crate) fn decode_node_patch(v: Val) -> Result<NodePatch, String> {
                 value,
                 &at,
                 "SourceMetadata",
-                decode_source_metadata,
+                d_shared_source_metadata,
             )?),
             Some("sourceLibraryKey") => {
                 NodeField::Sourcelibrarykey(dec_slot(value, &at, "string | null", d_opt_str)?)
@@ -7995,7 +7998,7 @@ pub(crate) fn decode_node_patch(v: Val) -> Result<NodePatch, String> {
                 value,
                 &at,
                 "TextPathData | null",
-                d_opt_text_path_data,
+                d_opt_shared_text_path_data,
             )?),
             Some("textPicture") => {
                 NodeField::Textpicture(dec_slot(value, &at, "Uint8Array | null", d_opt_bytes)?)
@@ -8166,7 +8169,7 @@ pub(crate) fn encode_node_patch(x: &NodePatch, out: &mut Vec<u16>) {
             NodeField::Layoutwrap(x) => enc_slot(x, out, enc_enum),
             NodeField::Leadingtrim(x) => enc_slot(x, out, enc_enum),
             NodeField::Letterspacing(x) => enc_ordered_length_slot(x, out),
-            NodeField::Librarysource(x) => enc_slot(x, out, e_opt_library_asset_source),
+            NodeField::Librarysource(x) => enc_slot(x, out, e_opt_shared_library_asset_source),
             NodeField::Lineheight(x) => enc_ordered_opt_length_slot(x, out),
             NodeField::Listspacing(x) => enc_slot(x, out, e_num),
             NodeField::Locked(x) => enc_slot(x, out, e_bool),
@@ -8236,7 +8239,7 @@ pub(crate) fn encode_node_patch(x: &NodePatch, out: &mut Vec<u16>) {
             NodeField::Textlanguage(x) => enc_slot(x, out, e_opt_str),
             NodeField::Textparagraphs(x) => enc_slot(x, out, e_vec_text_paragraph_style),
             NodeField::Textpathbox(x) => enc_slot(x, out, e_opt_rect),
-            NodeField::Textpathdata(x) => enc_slot(x, out, e_opt_text_path_data),
+            NodeField::Textpathdata(x) => enc_slot(x, out, e_opt_shared_text_path_data),
             NodeField::Textpicture(x) => enc_slot(x, out, e_opt_bytes),
             NodeField::Textstyleid(x) => enc_slot(x, out, e_opt_str),
             NodeField::Texttruncation(x) => enc_slot(x, out, enc_enum),
@@ -8379,14 +8382,6 @@ fn d_opt_hyperlink_target(
     dec_opt(v, p, desc, decode_hyperlink_target)
 }
 
-fn d_opt_library_asset_source(
-    v: Val,
-    p: &Path<'_>,
-    desc: &str,
-) -> Result<Option<LibraryAssetSource>, String> {
-    dec_opt(v, p, desc, decode_library_asset_source)
-}
-
 fn d_opt_matrix(v: Val, p: &Path<'_>, desc: &str) -> Result<Option<Matrix>, String> {
     dec_opt(v, p, desc, decode_matrix)
 }
@@ -8407,12 +8402,28 @@ fn d_opt_scene_node_derived_layout(
     dec_opt(v, p, desc, decode_scene_node_derived_layout)
 }
 
+fn d_opt_shared_library_asset_source(
+    v: Val,
+    p: &Path<'_>,
+    desc: &str,
+) -> Result<Option<Shared<LibraryAssetSource>>, String> {
+    dec_opt(v, p, desc, d_shared_library_asset_source)
+}
+
 fn d_opt_shared_style_type(
     v: Val,
     p: &Path<'_>,
     desc: &str,
 ) -> Result<Option<SharedStyleType>, String> {
     dec_opt(v, p, desc, dec_enum::<SharedStyleType>)
+}
+
+fn d_opt_shared_text_path_data(
+    v: Val,
+    p: &Path<'_>,
+    desc: &str,
+) -> Result<Option<Shared<TextPathData>>, String> {
+    dec_opt(v, p, desc, d_shared_text_path_data)
 }
 
 fn d_opt_source_metadata_format(
@@ -8429,10 +8440,6 @@ fn d_opt_str(v: Val, p: &Path<'_>, desc: &str) -> Result<Option<JsString>, Strin
 
 fn d_opt_text_length(v: Val, p: &Path<'_>, desc: &str) -> Result<Option<TextLength>, String> {
     dec_opt(v, p, desc, decode_text_length)
-}
-
-fn d_opt_text_path_data(v: Val, p: &Path<'_>, desc: &str) -> Result<Option<TextPathData>, String> {
-    dec_opt(v, p, desc, decode_text_path_data)
 }
 
 fn d_opt_tup_vector_vector(
@@ -8487,6 +8494,30 @@ fn d_rec_undef_str(v: Val, p: &Path<'_>, desc: &str) -> Result<Record<Slot<JsStr
 
 fn d_rec_unknown(v: Val, p: &Path<'_>, desc: &str) -> Result<Record<Unknown>, String> {
     dec_record(v, p, desc, "unknown", dec_unknown)
+}
+
+fn d_shared_library_asset_source(
+    v: Val,
+    p: &Path<'_>,
+    desc: &str,
+) -> Result<Shared<LibraryAssetSource>, String> {
+    decode_library_asset_source(v, p, desc).map(Shared::from)
+}
+
+fn d_shared_source_metadata(
+    v: Val,
+    p: &Path<'_>,
+    desc: &str,
+) -> Result<Shared<SourceMetadata>, String> {
+    decode_source_metadata(v, p, desc).map(Shared::from)
+}
+
+fn d_shared_text_path_data(
+    v: Val,
+    p: &Path<'_>,
+    desc: &str,
+) -> Result<Shared<TextPathData>, String> {
+    decode_text_path_data(v, p, desc).map(Shared::from)
 }
 
 fn d_tup_vector_vector(v: Val, p: &Path<'_>, desc: &str) -> Result<(Vector, Vector), String> {
@@ -8820,10 +8851,6 @@ fn e_opt_hyperlink_target(x: &Option<HyperlinkTarget>, out: &mut Vec<u16>) {
     enc_opt(x, out, encode_hyperlink_target)
 }
 
-fn e_opt_library_asset_source(x: &Option<LibraryAssetSource>, out: &mut Vec<u16>) {
-    enc_opt(x, out, encode_library_asset_source)
-}
-
 fn e_opt_matrix(x: &Option<Matrix>, out: &mut Vec<u16>) {
     enc_opt(x, out, encode_matrix)
 }
@@ -8840,8 +8867,16 @@ fn e_opt_scene_node_derived_layout(x: &Option<SceneNodeDerivedLayout>, out: &mut
     enc_opt(x, out, encode_scene_node_derived_layout)
 }
 
+fn e_opt_shared_library_asset_source(x: &Option<Shared<LibraryAssetSource>>, out: &mut Vec<u16>) {
+    enc_opt(x, out, encode_library_asset_source)
+}
+
 fn e_opt_shared_style_type(x: &Option<SharedStyleType>, out: &mut Vec<u16>) {
     enc_opt(x, out, enc_enum)
+}
+
+fn e_opt_shared_text_path_data(x: &Option<Shared<TextPathData>>, out: &mut Vec<u16>) {
+    enc_opt(x, out, encode_text_path_data)
 }
 
 fn e_opt_source_metadata_format(x: &Option<SourceMetadataFormat>, out: &mut Vec<u16>) {
@@ -8854,10 +8889,6 @@ fn e_opt_str(x: &Option<JsString>, out: &mut Vec<u16>) {
 
 fn e_opt_text_length(x: &Option<TextLength>, out: &mut Vec<u16>) {
     enc_opt(x, out, encode_text_length)
-}
-
-fn e_opt_text_path_data(x: &Option<TextPathData>, out: &mut Vec<u16>) {
-    enc_opt(x, out, encode_text_path_data)
 }
 
 fn e_opt_tup_vector_vector(x: &Option<(Vector, Vector)>, out: &mut Vec<u16>) {

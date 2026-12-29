@@ -1,17 +1,8 @@
 # @pairdraw/mcp
 
-Model Context Protocol server for [Pairdraw](https://github.com/BadryansahBangsawan/pairdraw). It lets MCP clients such as Claude Code, Cursor, and Windsurf inspect and edit designs through the running app, reusing the same tool definitions as the built-in AI chat.
+The TypeScript MCP server and the `pairdraw-connect` companion. The package is not published from 1.0.0 on: the desktop app ships its own MCP server (`rust/mcp`), which needs neither npm nor Node.
 
-```sh
-npm install -g @pairdraw/mcp
-pairdraw-mcp        # stdio transport for MCP clients
-pairdraw-mcp-http   # Streamable HTTP transport for browser extensions and scripts
-pairdraw-connect    # companion that runs Claude Code, Codex, or Gemini CLI for the web app
-```
-
-On macOS and Linux, local clients prefer a private Unix domain socket; Windows and unavailable sockets fall back to localhost TCP. File access is limited to the effective MCP root.
-
-Streamable HTTP clients initialize with a POST, then open GET/SSE with the returned `Mcp-Session-Id`; DELETE ends the session. The server keeps at most 10 sessions and closes those idle for 15 minutes (`PAIRDRAW_MCP_SESSION_IDLE_TIMEOUT_MS`, `0` disables). Running requests keep a session alive, an open SSE stream alone does not, and an expired session ID returns 404.
+This workspace stays for the code others build from: the web app and the CLI bundle parts of it, the web app's coding agents run `pairdraw-connect`, and the Rust server is checked against it.
 
 - Setup and client configuration: https://github.com/BadryansahBangsawan/pairdraw/blob/main/packages/docs/programmable/mcp-server.md
 - Coding agents in the browser (`pairdraw-connect`): https://github.com/BadryansahBangsawan/pairdraw/blob/v0.22.5/packages/docs/programmable/browser-agents.md

@@ -13,9 +13,10 @@ export function agentOf(id: AgentId): Agent {
   return AGENTS.find((agent) => agent.id === id) ?? AGENTS[0]
 }
 
-/** The server every client starts, as Settings → MCP names it (`rust/mcp/install`). */
-const INSTALL = 'npm install -g @pairdraw/mcp'
-const ENTRY = '{"mcpServers":{"pairdraw":{"command":"pairdraw-mcp"}}}'
+/** The server ships with the app, whose settings write these entries (`rust/mcp/install`). */
+const INSTALL = '# Pairdraw → Settings → AI assistants'
+const PROGRAM = '/full/path/to/pairdraw-mcp'
+const ENTRY = `{"mcpServers":{"pairdraw":{"command":"${PROGRAM}"}}}`
 
 export type Setup =
   | { kind: 'command'; install: string; command: string }
@@ -26,9 +27,9 @@ const SETUPS: Record<AgentId, Setup> = {
   claude: {
     kind: 'command',
     install: INSTALL,
-    command: 'claude mcp add --scope user pairdraw -- pairdraw-mcp'
+    command: `claude mcp add --scope user pairdraw -- ${PROGRAM}`
   },
-  codex: { kind: 'command', install: INSTALL, command: 'codex mcp add pairdraw -- pairdraw-mcp' },
+  codex: { kind: 'command', install: INSTALL, command: `codex mcp add pairdraw -- ${PROGRAM}` },
   gemini: { kind: 'file', install: INSTALL, command: ENTRY, file: '~/.gemini/settings.json' },
   cursor: { kind: 'file', install: INSTALL, command: ENTRY, file: '~/.cursor/mcp.json' },
   omp: { kind: 'file', install: INSTALL, command: ENTRY, file: '~/.omp/agent/mcp.json' }

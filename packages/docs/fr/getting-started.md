@@ -58,7 +58,10 @@ L’application de bureau est écrite en Rust, avec une interface Slint et un de
 ```sh
 cargo test --release --manifest-path rust/desktop/Cargo.toml   # Tests
 bun run generate:icons --target desktop                        # Icônes de l’app, à faire une fois
-sh rust/desktop/packaging/macos/bundle.sh <built program> <folder>
+PAIRDRAW_DATA_ID=engineer.badry.pairdraw.native \
+  cargo build --release --manifest-path rust/mcp/Cargo.toml -p pairdraw-mcp-stdio
+PAIRDRAW_MCP_PROGRAM=rust/mcp/target/release/pairdraw-mcp \
+  sh rust/desktop/packaging/macos/bundle.sh <built program> <folder>
 ```
 
 La dernière commande place un programme compilé dans **Pairdraw Native.app**, dans `<folder>`, avec une signature ad hoc.

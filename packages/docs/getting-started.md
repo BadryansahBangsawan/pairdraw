@@ -63,7 +63,10 @@ cargo test --release --manifest-path rust/desktop/Cargo.toml   # Tests
 bun run generate:icons --target desktop                        # App icons, needed once
 PAIRDRAW_DATA_ID=engineer.badry.pairdraw.native \
   cargo build --release --manifest-path rust/desktop/Cargo.toml
-sh rust/desktop/packaging/macos/bundle.sh <built program> <folder>
+PAIRDRAW_DATA_ID=engineer.badry.pairdraw.native \
+  cargo build --release --manifest-path rust/mcp/Cargo.toml -p pairdraw-mcp-stdio
+PAIRDRAW_MCP_PROGRAM=rust/mcp/target/release/pairdraw-mcp \
+  sh rust/desktop/packaging/macos/bundle.sh <built program> <folder>
 ```
 
 The last command puts a built program into **Pairdraw Native.app** in `<folder>`, with an ad-hoc signature. The data ID keeps its settings and drafts apart from the installed Pairdraw's.

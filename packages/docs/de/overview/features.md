@@ -87,15 +87,13 @@ Pairdraw hat keinen eigenen Chat. Der Coding-Agent, den Sie schon nutzen, etwa C
 
 Verbinden Sie Claude Code, Codex, Cursor oder einen anderen MCP-Client mit den in der App geöffneten Dokumenten. Er bietet 40 Werkzeuge, über stdio und HTTP.
 
-```sh
-npm install -g @pairdraw/mcp
-```
+Der Server wird mit der App ausgeliefert. Aktivieren Sie Ihren Client unter **Settings → AI assistants** oder schreiben Sie den Eintrag selbst mit dem [vollständigen Pfad des Programms](/programmable/mcp-server#program):
 
 ```json
 {
   "mcpServers": {
     "pairdraw": {
-      "command": "pairdraw-mcp"
+      "command": "/full/path/to/pairdraw-mcp"
     }
   }
 }

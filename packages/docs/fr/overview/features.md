@@ -87,15 +87,13 @@ Ouvrez des pages web dans leur propre fenêtre et amenez-les sur le canevas : im
 
 Connectez Claude Code, Codex, Cursor ou tout client MCP aux documents ouverts dans l’application. Il propose 40 outils, en stdio et HTTP.
 
-```sh
-npm install -g @pairdraw/mcp
-```
+Le serveur est livré avec l’application. Activez votre client dans **Settings → AI assistants**, ou écrivez l’entrée vous-même avec le [chemin complet du programme](/programmable/mcp-server#program) :
 
 ```json
 {
   "mcpServers": {
     "pairdraw": {
-      "command": "pairdraw-mcp"
+      "command": "/full/path/to/pairdraw-mcp"
     }
   }
 }

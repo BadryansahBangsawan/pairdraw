@@ -12,6 +12,8 @@ Pairdraw is an open-source, Figma-compatible design editor — fully local, made
 Throughout this guide, keyboard shortcuts use Mac notation: <kbd>⌘</kbd> = <kbd>Command</kbd> (<kbd>Ctrl</kbd> on Windows/Linux), <kbd>⌥</kbd> = <kbd>Option</kbd> (<kbd>Alt</kbd>), <kbd>⇧</kbd> = <kbd>Shift</kbd>.
 :::
 
+On macOS the menus this guide names are in the menu bar at the top of the screen, on Windows in the window's menu bar, and on Linux behind the menu button beside **More**.
+
 ## Getting Around
 
 - [Home](./home) — start a new design, open a file, and reopen recent work

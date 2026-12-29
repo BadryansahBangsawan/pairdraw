@@ -17,7 +17,7 @@ The new window opens on Home. The first window is labelled `main`, the next `edi
 
 - A file that another window already shows is opened there: that window comes forward with the document's tab, and no second copy opens.
 - A file that no window shows opens in the window you open it from.
-- A file that arrives from outside the app, such as **Open With** or a double-click in Finder, follows the same rule, with the window in front. Before any window has focus, as at launch, it goes to `main`.
+- A file that arrives from outside the app, such as **Open With** or a double-click in Finder or the file manager, follows the same rule, with the window in front. Before any window has focus, as at launch, it goes to `main`.
 
 ## What the Menus Act On
 

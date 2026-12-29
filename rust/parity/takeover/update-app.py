@@ -531,7 +531,11 @@ def update(options):
         log("update:", state)
         if state.get("error"):
             sys.exit(f"the update failed at {state['step']}: {state['error']}")
-        if state.get("found") != {"version": test["version"], "currentVersion": old.VERSION}:
+        # A Windows installer can end the app before the page was asked anything: then the feed says what it took.
+        if state.get("ended") and "found" not in state:
+            if feed.requests[-1] != (200, FEED_PATH + test["package"]):
+                sys.exit(f"the app ended without having fetched the package: {feed.requests[-3:]}")
+        elif state.get("found") != {"version": test["version"], "currentVersion": old.VERSION}:
             sys.exit(f"offered {state.get('found')}")
         if SYSTEM != "Windows":
             try:

@@ -284,12 +284,20 @@ fn read_document(
     args: &Value,
 ) -> LiveCallResult {
     let result = app.prepare_page(page).and_then(|()| {
-        let host = core_rpc::Host {
-            diagnostics: app.document.reader_diagnostics(),
-            fonts: None,
+        let graph = app.document.graph();
+        let answer = |fonts: Option<&dyn core_rpc::FontStatusSource>| {
+            let host = core_rpc::Host {
+                diagnostics: app.document.reader_diagnostics(),
+                fonts,
+            };
+            core_rpc::execute(graph, command, args, &host)
+                .unwrap_or_else(|| Err(format!("Unported: {command}")))
         };
-        core_rpc::app_result(app.document.graph(), command, args, &host)
-            .unwrap_or_else(|| Err(format!("Unported: {command}")))
+        if command == "font-status" {
+            crate::shell::with_document_faces(graph, |fonts| answer(Some(fonts)))?
+        } else {
+            answer(None)
+        }
     });
     LiveCallResult {
         reply: match result {

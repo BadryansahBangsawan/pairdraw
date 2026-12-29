@@ -82,7 +82,10 @@ export interface DesktopProduct {
   dataId?: string
 }
 
-/** The program's name matters too: the updater of 0.22.5 starts it again by its path on macOS. */
+/**
+ * The program's name matters too: on Linux the updater of 0.22.5 starts it again by its path. On
+ * macOS it reads `CFBundleExecutable` of the new app.
+ */
 const RELEASED: DesktopProduct = {
   name: 'Pairdraw',
   identifier: 'engineer.badry.pairdraw',

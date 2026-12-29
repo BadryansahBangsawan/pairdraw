@@ -3037,6 +3037,51 @@ fn history_step(
     ToolCallReply::ok(Value::Object(out))
 }
 
+/// The loaded fonts as `font-status` reads them.
+struct LoadedFonts<'a>(&'a core_font_host::FontHost);
+
+impl core_rpc::FontStatusSource for LoadedFonts<'_> {
+    fn loaded_source(&self, family: &str, style: &str) -> Option<String> {
+        self.0
+            .loaded_font_source(family, style)
+            .map(|source| source.as_str().to_owned())
+    }
+
+    fn is_family_loaded(&self, family: &str) -> bool {
+        self.0.is_family_loaded(family)
+    }
+}
+
+/// One of the read commands (`packages/core/src/rpc/`), as the awaited command answers it.
+fn read_command(g: &Graph, history: &SessionHistory, req: &ToolCallRequest) -> ToolCallReply {
+    let answer = |fonts: Option<&dyn core_rpc::FontStatusSource>| {
+        let host = core_rpc::Host {
+            diagnostics: &history.extras.diagnostics,
+            fonts,
+        };
+        core_rpc::execute(g, &req.command, &req.args, &host)
+    };
+    let answered = if req.command == "font-status" {
+        // `resolveFontReadiness` loads the faces of every page before it reports them.
+        core_font_host::process_host().and_then(|host| {
+            let mut roots = g.get_pages(false);
+            if roots.is_empty() {
+                roots.push(g.root_id().clone());
+            }
+            host.borrow_mut()
+                .resolve_graph_fonts(g, &roots, "", false)?;
+            Ok(answer(Some(&LoadedFonts(&host.borrow()))))
+        })
+    } else {
+        Ok(answer(None))
+    };
+    match answered {
+        Ok(Some(Ok(result))) => ToolCallReply::ok(result),
+        Ok(Some(Err(message))) | Err(message) => ToolCallReply::err(message),
+        Ok(None) => ToolCallReply::err(format!("Unported: {}", req.command)),
+    }
+}
+
 fn handle_request(
     script: &mut Script,
     g: &mut Graph,
@@ -3048,15 +3093,7 @@ fn handle_request(
         return history_step(g, history, &req.command, current);
     }
     if req.command != "tool" {
-        let host = core_rpc::Host {
-            diagnostics: &history.extras.diagnostics,
-            ..core_rpc::Host::default()
-        };
-        return match core_rpc::app_result(g, &req.command, &req.args, &host) {
-            Some(Ok(result)) => ToolCallReply::ok(result),
-            Some(Err(message)) => ToolCallReply::err(message),
-            None => ToolCallReply::err(format!("Unported: {}", req.command)),
-        };
+        return read_command(g, history, req);
     }
 
     let Some(tool_name) = req.args.get("name").and_then(Value::as_str) else {

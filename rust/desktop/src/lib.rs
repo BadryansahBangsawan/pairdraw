@@ -52,6 +52,7 @@ mod webview_host;
 mod wheel_windows;
 pub mod window_buttons;
 pub mod workspace;
+pub mod xkb;
 pub use core_editor::e3::viewport;
 
 use std::cell::RefCell;

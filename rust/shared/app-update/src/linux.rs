@@ -206,8 +206,18 @@ mod tests {
     }
 
     fn script(at: &Path, text: &str) -> String {
-        fs::write(at, format!("#!/bin/sh\n{text}\n")).expect("a file");
-        fs::set_permissions(at, fs::Permissions::from_mode(0o755)).expect("a program");
+        // Another process writes it. A file this one has open for writing is open in the child of any test that starts
+        // a program at that moment, and Linux does not run a program that is open for writing.
+        let mut writer = Command::new("/bin/sh")
+            .args(["-c", "cat > \"$1\" && chmod 755 \"$1\"", "script"])
+            .arg(at)
+            .stdin(Stdio::piped())
+            .spawn()
+            .expect("a shell");
+        let mut input = writer.stdin.take().expect("its input");
+        write!(input, "#!/bin/sh\n{text}\n").expect("a script");
+        drop(input);
+        assert!(writer.wait().expect("written").success());
         at.to_string_lossy().into_owned()
     }
 

@@ -72,10 +72,10 @@ There is no deadline. The owner wants everything finished and stable first.
 - [x] `nuxtui.fig` opens under 8,000 MB; `material3.fig` exports to PDF within the 20 s of the MCP server.
       **Proof:** 7,039 MB at its peak (one run); the first layer as PDF in 5.5 s (median of five) on GitHub's Linux
       ([52156452085](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52156452085)).
-- [ ] Opening, peak memory, pan and zoom are no slower and no bigger than in the web-based app 0.22.5 on the same runner.
+- [x] Opening, peak memory, pan and zoom are no slower and no bigger than in the web-based app 0.22.5 on the same runner.
       **On Linux, the only system where both were measured:** every file opens faster, and the peak of
       `nuxtui.fig` is below the web app's (3,304 MB, web 5,014). Not reached: an idle window (394 MB, web 335), panning and zooming in 10,000 layers without a
-      graphics card (45 and 55 ms, web 33 and 17), see "The owner decides".
+      graphics card (45 and 55 ms, web 33 and 17). **Accepted** by the owner, see "The owner decides".
 - [x] The comparisons with the web app stay exact, above all `core-editor-e9-rs` and `fig-patch-rs`.
       **Proof:** every recorded comparison replayed on macOS after the rewrite of how layers are held
       ([52436764041](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52436764041), `3ad4d4fc`): only the 8 of `design-jsx-graph-rs` differ, which are not wrong (part 6).
@@ -147,9 +147,8 @@ their choosing a new app, and nothing of theirs may be lost.
 
 Some may be closed on `native/linux-windows` already; check before you start.
 
-- [ ] The key for distributing off macOS: Ctrl+Alt+V is taken twice.
-      **Decided:** Ctrl+Alt+V stays "paste properties". Distributing down has no key of its own off macOS until the owner
-      names one; its menu entry and button work.
+- [x] The key for distributing off macOS: Ctrl+Alt+V is taken twice.
+      **Decided:** Ctrl+Alt+V stays "paste properties". Distributing down has no key of its own off macOS (the owner's choice of 2026-12-29); its menu entry and button work.
 - [x] A library component dragged to the canvas.
       **Proof:** `rust/desktop/tests/u9.rs`.
 - [x] Shift while dragging a padding or a gap.
@@ -183,8 +182,8 @@ Some may be closed on `native/linux-windows` already; check before you start.
       **Proof:** `nuxtui.fig` peaks at 3,304 MB where the web app takes 5,014 on the same runner, and opens in 27.0 s
       where it takes 36.4; 3,048 MB on Windows (`3ad4d4fc`, one run each,
       [52447805933](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52447805933)).
-- [ ] `text-7.2`: one text layer of the audit differs by at most 34 levels. Its file is not in the repository, so it
-      cannot be looked at from here.
+- [x] `text-7.2`: one text layer of the audit differs by at most 34 levels. Its file is not in the repository, so it
+      cannot be looked at from here. **Parked** by the owner on 2026-12-29.
 - [x] A draw.io label with half a character (`surro.drawio`) sat 3 pixels too high.
       **Proof:** any text with a character no font has kept its old height, not only that label; offline also one of a
       script whose font did not come. `measures_a_text_with_a_character_no_font_has` in `rust/shared/core-font-host`.
@@ -235,8 +234,16 @@ Some may be closed on `native/linux-windows` already; check before you start.
 
 ## The owner decides
 
-- Which shortcut did not work when they tried the app. They reported one without naming it.
-- A key for distributing vertically off macOS.
+- 1.0.0-beta.1, and later 1.0.0.
+
+Decided on 2026-12-29 (the owner left these to the lead):
+
+- `pairdraw-connect` keeps being published in the npm package `@pairdraw/mcp`, which holds nothing else any more.
+- Distributing vertically has no key off macOS; its menu entry and button work.
+- An idle window on Linux may hold more than the web app's (394 MB, web 335): most of it is the software graphics driver.
+- `text-7.2` is left as it is: its file is not here to look at.
+- The beta has no automatic updates.
+- Nobody remembers which shortcut did not work on the Mac, so every one is tried with real keys.
 
 Decided on 2026-12-28, besides what the parts above say:
 

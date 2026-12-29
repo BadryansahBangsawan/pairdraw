@@ -27,9 +27,9 @@ const SETUPS: Record<AgentId, Setup> = {
   claude: {
     kind: 'command',
     install: INSTALL,
-    command: `claude mcp add --scope user pairdraw -- ${PROGRAM}`
+    command: `claude mcp add --scope user pairdraw -- "${PROGRAM}"`
   },
-  codex: { kind: 'command', install: INSTALL, command: `codex mcp add pairdraw -- ${PROGRAM}` },
+  codex: { kind: 'command', install: INSTALL, command: `codex mcp add pairdraw -- "${PROGRAM}"` },
   gemini: { kind: 'file', install: INSTALL, command: ENTRY, file: '~/.gemini/settings.json' },
   cursor: { kind: 'file', install: INSTALL, command: ENTRY, file: '~/.cursor/mcp.json' },
   omp: { kind: 'file', install: INSTALL, command: ENTRY, file: '~/.omp/agent/mcp.json' }

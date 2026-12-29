@@ -46,12 +46,14 @@ describe('the setup an agent is given', () => {
     const page = readFileSync(repoPath('packages/docs/programmable/mcp-server.md'), 'utf8')
     for (const { id } of AGENTS) {
       const setup = setupFor(id)
-      expect(page).toContain(setup.install)
+      // Nothing is installed: the line names the place in the app that writes the entry.
+      expect(setup.install).toBe('# Pairdraw → Settings → AI assistants')
+      expect(page).toContain('**Settings → AI assistants**')
       if (setup.kind === 'command') expect(page).toContain(setup.command)
       else {
         expect(page).toContain(`\`${setup.file}\``)
         expect(JSON.parse(setup.command)).toEqual({
-          mcpServers: { pairdraw: { command: 'pairdraw-mcp' } }
+          mcpServers: { pairdraw: { command: '/full/path/to/pairdraw-mcp' } }
         })
       }
     }

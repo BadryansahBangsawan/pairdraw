@@ -1860,11 +1860,15 @@ impl Shell {
             let asked = clipboard
                 .into_iter()
                 .filter(|_| !playing)
-                .chain(["toggle-preview"])
+                .chain((!writes).then_some("toggle-preview"))
                 .find(|id| self.asks_for(id, event));
             if let Some(id) = asked {
                 return self.dispatch(id);
             }
+            // ⌘Return in a text is the text's (`shouldIgnoreShortcut`).
+            let writes = self
+                .app()
+                .is_some_and(|app| app.borrow().input.text.is_some());
         }
         let plain = !event.ctrl_key && !event.meta_key && !event.alt_key;
         if !covered && plain && self.play_key(&event.code, event.shift_key) {

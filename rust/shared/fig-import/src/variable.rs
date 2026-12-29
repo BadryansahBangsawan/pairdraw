@@ -70,6 +70,9 @@ fn opt_get(v: &Value, key: &str) -> Value {
 
 /// `a === b` for values read from different places (objects are never equal).
 fn strictly_equal(a: &Value, b: &Value) -> bool {
+    if let (Value::String(a), Value::String(b)) = (a, b) {
+        return a == b;
+    }
     match (jsv::kind(a), jsv::kind(b)) {
         (Kind::Num, Kind::Num) => js::as_number(a) == js::as_number(b),
         (Kind::Str, Kind::Str) => js::string_units(a) == js::string_units(b),
@@ -140,6 +143,7 @@ pub fn merge_variable_consumption_maps(base: &Value, patch: &Value) -> Result<Va
     if incoming.is_empty() {
         return Ok(json!({}));
     }
+    let mut fields: Vec<Value> = Vec::new();
     let mut entries: Vec<Value> = Vec::new();
     for entry in variable_consumption_entries(base)?
         .into_iter()
@@ -147,15 +151,18 @@ pub fn merge_variable_consumption_maps(base: &Value, patch: &Value) -> Result<Va
     {
         let field = jsv::get_value(Some(&entry), "variableField")?;
         let index = if jsv::truthy(&field) {
-            entries
+            fields
                 .iter()
-                .position(|previous| strictly_equal(&opt_get(previous, "variableField"), &field))
+                .position(|previous| strictly_equal(previous, &field))
         } else {
             None
         };
         match index {
             Some(i) => entries[i] = entry,
-            None => entries.push(entry),
+            None => {
+                fields.push(field);
+                entries.push(entry);
+            }
         }
     }
     Ok(json!({ "parameterConsumptionMap": { "entries": entries } }))

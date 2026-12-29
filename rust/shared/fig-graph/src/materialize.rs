@@ -15,11 +15,11 @@ use std::sync::Arc;
 
 use indexmap::IndexMap;
 use js_json::Json;
-use js_value::{JsObject, JsValue};
+use js_value::{JsObject, JsValue, units};
 use scene_graph::scene::Graph;
 use scene_graph::scene::instances::set_instance_override;
 use scene_graph::types::{
-    Field, JsString, NodeField, NodePatch, SceneNode, Slot, decode_node_patch_json,
+    Field, JsString, NodeField, NodePatch, SceneNode, Slot, Val, decode_node_patch_val,
     encode_node_patch,
 };
 use serde_json::{Map, Value, json};
@@ -440,7 +440,43 @@ fn node_field_value(node: &SceneNode, name: &str, template: Option<&Value>) -> R
 }
 
 pub fn patch_of(props: &Map<String, Value>) -> R<NodePatch> {
-    decode_node_patch_json(parsed_object(props))
+    decode_node_patch_val(revived_object(props))
+}
+
+/// `Val::revive(parsed(value))`, without the values in between.
+fn revived(value: &Value) -> Val {
+    match value {
+        Value::Null => Val::Null,
+        Value::Bool(value) => Val::Bool(*value),
+        Value::Number(number) => Val::Num(number_of(number)),
+        Value::String(text) => Val::Str(units(text)),
+        Value::Array(items) => Val::Arr(items.iter().map(revived).collect()),
+        Value::Object(fields) => revived_object(fields),
+    }
+}
+
+fn revived_object(fields: &Map<String, Value>) -> Val {
+    // A marker has one key, and the keys that are sorted start with a digit.
+    let marks = fields.len() == 1 && fields.keys().any(|key| key.starts_with('$'));
+    if marks || fields.keys().any(|key| starts_with_digit(key)) {
+        return Val::revive(parsed_object(fields));
+    }
+    Val::Obj(
+        fields
+            .iter()
+            .map(|(key, value)| (units(key), revived(value)))
+            .collect(),
+    )
+}
+
+fn number_of(number: &serde_json::Number) -> f64 {
+    number
+        .as_f64()
+        .unwrap_or_else(|| number.to_string().parse().unwrap_or(f64::NAN))
+}
+
+fn starts_with_digit(key: &str) -> bool {
+    key.starts_with(|c: char| c.is_ascii_digit())
 }
 
 /// `JSON.parse(JSON.stringify(value))`, without the text.
@@ -448,21 +484,16 @@ fn parsed(value: &Value) -> Json {
     match value {
         Value::Null => Json::Null,
         Value::Bool(value) => Json::Bool(*value),
-        Value::Number(number) => Json::Num(
-            number
-                .as_f64()
-                .unwrap_or_else(|| number.to_string().parse().unwrap_or(f64::NAN)),
-        ),
-        Value::String(text) => Json::Str(text.encode_utf16().collect()),
+        Value::Number(number) => Json::Num(number_of(number)),
+        Value::String(text) => Json::Str(units(text)),
         Value::Array(items) => Json::Arr(items.iter().map(parsed).collect()),
         Value::Object(fields) => parsed_object(fields),
     }
 }
 
 fn parsed_object(fields: &Map<String, Value>) -> Json {
-    let named = |(key, value): (&String, &Value)| (key.encode_utf16().collect(), parsed(value));
-    let indexed = |key: &String| key.starts_with(|c: char| c.is_ascii_digit());
-    if !fields.keys().any(indexed) {
+    let named = |(key, value): (&String, &Value)| (units(key), parsed(value));
+    if !fields.keys().any(|key| starts_with_digit(key)) {
         return Json::Obj(fields.iter().map(named).collect());
     }
     let mut entries = Vec::with_capacity(fields.len());
@@ -1255,7 +1286,8 @@ mod tests {
     #[test]
     fn a_value_is_read_as_its_json_text_is() {
         let value: Value = serde_json::from_str(
-            r#"{"b":{"12":1,"b":[{"$num":"NaN"},{"$bytes":[0,255]}],"3":2,"01":3,"4294967295":4},
+            r#"{"b":{"12":1,"b":[{"$num":"-0"},{"$bytes":[0,255]},{"$object":{"$num":"x"}},
+                {"$map":[["é",{"$undefined":true}]]},{"$num":"no"},{"$other":[]}],"3":2,"01":3,"4294967295":4},
                 "a":"é😀\u0000","n":[-0.0,0.1,1e-7,9007199254740993,18446744073709551615,-5,1e21],
                 "7":null,"__proto__":true}"#,
         )
@@ -1267,5 +1299,6 @@ mod tests {
             js_json::stringify(&parsed(&value)),
             js_json::stringify(&read)
         );
+        assert_eq!(revived(&value), Val::revive(read));
     }
 }

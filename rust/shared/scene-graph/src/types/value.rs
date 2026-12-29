@@ -118,7 +118,7 @@ impl JsString {
 
 impl From<&str> for JsString {
     fn from(text: &str) -> Self {
-        JsString(text.encode_utf16().collect())
+        JsString(js_value::units(text))
     }
 }
 

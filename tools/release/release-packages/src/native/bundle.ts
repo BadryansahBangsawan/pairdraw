@@ -90,6 +90,11 @@ const FILE_ASSOCIATIONS = [
  */
 export function bundleConfig(version: string, feed: UpdaterFeed, infoPlist: string) {
   const product = desktopProduct(version)
+  // The NSIS installer files a document type under this name alone. A pre-release that shared one
+  // with the installed app would open its documents and, when removed, delete the entry.
+  const associations = product.dataId
+    ? FILE_ASSOCIATIONS.map((type) => ({ ...type, name: `${type.name} (${product.name})` }))
+    : FILE_ASSOCIATIONS
   const numeric = msiVersion(version)
   const files = {
     [`/usr/share/mime/packages/${product.identifier}.xml`]: `${LINUX_PACKAGING}/engineer.badry.pairdraw.native.xml`,
@@ -104,7 +109,7 @@ export function bundleConfig(version: string, feed: UpdaterFeed, infoPlist: stri
     bundle: {
       createUpdaterArtifacts: true,
       externalBin: [`${SIDECARS}/${mcpProgramName(version)}`],
-      fileAssociations: FILE_ASSOCIATIONS,
+      fileAssociations: associations,
       linux: {
         deb: {
           desktopTemplate: `${LINUX_PACKAGING}/release.desktop`,

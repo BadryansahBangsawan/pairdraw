@@ -102,7 +102,7 @@ export const ru: LandingMessages = {
     needs: {
       mac: 'Бесплатно для Mac, macOS 13 или новее.',
       windows: 'Бесплатно для Windows 10 или новее.',
-      linux: 'Бесплатно для Linux, WebKitGTK 2.40 или новее.',
+      linux: 'Бесплатно для Linux, Ubuntu 22.04 или столь же новый.',
       any: 'Бесплатно для Mac, Windows и Linux.'
     },
     bend: 'А пока вы здесь, согните логотип.',
@@ -123,7 +123,7 @@ export const ru: LandingMessages = {
     needs: {
       mac: 'macOS 13 или новее',
       windows: 'Windows 10 или новее',
-      linux: 'WebKitGTK 2.40 или новее'
+      linux: 'Ubuntu 22.04 или столь же новый, WebKitGTK 2.38'
     },
     yours: 'Ваш {platform}',
     arch: {

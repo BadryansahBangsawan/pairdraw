@@ -121,7 +121,7 @@ Each agent has its own pointer on the canvas, in its colour and with its name. C
 
 ## Desktop
 
-An app for macOS 13 or later. It works offline, saves automatically, and uses the system's own menus. Every installer is on the [download page](/download).
+An app for macOS 13 or later, Windows 10 or later, and Linux ([system requirements](/getting-started#system-requirements)). It works offline, saves automatically, and uses the system's own menus on macOS and Windows. Every installer is on the [download page](/download).
 
 ## Online Fonts
 

@@ -121,7 +121,7 @@ Cada agente tiene su propio puntero en el lienzo, con su color y su nombre. Elig
 
 ## Escritorio
 
-Una app para macOS 13 o posterior. Funciona sin conexión, guarda automáticamente y usa los menús del sistema. Todos los instaladores están en la [página de descarga](/es/download).
+Una app para macOS 13 o posterior, Windows 10 o posterior y Linux ([requisitos del sistema](/es/getting-started#system-requirements)). Funciona sin conexión, guarda automáticamente y usa los menús del sistema en macOS y Windows. Todos los instaladores están en la [página de descarga](/es/download).
 
 ## Fuentes en línea
 

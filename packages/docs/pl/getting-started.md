@@ -4,15 +4,31 @@
 
 [Strona pobierania](/pl/download) wymienia pliki najnowszej wersji, zaczynając od Twojego systemu.
 
-Wersja dla macOS nie jest jeszcze podpisana ani poświadczona notarialnie, więc macOS blokuje pierwsze uruchomienie: kliknij Pairdraw w folderze Aplikacje prawym przyciskiem i wybierz **Otwórz** albo zezwól na to w **Ustawieniach systemowych → Prywatność i ochrona**. Każda wersja zawiera plik `SHA256SUMS` do sprawdzenia pobranych plików.
+| System | Procesor | Pliki |
+| --- | --- | --- |
+| macOS | Apple silicon, Intel | `.dmg`, `.zip` |
+| Windows | x64, ARM64 | `-setup.exe`, `.msi` |
+| Linux | x64, ARM64 | `.AppImage`, `.deb`, `.rpm`, `.tar.gz` |
 
-Pozycja **O programie Pairdraw**, w macOS w menu aplikacji, pokazuje zainstalowaną wersję. Nowszą wersję zainstaluj ze strony pobierania.
+Każda wersja zawiera plik `SHA256SUMS` do sprawdzenia pobranych plików.
+
+Wersja dla macOS nie jest jeszcze podpisana ani poświadczona notarialnie, więc macOS blokuje pierwsze uruchomienie. Otwórz Pairdraw raz, a potem wybierz **Otwórz mimo to** w **Ustawieniach systemowych → Prywatność i ochrona**; w macOS 13 i 14 wystarczy też kliknąć Pairdraw w folderze Aplikacje prawym przyciskiem i wybrać **Otwórz**. Instalatory dla Windows również nie są podpisane: gdy SmartScreen ostrzega, wybierz **Więcej informacji**, a potem **Uruchom mimo to**.
+
+Pozycja **O programie Pairdraw**, w macOS w menu aplikacji, pokazuje zainstalowaną wersję. **Sprawdź aktualizacje…**, w tym samym menu, a w Windows i Linux w menu **Pomoc**, instaluje nowszą wersję. Kopia rozpakowana z `.tar.gz` nie może zastąpić samej siebie i zamiast tego otwiera stronę wydania.
+
+Po aktualizacji z 0.22.5 pierwsze uruchomienie przenosi ustawienia, ostatnie pliki, szkice, kopie do odzyskania i biblioteki komponentów. Czaty z AI, skille i otwarte karty zostają, podobnie jak klucze trzymane poza pękiem kluczy systemu. Wcześniejsze dane są tylko odczytywane, nigdy zmieniane.
 
 ## Wymagania systemowe {#system-requirements}
 
-| Platforma | Wymaganie                      |
-| --------- | ------------------------------ |
-| macOS     | macOS 13 Ventura lub nowszy    |
+| Platforma | Wymaganie |
+| --- | --- |
+| macOS | macOS 13 Ventura lub nowszy |
+| Windows | Windows 10 lub nowszy |
+| Linux | Ubuntu 22.04 lub równie nowa dystrybucja (glibc 2.35), WebKitGTK 2.38 lub nowszy (API 4.1) |
+
+- Pakiety `.deb` i `.rpm` instalują razem z aplikacją WebKitGTK i GTK. WebKitGTK rysuje strony wbudowanej przeglądarki i bez niego aplikacja się nie uruchomi.
+- W systemie Linux obszar roboczy potrzebuje sterownika Vulkan lub OpenGL. Okna otwierania i zapisywania pochodzą z portalu XDG środowiska graficznego, a bez portalu z `zenity`. Klucze wpisane w ustawieniach przechowuje GNOME Keyring lub KWallet.
+- W Windows wbudowana przeglądarka i import stron internetowych korzystają z WebView2, który Windows 11 ma, a instalatory dodają tam, gdzie go brakuje.
 
 ## Budowanie ze źródeł {#building-from-source}
 

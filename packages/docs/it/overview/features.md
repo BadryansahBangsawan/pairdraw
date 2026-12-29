@@ -121,7 +121,7 @@ Ogni agente ha il suo puntatore sulla tela, con il suo colore e il suo nome. Sce
 
 ## Desktop
 
-Un’app per macOS 13 o successivo. Funziona offline, salva automaticamente e usa i menu del sistema. Tutti gli installer sono nella [pagina di download](/it/download).
+Un’app per macOS 13 o successivo, Windows 10 o successivo e Linux ([requisiti di sistema](/it/getting-started#system-requirements)). Funziona offline, salva automaticamente e usa i menu del sistema su macOS e Windows. Tutti gli installer sono nella [pagina di download](/it/download).
 
 ## Font online
 

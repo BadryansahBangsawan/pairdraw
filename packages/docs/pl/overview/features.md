@@ -121,7 +121,7 @@ Każdy agent ma na obszarze roboczym własny wskaźnik, w swoim kolorze i ze swo
 
 ## Wersja komputerowa
 
-Aplikacja dla macOS 13 lub nowszego. Działa offline, zapisuje automatycznie i korzysta z menu systemu. Wszystkie instalatory są na [stronie pobierania](/pl/download).
+Aplikacja dla macOS 13 lub nowszego, Windows 10 lub nowszego oraz Linuksa ([wymagania systemowe](/pl/getting-started#system-requirements)). Działa offline, zapisuje automatycznie, a w macOS i Windows korzysta z menu systemu. Wszystkie instalatory są na [stronie pobierania](/pl/download).
 
 ## Czcionki online
 

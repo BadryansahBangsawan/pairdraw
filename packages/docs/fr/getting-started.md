@@ -4,15 +4,31 @@
 
 La [page de téléchargement](/fr/download) liste les fichiers de la dernière version, avec votre propre système en tête.
 
-La version macOS n’est pas encore signée ni notarisée, donc macOS bloque son premier lancement : faites un clic droit sur Pairdraw dans Applications et choisissez **Ouvrir**, ou autorisez-le dans **Réglages Système → Confidentialité et sécurité**. Chaque version fournit un fichier `SHA256SUMS` pour vérifier les téléchargements.
+| Système | Processeur | Fichiers |
+| --- | --- | --- |
+| macOS | Apple silicon, Intel | `.dmg`, `.zip` |
+| Windows | x64, ARM64 | `-setup.exe`, `.msi` |
+| Linux | x64, ARM64 | `.AppImage`, `.deb`, `.rpm`, `.tar.gz` |
 
-L’élément **À propos de Pairdraw**, dans le menu de l’application sous macOS, affiche la version installée. Installez une version plus récente depuis la page de téléchargement.
+Chaque version fournit un fichier `SHA256SUMS` pour vérifier les téléchargements.
+
+La version macOS n’est pas encore signée ni notarisée, donc macOS bloque son premier lancement. Ouvrez Pairdraw une fois, puis choisissez **Ouvrir quand même** dans **Réglages Système → Confidentialité et sécurité** ; sur macOS 13 et 14, un clic droit sur Pairdraw dans Applications puis **Ouvrir** fait de même. Les programmes d’installation Windows ne sont pas signés non plus : quand SmartScreen avertit, choisissez **Informations complémentaires**, puis **Exécuter quand même**.
+
+L’élément **À propos de Pairdraw**, dans le menu de l’application sous macOS, affiche la version installée. **Rechercher les mises à jour…**, dans le même menu et dans **Aide** sous Windows et Linux, installe une version plus récente. Une copie extraite du `.tar.gz` ne peut pas se remplacer elle-même et ouvre à la place la page de la version.
+
+Après une mise à jour depuis la 0.22.5, le premier démarrage reprend vos réglages, fichiers récents, brouillons, copies de récupération et bibliothèques de composants. Les conversations avec l’IA, les skills et les onglets ouverts restent en arrière, tout comme les clés conservées hors du trousseau du système. Les anciennes données sont seulement lues, jamais modifiées.
 
 ## Configuration requise {#system-requirements}
 
-| Plateforme | Configuration requise               |
-| ---------- | ----------------------------------- |
-| macOS      | macOS 13 Ventura ou version ultérieure |
+| Plateforme | Configuration requise |
+| --- | --- |
+| macOS | macOS 13 Ventura ou version ultérieure |
+| Windows | Windows 10 ou version ultérieure |
+| Linux | Ubuntu 22.04 ou une distribution aussi récente (glibc 2.35), WebKitGTK 2.38 ou ultérieur (API 4.1) |
+
+- Les paquets `.deb` et `.rpm` installent WebKitGTK et GTK avec eux. WebKitGTK affiche les pages du navigateur intégré, et sans lui l’application ne démarre pas.
+- Sous Linux, le canevas a besoin d’un pilote Vulkan ou OpenGL. Les boîtes d’ouverture et d’enregistrement viennent du portail XDG de votre bureau ou, sans portail, de `zenity`. Les clés saisies dans les réglages sont conservées par GNOME Keyring ou KWallet.
+- Sous Windows, le navigateur intégré et l’import de pages web utilisent WebView2, que Windows 11 possède et que les programmes d’installation ajoutent là où il manque.
 
 ## Compiler le code source {#building-from-source}
 

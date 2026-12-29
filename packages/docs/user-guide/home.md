@@ -30,8 +30,8 @@ The dock switches the place Home lists:
   you can make one from a site, a folder, or an open design.
 
 Click a file to open it. Its buttons and its right-click menu open it in a new window, duplicate it, pin it,
-show it in Finder, save it under another name, remove it from the recent files, or move it to the Trash. A
-draft can be deleted.
+show it in Finder or the system's file manager, save it under another name, remove it from the recent files,
+or move it to the Trash (the Recycle Bin on Windows). A draft can be deleted.
 
 **More** at the top right sorts the files by last use, name, or creation, selects all, and refreshes the list.
 The number of recent files Home keeps is set in **Settings → Files and recovery → Files shown in Recents**.

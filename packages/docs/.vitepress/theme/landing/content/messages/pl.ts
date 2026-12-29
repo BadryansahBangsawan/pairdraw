@@ -102,7 +102,7 @@ export const pl: LandingMessages = {
     needs: {
       mac: 'Za darmo na Maca, macOS 13 lub nowszy.',
       windows: 'Za darmo na Windows 10 lub nowszy.',
-      linux: 'Za darmo na Linuksa, WebKitGTK 2.40 lub nowszy.',
+      linux: 'Za darmo na Linuksa, Ubuntu 22.04 lub równie nowy.',
       any: 'Za darmo na Maca, Windows i Linuksa.'
     },
     bend: 'Przy okazji wygnij logo.',
@@ -123,7 +123,7 @@ export const pl: LandingMessages = {
     needs: {
       mac: 'macOS 13 lub nowszy',
       windows: 'Windows 10 lub nowszy',
-      linux: 'WebKitGTK 2.40 lub nowszy'
+      linux: 'Ubuntu 22.04 lub równie nowy, WebKitGTK 2.38'
     },
     yours: 'Twój {platform}',
     arch: {

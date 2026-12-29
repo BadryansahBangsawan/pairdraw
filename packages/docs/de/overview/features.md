@@ -121,7 +121,7 @@ Jeder Agent hat einen eigenen Zeiger auf der Arbeitsfläche, in seiner Farbe und
 
 ## Desktop
 
-Eine App für macOS 13 oder neuer. Sie arbeitet offline, speichert automatisch und nutzt die Menüs des Systems. Alle Installationsdateien stehen auf der [Download-Seite](/de/download).
+Eine App für macOS 13 oder neuer, Windows 10 oder neuer und Linux ([Systemvoraussetzungen](/de/getting-started#system-requirements)). Sie arbeitet offline, speichert automatisch und nutzt unter macOS und Windows die Menüs des Systems. Alle Installationsdateien stehen auf der [Download-Seite](/de/download).
 
 ## Online-Schriften
 

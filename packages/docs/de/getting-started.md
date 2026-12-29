@@ -4,15 +4,31 @@
 
 Die [Download-Seite](/de/download) listet die Dateien der neuesten Version, Ihr eigenes System zuerst.
 
-Die macOS-Version ist noch nicht signiert oder notarisiert, daher blockiert macOS den ersten Start: Klicken Sie in „Programme“ mit der rechten Maustaste auf Pairdraw und wählen Sie **Öffnen**, oder erlauben Sie es unter **Systemeinstellungen → Datenschutz & Sicherheit**. Jede Version enthält eine Datei `SHA256SUMS`, mit der Sie Downloads prüfen können.
+| System | Prozessor | Dateien |
+| --- | --- | --- |
+| macOS | Apple silicon, Intel | `.dmg`, `.zip` |
+| Windows | x64, ARM64 | `-setup.exe`, `.msi` |
+| Linux | x64, ARM64 | `.AppImage`, `.deb`, `.rpm`, `.tar.gz` |
 
-Der Eintrag **About**, unter macOS im Anwendungsmenü, zeigt die installierte Version. Eine neuere Version installieren Sie über die Download-Seite.
+Jede Version enthält eine Datei `SHA256SUMS`, mit der Sie Downloads prüfen können.
+
+Die macOS-Version ist noch nicht signiert oder notarisiert, daher blockiert macOS den ersten Start. Öffnen Sie Pairdraw einmal und wählen Sie dann unter **Systemeinstellungen → Datenschutz & Sicherheit** die Option **Trotzdem öffnen**; unter macOS 13 und 14 genügt auch ein Rechtsklick auf Pairdraw in „Programme“ und **Öffnen**. Die Windows-Installationsdateien sind ebenfalls nicht signiert: Wenn SmartScreen warnt, wählen Sie **Weitere Informationen** und dann **Trotzdem ausführen**.
+
+Der Eintrag **About**, unter macOS im Anwendungsmenü, zeigt die installierte Version. **Nach Updates suchen …**, im selben Menü und unter Windows und Linux in **Hilfe**, installiert eine neuere Version. Eine aus dem `.tar.gz` entpackte Kopie kann sich nicht selbst ersetzen und öffnet stattdessen die Versionsseite.
+
+Nach einem Update von 0.22.5 übernimmt der erste Start Ihre Einstellungen, zuletzt verwendeten Dateien, Entwürfe, Wiederherstellungskopien und Komponentenbibliotheken. KI-Chats, Skills und offene Tabs bleiben zurück, ebenso Schlüssel, die nicht im Schlüsselbund des Systems liegen. Die früheren Daten werden nur gelesen, nie geändert.
 
 ## Systemvoraussetzungen {#system-requirements}
 
-| Plattform | Voraussetzung                |
-| --------- | ---------------------------- |
-| macOS     | macOS 13 Ventura oder neuer  |
+| Plattform | Voraussetzung |
+| --- | --- |
+| macOS | macOS 13 Ventura oder neuer |
+| Windows | Windows 10 oder neuer |
+| Linux | Ubuntu 22.04 oder eine ähnlich neue Distribution (glibc 2.35), WebKitGTK 2.38 oder neuer (API 4.1) |
+
+- Die Pakete `.deb` und `.rpm` installieren WebKitGTK und GTK mit. WebKitGTK zeigt die Seiten des eingebauten Browsers, und ohne es startet die App nicht.
+- Unter Linux braucht die Arbeitsfläche einen Vulkan- oder OpenGL-Treiber. Die Dialoge zum Öffnen und Speichern kommen vom XDG-Portal Ihres Desktops oder, ohne Portal, von `zenity`. In den Einstellungen eingegebene Schlüssel bewahrt GNOME Keyring oder KWallet auf.
+- Unter Windows nutzen der eingebaute Browser und der Import von Webseiten WebView2; Windows 11 hat es, und die Installationsprogramme ergänzen es, wo es fehlt.
 
 ## Aus dem Quellcode erstellen {#building-from-source}
 

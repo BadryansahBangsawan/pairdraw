@@ -11,7 +11,7 @@ Open-source design editor for the desktop. Opens `.fig` and `.pen` design files,
 
 ## Installation
 
-Download Pairdraw for macOS from the [releases page](https://github.com/BadryansahBangsawan/pairdraw/releases/latest). It needs macOS 13 or later ([system requirements](packages/docs/getting-started.md#system-requirements)). The build is not signed or notarized yet, so macOS blocks its first launch: allow it in **System Settings → Privacy & Security**.
+Download Pairdraw from the [releases page](https://github.com/BadryansahBangsawan/pairdraw/releases/latest): for macOS 13 or later, Windows 10 or later, and Linux from Ubuntu 22.04 on, each for both processor families ([packages and system requirements](packages/docs/getting-started.md#system-requirements)). The builds are not signed yet. macOS blocks the first launch until you allow it in **System Settings → Privacy & Security**, and Windows SmartScreen warns.
 
 Pairdraw sends no usage data: no daily ping, analytics, or usage statistics. The [privacy page](packages/docs/overview/privacy.md) lists what the app connects to and when.
 

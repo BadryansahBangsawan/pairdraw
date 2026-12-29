@@ -121,7 +121,7 @@ Chaque agent a son propre pointeur sur le canevas, avec sa couleur et son nom. C
 
 ## Bureau
 
-Une application pour macOS 13 ou ultérieur. Elle fonctionne hors ligne, enregistre automatiquement et utilise les menus du système. Tous les installateurs sont sur la [page de téléchargement](/fr/download).
+Une application pour macOS 13 ou ultérieur, Windows 10 ou ultérieur et Linux ([configuration requise](/fr/getting-started#system-requirements)). Elle fonctionne hors ligne, enregistre automatiquement et utilise les menus du système sous macOS et Windows. Tous les installateurs sont sur la [page de téléchargement](/fr/download).
 
 ## Polices en ligne
 

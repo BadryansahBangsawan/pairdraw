@@ -7,6 +7,6 @@
   },
   "dependencies": {
     "@pairdraw/package-artifacts-tools": "workspace:*",
-    "vite": "8.1.4"
+    "vite": "8.1.7"
   }
 }

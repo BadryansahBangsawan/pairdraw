@@ -451,6 +451,104 @@ pub fn scan_server_named_units(text: &[u16], name: &[u16], inline_name: &[u16]) 
     scan
 }
 
+/// The `command` and `args` of `[mcp_servers.<name>]`, as a TOML reader sees them.
+pub fn toml_entry(text: &str, name: &str) -> Option<(String, Vec<String>)> {
+    let file: toml::Table = text.trim_start_matches('\u{feff}').parse().ok()?;
+    let entry = file.get(SERVERS_TABLE)?.get(name)?;
+    let command = entry.get("command")?.as_str()?.to_owned();
+    let args = entry
+        .get("args")
+        .and_then(toml::Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|item| item.as_str().map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default();
+    Some((command, args))
+}
+
+/// Where the one-line string or the array that starts at `line[from]` of `lines[number]` ends:
+/// the line, and the offset just after the value.
+fn value_end(lines: &[Vec<u16>], number: usize, from: usize) -> Option<(usize, usize)> {
+    let line = lines.get(number)?;
+    match line.get(from)? {
+        0x22 => return Some((number, basic_string_end(line, from))),
+        0x27 => return Some((number, utf16::index_of_unit(line, from + 1, 0x27)? + 1)),
+        0x5B => {}
+        _ => return None,
+    }
+    let mut depth = 0_usize;
+    let mut at = from;
+    for (number, line) in lines.iter().enumerate().skip(number) {
+        while at < line.len() {
+            match line[at] {
+                0x23 => break,
+                0x22 => at = basic_string_end(line, at),
+                0x27 => at = utf16::index_of_unit(line, at + 1, 0x27)? + 1,
+                unit => {
+                    at += 1;
+                    if unit == 0x5B {
+                        depth += 1;
+                    } else if unit == 0x5D {
+                        depth = depth.checked_sub(1)?;
+                        if depth == 0 {
+                            return Some((number, at));
+                        }
+                    }
+                }
+            }
+        }
+        at = 0;
+    }
+    None
+}
+
+/// The file with the server's `command` replaced and its `args`, if it has them, emptied.
+/// Comments on those lines, and every other line, stay. `None` when `command` is not a line of
+/// the server's own table.
+pub fn upgrade_server_table(text: &str, name: &str, command: &str) -> Option<String> {
+    let source = utf16::units(text);
+    let mut lines = split_lines(&source);
+    let headers = table_headers(&lines);
+    let own = [utf16::units(SERVERS_TABLE), utf16::units(name)];
+    let start = headers
+        .iter()
+        .position(|header| header.as_ref().is_some_and(|header| header.path == own))?;
+    let end = headers
+        .iter()
+        .enumerate()
+        .skip(start + 1)
+        .find(|(_, header)| header.is_some())
+        .map_or(lines.len(), |(number, _)| number);
+    let mut command_repr = Vec::new();
+    js_json::quote(&utf16::units(command), &mut command_repr);
+    let mut replaced = false;
+    // From the last line, so that a value over several lines moves nothing still to be read.
+    for number in (start + 1..end).rev() {
+        let Some((key, value)) = key_value(&lines[number]) else {
+            continue;
+        };
+        let repr = if key == utf16::units("command") {
+            command_repr.clone()
+        } else if key == utf16::units("args") {
+            utf16::units("[]")
+        } else {
+            continue;
+        };
+        let from = lines[number].len() - value.len();
+        let is_command = key == utf16::units("command");
+        let (last, after) = value_end(&lines, number, from)?;
+        let mut line = lines[number][..from].to_vec();
+        line.extend(repr);
+        line.extend_from_slice(&lines[last][after..]);
+        lines.splice(number..=last, [line]);
+        replaced |= is_command;
+    }
+    replaced.then(|| utf16::string(&join_lines(&lines, &line_break(&source))))
+}
+
 fn is_blank_or_comment(line: &[u16]) -> bool {
     let trimmed = trim(line);
     trimmed.is_empty() || trimmed.first() == Some(&0x23)

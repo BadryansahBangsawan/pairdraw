@@ -2103,6 +2103,9 @@ fn run_gui(options: &Options) -> Result<(), String> {
     } else {
         LocalStorage::system()
     };
+    if check_dir.is_none() {
+        pairdraw_desktop::services::keep_mcp_program();
+    }
     // Before the first window: its menu asks whether windows can be opened.
     windows::reset(Some(Rc::new(GuiHost { size: options.size })));
     let (main, shared) = build_gui_window(

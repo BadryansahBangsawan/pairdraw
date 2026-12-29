@@ -564,6 +564,21 @@ pub fn set_nested_member(
         .flatten()
 }
 
+/// The text with the value of `container.entry.member` replaced, which must exist.
+pub fn replace_entry_member(
+    text: &[u16],
+    container: &[u16],
+    entry: &[u16],
+    member: &[u16],
+    value: &Json,
+) -> Option<Vec<u16>> {
+    let root = parse_json_tree(text)?;
+    let holder = &root.members()?[find_member(&root, container)?].value;
+    let server = &holder.members()?[find_member(holder, entry)?].value;
+    let old = &server.members()?[find_member(server, member)?];
+    replace_member_value(text, old, Some(value), &indent_unit(text)).ok()
+}
+
 /// The text without any `container.key`, with JS values for the keys (a non-string key never
 /// matches a parsed object's string key).
 pub fn remove_nested_member_value(

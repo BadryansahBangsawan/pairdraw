@@ -10,7 +10,7 @@ use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 use super::services::DiskBeforeSave;
 use super::{Shell, ToastTone, home_lists, text, text_or};
 use crate::workspace::CloseRequest;
-use crate::{MainWindow, RecentEntry, TabData};
+use crate::{HomeUi, MainWindow, RecentEntry, TabData};
 
 /// `RECENT_FILES_SORTS` with their `files.sortBy*` labels.
 const SORTS: [(&str, &str, &str); 3] = [
@@ -98,6 +98,7 @@ impl Shell {
         // Another tab coming to the front leaves the name as it was.
         self.renaming_tab = None;
         self.close_damaged();
+        self.end_home_search();
         self.follow_frame();
         self.workspace.borrow_mut().carry_pane_origins();
         self.refresh_workspace();
@@ -106,6 +107,26 @@ impl Shell {
             window.invoke_focus_canvas();
         }
         self.focus_home_search();
+    }
+
+    /// The search is over once a document shows, as in `HomeWorkspace.vue`, which is gone then: Home comes back whole.
+    fn end_home_search(&mut self) {
+        let Some(window) = self.window() else { return };
+        if !self.home_searches() || !self.workspace.borrow().registry.shows_document() {
+            return;
+        }
+        self.home_query.clear();
+        window.set_home_query(SharedString::default());
+        window.global::<HomeUi>().set_searching(false);
+        self.home_search_closed();
+    }
+
+    /// Whether the search of Home is open or has words.
+    pub(super) fn home_searches(&self) -> bool {
+        !self.home_query.is_empty()
+            || self
+                .window()
+                .is_some_and(|window| window.global::<HomeUi>().get_searching())
     }
 
     pub(super) fn refresh_tabs(&self) {

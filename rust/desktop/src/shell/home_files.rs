@@ -540,7 +540,12 @@ impl Shell {
                 }
             })
             .collect();
+        let found = cards
+            .iter()
+            .position(|card| !query.is_empty() && !card.dim)
+            .map(|at| (at, cards[at].id.clone()));
         sync_rows(ui.get_systems(), cards, |cards| ui.set_systems(cards));
+        self.go_to_system(&ui, found.as_ref().map(|(at, id)| (*at, id.as_str())));
     }
 
     /// The website opens in the browser beside a new design, to be taken over from there.

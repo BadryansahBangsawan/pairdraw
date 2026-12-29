@@ -65,17 +65,28 @@ export component HomeView inherits Rectangle {
     property <length> carried-y;
     property <bool> searches: HomeUi.searching || root.query != "";
     property <int> focus-request: HomeUi.focus-request;
+    property <int> go-request: HomeUi.go-request;
 
     function look(x: length, y: length) {
         root.left = clamp(x, 0px, root.beyond);
         root.up = clamp(y, 0px, root.below);
     }
+    /// What the search found comes into sight, in the middle; what is there already leaves the view as it is.
+    function look-at-found() {
+        if (HomeUi.go-to-width <= 0px) { return; }
+        root.look(
+            HomeUi.go-to-x >= root.left && HomeUi.go-to-x + HomeUi.go-to-width <= root.left + root.width ? root.left
+                : HomeUi.go-to-x - max(root.edge, (root.width - HomeUi.go-to-width) / 2),
+            HomeUi.go-to-y >= root.up + 84px && HomeUi.go-to-y + HomeUi.go-to-height <= root.up + root.height - 100px ? root.up
+                : HomeUi.go-to-y - max(84px, (root.height - HomeUi.go-to-height) / 2));
+    }
+    changed go-request => { root.look-at-found(); }
     changed width => { HomeUi.resized(root.width, root.height); root.look(root.left, root.up); }
     changed height => { HomeUi.resized(root.width, root.height); root.look(root.left, root.up); }
     changed beyond => { root.look(root.left, root.up); }
     changed below => { root.look(root.left, root.up); }
-    changed place => { root.look(0px, 0px); }
-    changed small => { root.look(0px, 0px); }
+    changed place => { root.look(0px, 0px); root.look-at-found(); }
+    changed small => { root.look(0px, 0px); root.look-at-found(); }
     changed focus-request => { if (HomeUi.in-front && !root.held) { search.focus(); } }
     init => { HomeUi.resized(root.width, root.height); }
 
@@ -140,7 +151,16 @@ export component HomeView inherits Rectangle {
         }
 
         // The design systems beside each other, and at the end the way to a new one.
-        if root.systems: Flickable {
+        if root.systems: beside := Flickable {
+            property <int> go-request: root.go-request;
+            property <length> go-to-x: cards.padding-left + HomeUi.go-to-system * (self.card-width + cards.spacing);
+            function look-at-found() {
+                if (HomeUi.go-to-system >= 0 && (self.go-to-x + self.content-x < 0px || self.go-to-x + self.card-width + self.content-x > self.width)) {
+                    self.content-x = -clamp(self.go-to-x - (self.width - self.card-width) / 2, 0px, self.content-width - self.width);
+                }
+            }
+            changed go-request => { self.look-at-found(); }
+            init => { self.look-at-found(); }
             property <length> card-width: clamp((root.width - 2 * root.edge - 32px - 2 * 36px) / 3, 340px, 424px);
             property <length> card-height: clamp(root.height - 280px, 300px, 620px);
             y: 100px;

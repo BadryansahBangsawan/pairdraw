@@ -156,6 +156,14 @@ export global HomeUi {
     in property <string> found-place;
     in property <length> found-x;
     in property <length> found-y;
+    /// Where the file or the layer lies that the search goes to, or which of the design systems it is; nothing to go to
+    /// has no width, and no system is -1. The request changes when the search goes to another one.
+    in property <length> go-to-x;
+    in property <length> go-to-y;
+    in property <length> go-to-width;
+    in property <length> go-to-height;
+    in property <int> go-to-system: -1;
+    in property <int> go-request;
     callback scope-chosen(int);
     callback search-closed();
     callback next-found();

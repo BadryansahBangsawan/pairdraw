@@ -270,6 +270,65 @@ fn the_search_dims_what_it_does_not_find_and_knows_the_nearest_name() {
     assert_eq!(entry_names(), ["Alpha.fig"]);
 }
 
+/// The first file the search found is in sight, wherever it lies; one that is in sight stays where it is.
+fn the_search_goes_to_what_it_found() {
+    let dir = temp_dir("goes");
+    let mut paths: Vec<String> = (1..=8).map(|at| pen(&dir, &format!("Plan {at}"))).collect();
+    paths.push(pen(&dir, "Zebra"));
+    let some: Vec<&str> = paths.iter().map(String::as_str).collect();
+    open(None, recents(&some));
+    let whole = |name: &str| {
+        boxes(name)
+            .first()
+            .is_some_and(|found| found.0 >= 0.0 && found.0 + found.2 <= 1280.0)
+    };
+    assert!(!whole("Zebra.pen"), "it starts outside");
+    shell().borrow_mut().home_query_edited("zebra");
+    wait(400);
+    assert!(whole("Zebra.pen"), "{:?}", boxes("Zebra.pen"));
+    // The same find is not gone to again.
+    let place = boxes("Zebra.pen");
+    shell().borrow_mut().home_query_edited("zebr");
+    wait(400);
+    assert_eq!(boxes("Zebra.pen"), place);
+}
+
+fn the_search_goes_to_the_layer_it_found() {
+    let dir = temp_dir("goes-layer");
+    let mut paths: Vec<String> = (1..=8).map(|at| pen(&dir, &format!("Plan {at}"))).collect();
+    let menu = dir.join("Menu dinding.pen").to_string_lossy().into_owned();
+    std::fs::write(&menu, MENU).expect("write");
+    paths.push(menu);
+    let some: Vec<&str> = paths.iter().map(String::as_str).collect();
+    open(None, recents(&some));
+    shell().borrow_mut().home_query_edited("LATTE");
+    shell().borrow_mut().home_scope_chosen(1);
+    once_read(|| window().global::<HomeUi>().get_found_text() == "1 in 1 file");
+    wait(400);
+    let (x, _, width, _) = boxes("Menu dinding.pen")[0];
+    assert!(x + width > 0.0 && x < 1280.0, "{x}, {width}");
+}
+
+/// As on the web, where Home is gone while a document shows: the next look at Home starts without a search.
+fn the_search_ends_when_a_found_file_opens() {
+    let dir = temp_dir("search-ends");
+    let (alpha, beta) = (pen(&dir, "Alpha"), pen(&dir, "Beta"));
+    open(None, recents(&[&alpha, &beta]));
+    for letter in ["b", "e", "t", "a"] {
+        key(letter);
+    }
+    assert_eq!(window().get_home_query(), "beta");
+    key(Key::Return);
+    wait(50);
+    assert_eq!(tab_names(), ["Beta"]);
+    click(center("Home"));
+    wait(50);
+    assert_eq!(window().get_home_query(), "");
+    assert!(!window().global::<HomeUi>().get_searching());
+    assert_eq!(entry_names().len(), 2);
+    assert!(home_files().iter().all(|file| !file.dim));
+}
+
 fn the_search_looks_into_the_files() {
     let dir = temp_dir("inside");
     let path = dir.join("Menu dinding.pen").to_string_lossy().into_owned();
@@ -1243,6 +1302,18 @@ fn home_tabs_layers_notices_and_toolbar() {
         (
             "the_search_dims_what_it_does_not_find_and_knows_the_nearest_name",
             the_search_dims_what_it_does_not_find_and_knows_the_nearest_name,
+        ),
+        (
+            "the_search_goes_to_what_it_found",
+            the_search_goes_to_what_it_found,
+        ),
+        (
+            "the_search_goes_to_the_layer_it_found",
+            the_search_goes_to_the_layer_it_found,
+        ),
+        (
+            "the_search_ends_when_a_found_file_opens",
+            the_search_ends_when_a_found_file_opens,
         ),
         (
             "the_search_looks_into_the_files",

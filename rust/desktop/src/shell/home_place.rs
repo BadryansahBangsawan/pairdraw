@@ -27,6 +27,8 @@ pub(super) struct HomePlaces {
     pub found: usize,
     /// The found layers in order: the file, and the layer's id in it.
     pub hits: Vec<(String, String)>,
+    /// What the search last went to, so that a second look at the same find leaves the view alone.
+    went_to: Option<(String, String)>,
 }
 
 impl Default for HomePlaces {
@@ -41,6 +43,24 @@ impl Default for HomePlaces {
             scope: FILES,
             found: 0,
             hits: Vec::new(),
+            went_to: None,
+        }
+    }
+}
+
+/// What the search goes to: a file or a layer in it, and its place on Home.
+struct Found {
+    file: String,
+    layer: String,
+    place: [f32; 4],
+}
+
+impl Found {
+    fn at(file: &str, layer: &str, place: layout::Rect) -> Self {
+        Self {
+            file: file.to_owned(),
+            layer: layer.to_owned(),
+            place: [place.x, place.y, place.width, place.height],
         }
     }
 }
@@ -144,12 +164,17 @@ impl Shell {
         let mut found_files = 0;
         let mut rows: Vec<HomeFile> = Vec::with_capacity(listed.len());
         let mut at: Option<(f32, f32, String)> = None;
+        // What the search goes to: the first file it found, or the layer the arrow is at.
+        let mut go_to: Option<Found> = None;
         let current = self.home_places.found;
         for (((file, look), shape), place) in
             listed.iter().zip(&looks).zip(&shapes).zip(&laid.places)
         {
             let mut rings = Vec::new();
             let mut count = 0;
+            if !inside && !words.is_empty() && file.matches && go_to.is_none() {
+                go_to = Some(Found::at(&file.id, "", place.all));
+            }
             if let (true, Some(look)) = (inside, look) {
                 for word in look.words.iter().filter(|word| {
                     word.note != (scope == LAYERS) && word.text.to_lowercase().contains(&words)
@@ -169,17 +194,20 @@ impl Shell {
                         };
                         if ring.y < frame.y + frame.height {
                             if here {
-                                at = Some((
-                                    place.all.x + ring.x,
-                                    place.all.y + ring.y,
-                                    word.text.clone(),
-                                ));
+                                let (x, y) = (place.all.x + ring.x, place.all.y + ring.y);
+                                at = Some((x, y, word.text.clone()));
+                                go_to = Some(Found {
+                                    file: file.id.clone(),
+                                    layer: word.id.clone(),
+                                    place: [x, y, ring.width.max(1.0), ring.height],
+                                });
                             }
                             rings.push(ring);
                         }
                     }
                     if here && at.is_none() {
                         at = Some((place.all.x, place.all.y, word.text.clone()));
+                        go_to = Some(Found::at(&file.id, &word.id, place.all));
                     }
                     hits.push((file.id.clone(), word.id.clone()));
                     count += 1;
@@ -348,6 +376,36 @@ impl Shell {
         ui.set_first_use(!drafts && listed.is_empty());
         ui.set_selected_title(self.home_selected_title(listed.len(), drafts).into());
         sync_rows(ui.get_files(), rows, |files| ui.set_files(files));
+        ui.set_go_to_system(-1);
+        self.go_to_found(&ui, go_to);
+    }
+
+    /// Shows what the search found, once: after that the view is the person's again.
+    fn go_to_found(&mut self, ui: &HomeUi<'_>, found: Option<Found>) {
+        let (which, [x, y, width, height]) = found.map_or((None, [0.0; 4]), |found| {
+            (Some((found.file, found.layer)), found.place)
+        });
+        ui.set_go_to_x(x);
+        ui.set_go_to_y(y);
+        ui.set_go_to_width(width);
+        ui.set_go_to_height(height);
+        if which != self.home_places.went_to {
+            if which.is_some() {
+                ui.set_go_request(ui.get_go_request().wrapping_add(1));
+            }
+            self.home_places.went_to = which;
+        }
+    }
+
+    /// The same for the design systems, which stand side by side.
+    pub(super) fn go_to_system(&mut self, ui: &HomeUi<'_>, found: Option<(usize, &str)>) {
+        ui.set_go_to_system(found.map_or(-1, |(at, _)| at as i32));
+        let which = found.map(|(_, id)| Found {
+            file: id.to_owned(),
+            layer: String::new(),
+            place: [0.0; 4],
+        });
+        self.go_to_found(ui, which);
     }
 
     /// The first page of a file Home already drew.

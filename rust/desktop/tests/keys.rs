@@ -395,6 +395,52 @@ fn a_panel_field_keeps_its_keys() {
     assert_eq!(layers(), 2);
 }
 
+/// Undo in a number field is one step, as in the web app: the number it had is there again, picked, and in effect.
+fn undo_in_a_number_field_gives_its_number_back() {
+    open(TWO_LAYERS);
+    select(&["One"]);
+    window()
+        .global::<Panels>()
+        .invoke_choose_view("design".into());
+    settle();
+    let width = |value: &str| {
+        let text = layer_text("One");
+        assert!(
+            text.contains(&format!("\"width\":{value},")),
+            "{value}: {text}"
+        );
+    };
+    let before = layer_text("One");
+    let before = before
+        .split_once("\"width\":")
+        .and_then(|(_, rest)| rest.split_once(','))
+        .expect("width")
+        .0;
+    click_element(&element("Width", AccessibleRole::Spinbox));
+    plain('5');
+    plain('5');
+    width("55");
+    press('z', COMMAND);
+    width(before);
+    press('z', COMMAND);
+    width(before);
+    press(
+        'z',
+        Held {
+            shift: true,
+            ..COMMAND
+        },
+    );
+    width("55");
+    press('z', COMMAND);
+    // The number is picked: what is typed next takes its place.
+    plain('7');
+    plain('0');
+    enter();
+    width("70");
+    assert_eq!(layers(), 2);
+}
+
 /// The rename dialog's first field takes the focus when it opens.
 fn a_text_field_keeps_its_keys() {
     open(TWO_LAYERS);
@@ -1679,6 +1725,10 @@ fn enter_without_a_field() {
 fn main() {
     let cases: &[(&str, fn())] = &[
         ("a_panel_field_keeps_its_keys", a_panel_field_keeps_its_keys),
+        (
+            "undo_in_a_number_field_gives_its_number_back",
+            undo_in_a_number_field_gives_its_number_back,
+        ),
         ("a_text_field_keeps_its_keys", a_text_field_keeps_its_keys),
         ("canvas_text_keeps_its_keys", canvas_text_keeps_its_keys),
         ("menu_items_stay_enabled", menu_items_stay_enabled),

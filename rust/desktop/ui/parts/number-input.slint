@@ -1,0 +1,41 @@
+// The caret of a number field. Undo is one step here, as in a field of the web app: Slint keeps what was picked and
+// what was typed over it as two, so the first undo would leave the field empty.
+
+export component NumberInput inherits TextInput {
+    /// What an undo gives back: the text the field opened with, or the last step of the arrow keys.
+    property <string> start;
+    property <string> undone;
+    single-line: true;
+    public function begin(text: string) {
+        self.start = text;
+        self.text = text;
+        self.focus();
+        self.select-all();
+    }
+    public function stepped(text: string) {
+        self.start = text;
+        self.undone = "";
+        self.text = text;
+    }
+    /// Whether the key was one for undo or redo; the text is then what it says.
+    public function takes-undo(event: KeyEvent) -> bool {
+        if (!event.modifiers.control || event.modifiers.alt) { return false; }
+        if ((event.text == "z" || event.text == "Z") && !event.modifiers.shift) {
+            if (self.text != self.start) {
+                self.undone = self.text;
+                self.text = self.start;
+                self.select-all();
+            }
+            return true;
+        }
+        if (event.text == "z" || event.text == "Z" || event.text == "y" || event.text == "Y") {
+            if (self.text == self.start && self.undone != "") {
+                self.text = self.undone;
+                self.undone = "";
+                self.set-selection-offsets(1000, 1000);
+            }
+            return true;
+        }
+        return false;
+    }
+}

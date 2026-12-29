@@ -7,6 +7,7 @@ import { Num } from "number-field.slint";
 import { Panels } from "panels-state.slint";
 import { Corner } from "prop-parts.slint";
 import { BodyText, StrongText, Glyph, FocusEdge, Tip } from "parts/all.slint";
+import { NumberInput } from "parts/number-input.slint";
 
 /// A bare number that is dragged or typed: on the picture, or at the end of a heading.
 export component PictureNumber inherits Rectangle {
@@ -102,11 +103,10 @@ export component PictureNumber inherits Rectangle {
                 font-size: root.pill || root.area != "" ? Type.small : Type.body;
                 color: root.ink;
             }
-            if root.editing: TextInput {
+            if root.editing: NumberInput {
                 min-width: 22px;
                 horizontal-alignment: center;
                 vertical-alignment: center;
-                single-line: true;
                 font-family: Theme.font-ui;
                 font-size: Type.small;
                 font-weight: Theme.weight-semibold;
@@ -115,9 +115,7 @@ export component PictureNumber inherits Rectangle {
                 selection-foreground-color: root.pill ? Theme.accent : Theme.ink;
                 accessible-role: AccessibleRole.none;
                 init => {
-                    self.text = Num.begin(root.field-id, root.value, "");
-                    self.focus();
-                    self.select-all();
+                    self.begin(Num.begin(root.field-id, root.value, ""));
                 }
                 edited => { Num.typed(root.field-id, self.text); }
                 key-pressed(event) => {
@@ -131,7 +129,11 @@ export component PictureNumber inherits Rectangle {
                         return accept;
                     }
                     if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
-                        self.text = Num.step(root.field-id, self.text, event.text == Key.UpArrow, event.modifiers.shift, event.modifiers.alt);
+                        self.stepped(Num.step(root.field-id, self.text, event.text == Key.UpArrow, event.modifiers.shift, event.modifiers.alt));
+                        return accept;
+                    }
+                    if (self.takes-undo(event)) {
+                        Num.typed(root.field-id, self.text);
                         return accept;
                     }
                     reject

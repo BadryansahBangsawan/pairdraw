@@ -9,6 +9,7 @@ import { Vars, VarsBound } from "../variables-state.slint";
 import { BodyText, StrongText, SmallText, Glyph } from "base.slint";
 import { FieldSurface } from "field.slint";
 import { ButtonKind, ButtonLook } from "button.slint";
+import { NumberInput } from "number-input.slint";
 
 /// A button of the field. A press on it that goes sideways scrubs the number, as one beside it does.
 component SlipButton inherits TouchArea {
@@ -189,11 +190,10 @@ export component NumberField inherits FieldSurface {
                             color: !root.enabled ? Theme.disabled : root.bad ? Theme.danger-text
                                 : root.value == "Mixed" && !root.live ? Theme.ink-2 : Theme.ink;
                         }
-                        if root.editing: TextInput {
+                        if root.editing: NumberInput {
                             width: 100%;
                             height: 100%;
                             vertical-alignment: center;
-                            single-line: true;
                             font-family: root.mono ? Theme.font-mono : Theme.font-ui;
                             font-size: Type.body;
                             font-weight: Theme.weight-semibold;
@@ -203,11 +203,9 @@ export component NumberField inherits FieldSurface {
                             // The field itself carries the role, the name and the value.
                             accessible-role: AccessibleRole.none;
                             init => {
-                                self.text = root.numeric ? Num.begin(root.field-id, root.value, root.suffix)
-                                    : root.value == "Mixed" ? "" : root.value;
+                                self.begin(root.numeric ? Num.begin(root.field-id, root.value, root.suffix)
+                                    : root.value == "Mixed" ? "" : root.value);
                                 root.settled = self.text;
-                                self.focus();
-                                self.select-all();
                             }
                             edited => { if (root.numeric) { Num.typed(root.field-id, self.text); } }
                             key-pressed(event) => {
@@ -220,7 +218,11 @@ export component NumberField inherits FieldSurface {
                                     return accept;
                                 }
                                 if (root.numeric && (event.text == Key.UpArrow || event.text == Key.DownArrow)) {
-                                    self.text = Num.step(root.field-id, self.text, event.text == Key.UpArrow, event.modifiers.shift, event.modifiers.alt);
+                                    self.stepped(Num.step(root.field-id, self.text, event.text == Key.UpArrow, event.modifiers.shift, event.modifiers.alt));
+                                    return accept;
+                                }
+                                if (self.takes-undo(event)) {
+                                    if (root.numeric) { Num.typed(root.field-id, self.text); }
                                     return accept;
                                 }
                                 reject

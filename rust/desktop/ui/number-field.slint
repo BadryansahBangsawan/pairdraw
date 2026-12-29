@@ -6,6 +6,7 @@ import { Lang } from "language.slint";
 import { Theme } from "shell-theme.slint";
 import { Tip } from "tooltip.slint";
 import { Vars, VarsBound } from "variables-state.slint";
+import { NumberInput } from "parts/number-input.slint";
 
 export global Num {
     /// The value on show while a drag scrubs a field; empty outside a drag.
@@ -336,11 +337,10 @@ export component NumberBox inherits Rectangle {
                 color: root.value == "Mixed" && !root.live ? Theme.muted : Theme.surface;
                 accessible-role: none;
             }
-            if root.editing: input := TextInput {
+            if root.editing: input := NumberInput {
                 width: 100%;
                 height: 100%;
                 vertical-alignment: center;
-                single-line: true;
                 font-size: root.value-size;
                 letter-spacing: Theme.tracking;
                 font-family: root.value-font;
@@ -350,11 +350,9 @@ export component NumberBox inherits Rectangle {
                 // The field itself carries the role, label and value.
                 accessible-role: none;
                 init => {
-                    self.text = root.numeric ? Num.begin(root.field-id, root.value, root.suffix)
-                        : root.value == "Mixed" ? "" : root.value;
+                    self.begin(root.numeric ? Num.begin(root.field-id, root.value, root.suffix)
+                        : root.value == "Mixed" ? "" : root.value);
                     root.settled = self.text;
-                    self.focus();
-                    self.select-all();
                 }
                 edited => {
                     if (root.numeric) { Num.typed(root.field-id, self.text); }
@@ -369,7 +367,11 @@ export component NumberBox inherits Rectangle {
                         return accept;
                     }
                     if (root.numeric && (event.text == Key.UpArrow || event.text == Key.DownArrow)) {
-                        self.text = Num.step(root.field-id, self.text, event.text == Key.UpArrow, event.modifiers.shift, event.modifiers.alt);
+                        self.stepped(Num.step(root.field-id, self.text, event.text == Key.UpArrow, event.modifiers.shift, event.modifiers.alt));
+                        return accept;
+                    }
+                    if (self.takes-undo(event)) {
+                        if (root.numeric) { Num.typed(root.field-id, self.text); }
                         return accept;
                     }
                     reject

@@ -239,7 +239,14 @@ Some may be closed on `native/linux-windows` already; check before you start.
       **Proof:** the yes and the disabled Site workflow on 2026-12-30. Rehearsal on `5abda39d` with all six packages:
       [52708230450](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52708230450). `main` at `a7aed2f6` without a run of Site; that commit passes on
       macOS [52734151838](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52734151838) and on Linux and Windows [52734151866](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52734151866).
-- [ ] No crash when a system dialog opens while an agent's label moves (macOS), found by the owner before the tag was set.
+- [x] No crash when a system dialog opens while an agent's label moves (macOS), found by the owner before the tag was set.
+      **Proof:** `check-dialog.mjs` opens the real dialog of macOS by menu and by Command+O while a label moves. The app of
+      `a7aed2f6` crashes [52803803984](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52803803984), the repaired one stays [52814746206](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52814746206). `df99ae86` passes on macOS
+      [52814746168](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52814746168), on Linux and Windows [52814746328](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52814746328), and in the rehearsal with all six
+      packages [52814746197](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52814746197).
+- [ ] macOS no longer asks about "unexpectedly quit while reopening windows" after crashes. The app now tells macOS to leave its windows
+      alone, and macOS logs that it does. The question never came on GitHub's Mac, not even with the old app after five crashes
+      [52814830253](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52814830253), so only the owner's Mac can show this.
 - [ ] 1.0.0-beta.1 is tagged, built and published.
 - [ ] The owner says yes to 1.0.0.
 - The steps, who does each, and the way back: [`native-release.md`](native-release.md).

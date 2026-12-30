@@ -82,13 +82,15 @@ export component LinkRow inherits Press {
     in property <image> icon;
     in property <bool> arrow: true;
     in property <length> size: 52px;
+    /// The second line is a sentence: it goes on under itself where it is too long, and the row grows with it.
+    in property <bool> wraps;
     label: root.detail == "" ? root.text : root.text + ", " + root.detail;
-    height: root.size;
+    height: root.wraps ? max(root.size, words.preferred-height) : root.size;
     min-width: 120px;
     border-radius: Radius.card;
     background: root.hovered ? Theme.selected : Theme.inset;
     animate background { duration: Motion.press; }
-    HorizontalLayout {
+    words := HorizontalLayout {
         padding-left: 8px;
         padding-right: 12px;
         spacing: 11px;
@@ -96,8 +98,11 @@ export component LinkRow inherits Press {
         VerticalLayout {
             alignment: center;
             horizontal-stretch: 1;
+            padding-top: 6px;
+            padding-bottom: 6px;
             StrongText { text: root.text; }
-            if root.detail != "": SmallText { text: root.detail; }
+            if root.detail != "" && !root.wraps: SmallText { text: root.detail; }
+            if root.detail != "" && root.wraps: SmallText { text: root.detail; wrap: word-wrap; }
         }
         @children
         if root.arrow: VerticalLayout { alignment: center; Glyph { size: 15px; source: @image-url("../icons/chevron-right.svg"); } }

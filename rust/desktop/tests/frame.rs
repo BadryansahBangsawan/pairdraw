@@ -871,6 +871,41 @@ fn the_export_format_can_be_read() {
     }
 }
 
+/// The box on an empty page and the rows of the page's panel show their words in every language.
+fn an_empty_page_shows_its_words_in_every_language() {
+    let mut wrong = Vec::new();
+    for language in LANGUAGES {
+        open_with((1280.0, 800.0), LocalStorage::memory());
+        set_language(language);
+        let cut = cut_texts();
+        for key in [
+            "emptyDrawFrame",
+            "emptyOrPaste",
+            "emptyAskAgent",
+            "panelNothingToLookAt",
+            "panelNoneYet",
+        ] {
+            let text = said(key, language);
+            if cut.contains(&text) {
+                wrong.push(format!("{language}: {text:?} is cut"));
+            }
+        }
+        let middle = |key: &str| {
+            let (x, _, width, _) = find(&said(key, language)).expect("the words");
+            x + width / 2.0
+        };
+        let window = window();
+        let frame = window.global::<Frame>();
+        let free = frame.get_free_x() + frame.get_free_width() / 2.0;
+        for key in ["emptyDrawFrame", "emptyAskAgent"] {
+            if (middle(key) - free).abs() > 1.0 {
+                wrong.push(format!("{language}: {key} at {}, not {free}", middle(key)));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
 /// One test, because the testing backend and the window of a session belong to one thread.
 #[test]
 fn frame() {
@@ -892,6 +927,10 @@ fn frame() {
         (
             "the_export_format_can_be_read",
             the_export_format_can_be_read,
+        ),
+        (
+            "an_empty_page_shows_its_words_in_every_language",
+            an_empty_page_shows_its_words_in_every_language,
         ),
         (
             "the_smallest_window_holds_the_dock_of_home",

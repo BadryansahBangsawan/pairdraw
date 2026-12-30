@@ -196,25 +196,26 @@ component DamagedState inherits Rectangle {
 component EmptyCanvas inherits Rectangle {
     x: Frame.free-x + (Frame.free-width - self.width) / 2;
     y: Frame.free-y + (Frame.free-height - self.height) / 2;
-    width: 190px;
+    // As wide as its words need, in whole steps of the dashes.
+    width: 190px + max(0, ceil((words.preferred-width + 32px - 190px) / 28px)) * 28px;
     height: 180px;
     Rectangle {
         y: 0px;
-        width: 190px;
+        width: root.width;
         height: 126px;
-        for side in [{ x: 0px, y: 0px, w: 190px, h: 2px }, { x: 0px, y: 124px, w: 190px, h: 2px }]: Rectangle {
+        for side in [{ x: 0px, y: 0px, w: root.width, h: 2px }, { x: 0px, y: 124px, w: root.width, h: 2px }]: Rectangle {
             x: side.x; y: side.y; width: side.w; height: side.h;
-            for index in 14: Rectangle { x: index * 14px; width: min(7px, 190px - self.x); height: 2px; background: Theme.ink; }
+            for index in ceil(root.width / 14px): Rectangle { x: index * 14px; width: min(7px, root.width - self.x); height: 2px; background: Theme.ink; }
         }
-        for left in [0px, 188px]: Rectangle {
+        for left in [0px, root.width - 2px]: Rectangle {
             x: left; y: 0px; width: 2px; height: 126px;
             for index in 9: Rectangle { y: index * 14px; width: 2px; height: 7px; background: Theme.ink; }
         }
         Node { x: -6.5px; y: -6.5px; size: 13px; }
-        Node { x: 183.5px; y: -6.5px; size: 13px; }
+        Node { x: root.width - 6.5px; y: -6.5px; size: 13px; }
         Node { x: -6.5px; y: 119.5px; size: 13px; }
-        Anchor { x: 180px; y: 116px; size: 20px; }
-        VerticalLayout {
+        Anchor { x: root.width - 10px; y: 116px; size: 20px; }
+        words := VerticalLayout {
             alignment: center;
             spacing: 7px;
             StrongText { text: Lang.t("native", "emptyDrawFrame", "Draw a frame"); font-size: Type.heading; font-weight: Theme.weight-bold; horizontal-alignment: center; accessible-role: AccessibleRole.text; }

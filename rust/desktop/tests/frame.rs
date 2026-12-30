@@ -567,11 +567,52 @@ fn the_smallest_window_holds_the_dock_of_home() {
     );
 }
 
+/// The islands of the tabs and the buttons at the right keep apart, however many files are open.
+fn many_tabs_end_before_the_buttons_at_the_right() {
+    for size in [(640.0_f32, 480.0_f32), (900.0, 600.0), (1280.0, 800.0)] {
+        open_with(
+            (f64::from(size.0), f64::from(size.1)),
+            LocalStorage::memory(),
+        );
+        for _ in 0..12 {
+            dispatch("new");
+        }
+        let preview = window().get_preview_label();
+        for home in [false, true] {
+            if home {
+                click_on("Home");
+                assert!(window().get_show_home());
+            }
+            let next = if home { "Settings" } else { preview.as_str() };
+            let button = find(next).unwrap_or_else(|| panic!("no {next}"));
+            let plus = find("New file").expect("the button after the tabs");
+            assert!(
+                plus.0 + plus.2 + 8.0 <= button.0 && button.0 + button.2 <= size.0,
+                "{size:?}, home {home}: + at {plus:?}, {next} at {button:?}"
+            );
+        }
+    }
+    // The gap after the house is one gap, not one for every file.
+    let house = find("Home").expect("Home");
+    let first = ElementHandle::find_by_accessible_label(&*window(), "Untitled")
+        .filter(|tab| tab.accessible_role() == Some(AccessibleRole::Tab))
+        .map(|tab| tab.absolute_position().x)
+        .fold(f32::MAX, f32::min);
+    assert!(
+        first - (house.0 + house.2) < 16.0,
+        "house {house:?}, first tab at {first}"
+    );
+}
+
 /// One test, because the testing backend and the window of a session belong to one thread.
 #[test]
 fn frame() {
     let only = std::env::var("FRAME_ONLY").unwrap_or_default();
     let cases: &[(&str, fn())] = &[
+        (
+            "many_tabs_end_before_the_buttons_at_the_right",
+            many_tabs_end_before_the_buttons_at_the_right,
+        ),
         (
             "the_smallest_window_holds_the_dock_of_home",
             the_smallest_window_holds_the_dock_of_home,

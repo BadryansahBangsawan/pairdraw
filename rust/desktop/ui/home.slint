@@ -43,6 +43,8 @@ export component HomeView inherits Rectangle {
     callback new-design();
     callback settings();
     callback open-entry(string);
+    /// Where the island at the right begins; the tabs end before it.
+    out property <length> actions-x: actions.x;
 
     property <bool> narrow: root.width < 1100px;
     property <length> edge: root.narrow ? 12px : 16px;
@@ -277,7 +279,7 @@ export component HomeView inherits Rectangle {
     }
 
     // --- The islands and the dock.
-    Island {
+    actions := Island {
         x: root.width - self.width - root.edge;
         y: root.narrow ? 12px : 14px;
         RoundButton { icon: @image-url("icons/settings.svg"); icon-size: 17px; label: root.settings-label; tip-side: "bottom"; clicked => { root.settings(); } }

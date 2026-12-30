@@ -467,7 +467,7 @@ export component MainWindow inherits MenuWindow {
             }
             CanvasDropOverlay { }
             // Home and a New file tab show Home over the canvas.
-            HomeView {
+            home := HomeView {
                 x: 0;
                 y: 0;
                 width: parent.width;
@@ -533,8 +533,8 @@ export component MainWindow inherits MenuWindow {
             x: Frame.start;
             y: Frame.island-top;
             lead: root.controls-over-bar ? 80px : 0px;
-            // Up to the agents' island in the middle, or to the document's actions.
-            most: (!root.show-actions || root.show-home ? root.width - Frame.edge
+            // Up to Home's own island, to the agents' in the middle, or to the document's actions.
+            most: (root.show-home ? home.actions-x : !root.show-actions ? root.width - Frame.edge
                 : agent-island.width > 0px ? agent-island.x : actions.x) - Frame.start - 16px;
             tabs: root.tabs;
             new-file-label: root.new-file-label;

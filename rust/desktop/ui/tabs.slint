@@ -201,22 +201,20 @@ export component TabStrip inherits Island {
         }
         double-clicked => { root.zoom-window(); }
     }
-    for tab in root.tabs: Rectangle {
-        // Home is the first of the tabs, and never scrolls away.
-        width: tab.home ? 34px : 0px;
-        visible: tab.home;
-        if tab.home: RoundButton {
-            icon: @image-url("icons/house.svg");
-            icon-size: 17px;
-            label: root.home-label;
-            tip-side: "bottom";
-            kind: tab.active ? ButtonKind.quiet : ButtonKind.bare;
-            strong: tab.active;
-            accessible-role: AccessibleRole.tab;
-            accessible-item-selectable: true;
-            accessible-item-selected: tab.active;
-            clicked => { root.select-tab(tab.id); }
-        }
+    // Home is the first of the tabs, and never scrolls away. It is the only one with a place of its own here: a place
+    // without a width would still take a gap for every open document.
+    if root.tabs.length > 0 && root.tabs[0].home: RoundButton {
+        property <TabData> tab: root.tabs[0];
+        icon: @image-url("icons/house.svg");
+        icon-size: 17px;
+        label: root.home-label;
+        tip-side: "bottom";
+        kind: self.tab.active ? ButtonKind.quiet : ButtonKind.bare;
+        strong: self.tab.active;
+        accessible-role: AccessibleRole.tab;
+        accessible-item-selectable: true;
+        accessible-item-selected: self.tab.active;
+        clicked => { root.select-tab(self.tab.id); }
     }
     scroller := Rectangle {
         width: root.room;

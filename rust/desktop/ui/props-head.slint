@@ -102,7 +102,7 @@ export component InstanceChanges inherits Rectangle {
         VerticalLayout {
             horizontal-stretch: 1;
             alignment: center;
-            StrongText { min-width: 40px; text: Lang.fill(Lang.count("native", "panelChangesHere", Props.change-count, "{count} changes here"), ["count", Props.change-count]); accessible-role: AccessibleRole.text; }
+            StrongText { min-width: 40px; text: Lang.fill(Lang.count("native", "panelChangesHere", Props.change-count, Props.change-count == 1 ? "{count} change here" : "{count} changes here"), ["count", Props.change-count]); accessible-role: AccessibleRole.text; }
             if Props.changes != "": SmallText { min-width: 40px; text: Props.changes; accessible-role: AccessibleRole.text; }
         }
         RoundButton {

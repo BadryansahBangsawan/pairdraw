@@ -131,7 +131,7 @@ export component AssetsPanel inherits VerticalLayout {
     accessible-label: Lang.t("panels", "assets", "Assets");
     SearchField {
         label: Lang.t("panels", "searchLocalComponents", "Search local components");
-        placeholder: AssetsUi.count > 0 ? Lang.fill(Lang.count("native", "panelSearchComponents", AssetsUi.count, "Search {count} components"), ["count", AssetsUi.count])
+        placeholder: AssetsUi.count > 0 ? Lang.fill(Lang.count("native", "panelSearchComponents", AssetsUi.count, AssetsUi.count == 1 ? "Search {count} component" : "Search {count} components"), ["count", AssetsUi.count])
             : Lang.t("panels", "searchLocalComponents", "Search local components");
         text <=> U9.query;
         edited(text) => { if (text == "") { U9.clear-query(); } else { U9.query-edited(text); } }

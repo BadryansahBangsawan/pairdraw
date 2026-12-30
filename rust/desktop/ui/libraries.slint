@@ -659,7 +659,7 @@ export component LibraryUpdateReviewDialog inherits DialogHost {
             buttons: U9.review-total > 1 ? [
                 { text: Lang.t("native", "later", "Later"), disabled: U9.review-applying },
                 { text: Lang.t("panels", "updateInstance", "Update instance"), disabled: !able },
-                { text: Lang.fill(Lang.count("native", "updatePlaces", U9.review-total, "Update {count} places"), ["count", U9.review-total]), main: true, disabled: !able, busy: U9.review-applying },
+                { text: Lang.fill(Lang.count("native", "updatePlaces", U9.review-total, U9.review-total == 1 ? "Update {count} place" : "Update {count} places"), ["count", U9.review-total]), main: true, disabled: !able, busy: U9.review-applying },
             ] : [
                 { text: Lang.t("native", "later", "Later"), disabled: U9.review-applying },
                 { text: Lang.t("panels", "updateInstance", "Update instance"), main: true, disabled: !able, busy: U9.review-applying },

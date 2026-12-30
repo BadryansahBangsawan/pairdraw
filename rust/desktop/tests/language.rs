@@ -8,8 +8,8 @@ use std::time::{Duration, Instant};
 use i_slint_backend_testing::{ElementHandle, mock_elapsed_time};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
-    MainWindow, Panels, headless_app, headless_shell, headless_window, open_headless_session,
-    snapshot_headless,
+    MainWindow, Panels, Props, U4, headless_app, headless_shell, headless_window,
+    open_headless_session, snapshot_headless,
 };
 use slint::ComponentHandle as _;
 use slint::platform::WindowEvent;
@@ -78,6 +78,37 @@ fn the_open_design_panel_follows_each_change_of_language() {
         snapshot_headless(1.0).expect("frame");
         assert!(shows(opacity), "{code}: {opacity}");
         assert!(shows(hand), "{code}: {hand}");
+    }
+    the_page_panel_counts_the_variables_and_their_groups();
+}
+
+/// In the thread of the test above: a program has one window backend.
+fn the_page_panel_counts_the_variables_and_their_groups() {
+    open_design("counts");
+    window()
+        .global::<Panels>()
+        .invoke_choose_view("design".into());
+    let shell = headless_shell().expect("shell");
+    for (code, one, two) in [
+        ("en", "14 in 1 group", "292 in 2 groups"),
+        ("de", "14 in 1 Gruppe", "292 in 2 Gruppen"),
+        ("es", "14 en 1 grupo", "292 en 2 grupos"),
+        ("fr", "14 dans 1 groupe", "292 dans 2 groupes"),
+        ("id", "14 di 1 grup", "292 di 2 grup"),
+        ("it", "14 in 1 gruppo", "292 in 2 gruppi"),
+        ("ja", "1 グループに 14 件", "2 グループに 292 件"),
+        ("pl", "14 w 1 grupie", "292 w grupach: 2"),
+        ("ru", "14 в 1 группе", "292 в группах: 2"),
+        ("zh-CN", "1 组共 14 个", "2 组共 292 个"),
+    ] {
+        shell.borrow_mut().set_language(code);
+        for (variables, groups, text) in [(14, 1, one), (292, 2, two)] {
+            let window = window();
+            window.global::<U4>().set_var_count(variables);
+            window.global::<Props>().set_variable_groups(groups);
+            snapshot_headless(1.0).expect("frame");
+            assert!(shows(text), "{code}: {text}");
+        }
     }
 }
 

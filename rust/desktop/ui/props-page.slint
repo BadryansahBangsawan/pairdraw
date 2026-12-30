@@ -44,7 +44,7 @@ export component FileLinks inherits VerticalLayout {
         accessible-description: self.detail;
         icon: @image-url("icons/variable.svg");
         detail: U4.var-count == 0 ? Lang.t("panels", "noLocalVariables", "No local variables")
-            : Lang.fill(Lang.count("native", "panelInGroups", Props.variable-groups, "{count} in {groups} groups"), ["count", U4.var-count, "groups", Props.variable-groups]);
+            : Lang.fill(Lang.count("native", "panelInGroups", Props.variable-groups, Props.variable-groups == 1 ? "{variables} in {count} group" : "{variables} in {count} groups"), ["variables", U4.var-count, "count", Props.variable-groups]);
         wraps: true;
         clicked => { U4.variables-open-dialog(); }
     }

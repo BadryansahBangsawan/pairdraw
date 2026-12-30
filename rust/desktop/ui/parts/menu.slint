@@ -6,7 +6,8 @@ import { DialogKeys } from "../dialog-keys.slint";
 import { Press, BodyText, StrongText, SmallText, Glyph, Line } from "base.slint";
 import { FieldSurface } from "field.slint";
 
-/// The surface of a menu, a popover and a tooltip with content. It stops the pointer, so nothing under it reacts.
+/// The surface of a menu, a popover and a tooltip with content. It stops the pointer and the wheel, so nothing under
+/// it reacts.
 export component FloatingCard inherits Rectangle {
     border-radius: Radius.menu;
     border-width: 1px;
@@ -15,7 +16,7 @@ export component FloatingCard inherits Rectangle {
     drop-shadow-color: Shadow.menu-color;
     drop-shadow-blur: Shadow.menu-blur;
     drop-shadow-offset-y: Shadow.menu-y;
-    TouchArea { }
+    TouchArea { scroll-event(event) => { accept } }
     @children
 }
 

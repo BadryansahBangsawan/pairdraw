@@ -808,6 +808,40 @@ fn the_smallest_window_holds_the_controls_of_settings() {
     assert!(outside.is_empty(), "{outside:#?}");
 }
 
+/// What Settings does not scroll itself stays in Settings.
+fn the_wheel_stops_at_settings() {
+    open_with((1280.0, 800.0), LocalStorage::memory());
+    let place = || {
+        let app = headless_app().expect("app");
+        let app = app.borrow();
+        (app.viewport.pan_x, app.viewport.pan_y)
+    };
+    let turn = |x: f32, y: f32| {
+        window()
+            .window()
+            .dispatch_event(WindowEvent::PointerScrolled {
+                position: LogicalPosition::new(x, y),
+                delta_x: 0.0,
+                delta_y: -120.0,
+            });
+        wait(50);
+    };
+    let before = place();
+    turn(700.0, 20.0 + 400.0);
+    assert_ne!(place(), before, "the wheel moves the canvas");
+    let before = place();
+    headless_shell()
+        .expect("shell")
+        .borrow_mut()
+        .open_settings_at(SettingsPage::Fonts);
+    wait(20);
+    // In the page, in the sidebar, and beside the card.
+    for (x, y) in [(700.0, 400.0), (250.0, 600.0), (60.0, 400.0)] {
+        turn(x, y);
+        assert_eq!(place(), before, "the wheel at {x}, {y}");
+    }
+}
+
 /// One test, because the testing backend and the window of a session belong to one thread.
 #[test]
 fn frame() {
@@ -825,6 +859,7 @@ fn frame() {
             "the_smallest_window_holds_the_controls_of_settings",
             the_smallest_window_holds_the_controls_of_settings,
         ),
+        ("the_wheel_stops_at_settings", the_wheel_stops_at_settings),
         (
             "the_smallest_window_holds_the_dock_of_home",
             the_smallest_window_holds_the_dock_of_home,

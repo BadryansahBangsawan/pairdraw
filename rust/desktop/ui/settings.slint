@@ -981,7 +981,11 @@ export component SettingsDialog inherits Rectangle {
         }
         SettingsFocus.scrolled(area.content-y - root.before);
     }
-    TouchArea { clicked => { SettingsUi.close(); } }
+    // What the page does not scroll with the wheel stays here: Home behind it stands still.
+    TouchArea {
+        clicked => { SettingsUi.close(); }
+        scroll-event(event) => { accept }
+    }
     card := Rectangle {
         width: min(960px, root.width - 48px);
         height: min(708px, root.height - 48px);

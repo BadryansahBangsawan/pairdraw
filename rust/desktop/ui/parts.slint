@@ -175,7 +175,10 @@ export component DialogFrame inherits Rectangle {
     in property <bool> alert;
     callback dismiss();
     background: Theme.black.with-alpha(0.4);
-    TouchArea { clicked => { root.dismiss(); } }
+    TouchArea {
+        clicked => { root.dismiss(); }
+        scroll-event(event) => { accept }
+    }
     box := Rectangle {
         width: root.box-width;
         height: root.box-height;

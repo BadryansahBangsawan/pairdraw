@@ -1849,6 +1849,7 @@ component VMenuRow inherits Rectangle {
 component MenuLayer inherits Rectangle {
     TouchArea {
         clicked => { Vars.menu-close(); }
+        scroll-event(event) => { accept }
         pointer-event(event) => {
             if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) { Vars.menu-close(); }
         }
@@ -2157,7 +2158,10 @@ component SubDialog inherits Rectangle {
     in property <string> description;
     callback dismiss();
     background: Theme.scrim;
-    TouchArea { clicked => { root.dismiss(); } }
+    TouchArea {
+        clicked => { root.dismiss(); }
+        scroll-event(event) => { accept }
+    }
     keys := DialogKeys {
         init => { self.focus(); }
         other(event) => {
@@ -2670,14 +2674,20 @@ export component VariablesDialog inherits Rectangle {
         }
         if Vars.complete-key != "" && Vars.completions.length > 0: Completions { frame-height: root.height; }
         if Vars.pick-open && Vars.pick-in-dialog: Rectangle {
-            TouchArea { clicked => { Vars.pick-close(); } }
+            TouchArea {
+                clicked => { Vars.pick-close(); }
+                scroll-event(event) => { accept }
+            }
             VariablePicker {
                 x: max(8px, Vars.pick-x - self.width - 8px);
                 y: clamp(Vars.pick-y, 8px, max(8px, root.height - self.height - 8px));
             }
         }
         if Panels.picker-open: Rectangle {
-            TouchArea { clicked => { Panels.picker-close(); } }
+            TouchArea {
+                clicked => { Panels.picker-close(); }
+                scroll-event(event) => { accept }
+            }
             PaintPicker {
                 room: root.height - 16px;
                 shortcut(event) => {
@@ -2690,7 +2700,10 @@ export component VariablesDialog inherits Rectangle {
         }
         // The picker's colour format.
         if Panels.menu-open: Rectangle {
-            TouchArea { clicked => { Panels.menu-close(); } }
+            TouchArea {
+                clicked => { Panels.menu-close(); }
+                scroll-event(event) => { accept }
+            }
             SelectMenuPopover { space: root.height; }
         }
         if Vars.review-open: ReviewDialog { }

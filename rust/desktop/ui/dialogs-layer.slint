@@ -78,7 +78,10 @@ export component DialogsLayer inherits Rectangle {
     if root.settings-open && Panels.menu-open: Rectangle {
         width: root.width;
         height: root.height;
-        TouchArea { clicked => { Panels.menu-close(); } }
+        TouchArea {
+            clicked => { Panels.menu-close(); }
+            scroll-event(event) => { accept }
+        }
         SelectMenuPopover { space: root.height; }
     }
 

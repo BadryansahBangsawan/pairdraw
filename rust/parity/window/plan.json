@@ -1,10 +1,9 @@
 {
-  "from_macos": 52734151838,
+  "from_macos": 52803163471,
   "linux": [],
   "windows": [],
   "macos": [
     { "name": "dialog", "run": "dialog.py" },
-    { "name": "dialog, moving", "run": "dialog.py --motion" },
-    { "name": "dialog by key", "run": "dialog.py --motion --key" }
+    { "name": "dialog by key", "run": "dialog.py --key" }
   ]
 }

@@ -1,10 +1,11 @@
 """What the Mac app does while a dialog of the system is open: runs `desktop/packaging/macos/check-dialog.mjs` on the app
 below a folder, and takes a sample of the app's threads while a dialog is up.
 
-    python dialog.py [--motion] [--key] <folder with the app>
+    python dialog.py [--key] [--crashes] <folder with the app>
 
-`--motion` switches "Reduce motion" of the system off first, with which an agent's label does not pulse. `--key` opens the
-dialog with Command+O in place of the menu.
+"Reduce motion" of the system is switched off first, with which an agent's label does not pulse. `--key` opens the dialog
+with Command+O in place of the menu. `--crashes` opens none and only ends the app five times as a crash does, for an app
+that leaves its windows to macOS.
 """
 
 import glob
@@ -52,16 +53,21 @@ def samples(stop):
 def main():
     options, folder = sys.argv[1:-1], sys.argv[-1]
     print("reduce motion:", reduced(), flush=True)
-    if "--motion" in options:
-        print(said("defaults", "write", "com.apple.universalaccess", "reduceMotion", "-bool", "false"), flush=True)
-        time.sleep(1)
-        print("reduce motion:", reduced(), flush=True)
-    check = CHECK
+    print(said("defaults", "write", "com.apple.universalaccess", "reduceMotion", "-bool", "false"), flush=True)
+    print("reduce motion:", reduced(), flush=True)
+    changes = {}
     if "--key" in options:
-        text = CHECK.read_text()
-        assert text.count(MENU) == 1
-        check = CHECK.with_name("check-dialog-key.mjs")
-        check.write_text(text.replace(MENU, """'keystroke "o" using command down'"""))
+        changes[MENU] = """'keystroke "o" using command down'"""
+    if "--crashes" in options:
+        changes["of [1, 2])"] = "of [])"
+        changes["execFileSync('defaults', ['read', ...args], { encoding: 'utf8' }).trim()"] = "'1'"
+        changes["const CRASHES = 3"] = "const CRASHES = 5"
+    text = CHECK.read_text()
+    for old, new in changes.items():
+        assert text.count(old) == 1, old
+        text = text.replace(old, new)
+    check = CHECK.with_name("check-dialog-changed.mjs")
+    check.write_text(text)
     stop = threading.Event()
     watcher = threading.Thread(target=samples, args=(stop,))
     watcher.start()

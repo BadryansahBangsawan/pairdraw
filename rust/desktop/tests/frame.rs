@@ -2,6 +2,7 @@
 //! what they leave free is where "Fit" and split views go. Also the search for everything and what the window says.
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, mock_elapsed_time};
+use pairdraw_desktop::services::RecoveryStoreHandle;
 use pairdraw_desktop::shell::settings::SettingsPage;
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
@@ -1028,6 +1029,56 @@ fn the_buttons_of_a_dialog_can_be_told_apart() {
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
+/// The offer of kept work has the keyboard from the start, though Home asks for it too.
+fn kept_work_has_the_keyboard_over_home() {
+    let store = |dir: &std::path::Path| {
+        headless_shell()
+            .expect("shell")
+            .borrow()
+            .workspace
+            .borrow_mut()
+            .recovery_store = RecoveryStoreHandle::with_dir(dir.to_path_buf());
+    };
+    let dir = std::env::temp_dir().join(format!("pairdraw-frame-kept-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("dir");
+    open_with((1280.0, 800.0), LocalStorage::memory());
+    store(&dir);
+    dispatch("new");
+    draw("RECTANGLE", (600.0, 300.0), (700.0, 400.0));
+    headless_shell()
+        .expect("shell")
+        .borrow_mut()
+        .advance_services_clock(3500);
+
+    open_headless_session(None, 1280.0, 800.0, AppTheme::Light, LocalStorage::memory())
+        .expect("open");
+    store(&dir);
+    assert!(window().get_show_home());
+    let shell = headless_shell().expect("shell");
+    shell.borrow_mut().open_at_start(None);
+    assert!(shell.borrow().recovery_dialog_open(), "the offer is there");
+    wait(20);
+    // Home asked for the keyboard as the window opened, and in the app is heard after the offer.
+    let home = window();
+    let home = home.global::<HomeUi>();
+    home.set_focus_request(home.get_focus_request() + 1);
+    wait(20);
+    // Tab goes to the first button of the offer, not to Home behind it.
+    key(Key::Tab);
+    let window = window();
+    let inner = i_slint_core::window::WindowInner::from_pub(window.window());
+    let item = inner.focus_item.borrow().upgrade().expect("a focus");
+    let at = item.map_to_window(i_slint_core::lengths::LogicalPoint::default());
+    assert!(
+        (470.0..810.0).contains(&at.x) && (300.0..600.0).contains(&at.y),
+        "the focus is at {at:?}"
+    );
+    key(Key::Escape);
+    assert!(!shell.borrow().recovery_dialog_open(), "Escape closes it");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// One test, because the testing backend and the window of a session belong to one thread.
 #[test]
 fn frame() {
@@ -1036,6 +1087,10 @@ fn frame() {
         (
             "the_buttons_of_a_dialog_can_be_told_apart",
             the_buttons_of_a_dialog_can_be_told_apart,
+        ),
+        (
+            "kept_work_has_the_keyboard_over_home",
+            kept_work_has_the_keyboard_over_home,
         ),
         (
             "many_tabs_end_before_the_buttons_at_the_right",

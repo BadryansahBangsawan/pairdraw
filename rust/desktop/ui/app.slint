@@ -468,6 +468,7 @@ export component MainWindow inherits MenuWindow {
             CanvasDropOverlay { }
             // Home and a New file tab show Home over the canvas.
             home := HomeView {
+                held: root.keys-held;
                 x: 0;
                 y: 0;
                 width: parent.width;

@@ -43,6 +43,8 @@ export component HomeView inherits Rectangle {
     callback new-design();
     callback settings();
     callback open-entry(string);
+    /// A dialog over Home has the keyboard, which Home does not take from it.
+    in property <bool> held;
     /// Where the island at the right begins; the tabs end before it.
     out property <length> actions-x: actions.x;
 
@@ -74,7 +76,7 @@ export component HomeView inherits Rectangle {
     changed below => { root.look(root.left, root.up); }
     changed place => { root.look(0px, 0px); }
     changed small => { root.look(0px, 0px); }
-    changed focus-request => { if (HomeUi.in-front) { search.focus(); } }
+    changed focus-request => { if (HomeUi.in-front && !root.held) { search.focus(); } }
     init => { HomeUi.resized(root.width, root.height); }
 
     background: Theme.canvas;

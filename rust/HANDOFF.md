@@ -35,6 +35,15 @@ bundle or the AppImage itself, a `.deb` or `.rpm` through the package manager (`
 Windows the setup or MSI, which runs once the app has ended. A copy that nothing installed only gets the page of the
 release. `native-update.yml` replaces the released 0.22.4 by 0.22.5 with it.
 
+**The last session's files.** `desktop/src/shell/session.rs` opens them one by one once the window has drawn; the list
+is not written again before all of them had their turn. Files of the command line go first (`open_all_at_start`, which
+also looks for kept work), and stay in front.
+
+**Dialogs that ask about lost work** do not close by a click beside them (`closes-beside` in `parts/dialog.slint`).
+
+**An agent's edit in a font not used before.** The document is laid out again once the font is there; `edit_scope::listen`
+tells the call what changed meanwhile, so its answer has the last sizes.
+
 ## State on 2026-12-26 (the app redesigned, waiting for the owner's hand check)
 
 Drawings and checklists: `docs/specs/pairdraw-redesign.md` (ADR-068). What the older sections say

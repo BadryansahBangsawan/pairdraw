@@ -600,6 +600,12 @@ One commit each, most with a test that failed before. The code is shared, so mac
   draws with a small shader for each kind of drawing (ADR-076), and since `9a922885` every driver on the processor. A
   canvas change draws the window once, not twice; the rows of the layer tree and the names over frames stay while a
   layer is dragged or resized. The patches of a file's layers are made on several threads.
+- **Found by walking through the app** (2026-12-29, the packaged app on Linux). A question about lost work no longer
+  closes by a click beside it; a recovery copy that cannot be written is told; a save asks when the file is not the one
+  that was read; the built-in browser that does not open says so instead of ending the app. The files of the last session
+  come back, also those 0.22.5 had open. The search on Home goes to what it found; several files open at once. Text an
+  agent draws in a font not used before has its true size in the answer. Tabs, the selection bar and Settings fit a small
+  window, and the wheel stops at dialogs.
 
 ### Broken on purpose
 

@@ -235,12 +235,18 @@ Some may be closed on `native/linux-windows` already; check before you start.
 ### 8. Release
 
 - [ ] Everything above is ticked or parked by the owner, with the reason here.
-- [ ] The owner says yes to 1.0.0-beta.1, later to 1.0.0; the merge into `main` goes with it.
+- [x] The owner says yes to 1.0.0-beta.1; the merge into `main` goes with it.
+      **Proof:** the yes and the disabled Site workflow on 2026-12-30. Rehearsal on `5abda39d` with all six packages:
+      [52708230450](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52708230450). `main` at `a7aed2f6` without a run of Site; that commit passes on
+      macOS [52734151838](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52734151838) and on Linux and Windows [52734151866](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52734151866).
+- [ ] No crash when a system dialog opens while an agent's label moves (macOS), found by the owner before the tag was set.
+- [ ] 1.0.0-beta.1 is tagged, built and published.
+- [ ] The owner says yes to 1.0.0.
 - The steps, who does each, and the way back: [`native-release.md`](native-release.md).
 
 ## The owner decides
 
-- 1.0.0-beta.1, and later 1.0.0.
+- 1.0.0.
 
 Decided on 2026-12-29 (the owner left these to the lead):
 

@@ -56,7 +56,8 @@ agents: quit the installed one first.
 
 ## Files and windows
 
-24. Command+O and Command+S with the dialogs of macOS.
+24. Command+O and Command+S with the dialogs of macOS; also one second after an agent did something, while its label still
+    moves.
 25. Drag a picture from Finder to the canvas.
 26. Change a document, then Quit from the Dock: the app asks first.
 27. Copy layers and paste them into Figma.

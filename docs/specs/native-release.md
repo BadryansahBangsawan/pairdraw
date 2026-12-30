@@ -40,7 +40,9 @@ is published) and pairdraw.dev.
    (`check:commits`), the folder layout below `rust/parity` and `tools/checks/docs/tests` (`check:arch`), and a new
    advisory for `vite` (`check:audit`). From then on the nightly App E2E and Heavy tests run on the merged code, and
    no workflow tests Rust on `main`.
-4. **Lead:** `git tag v1.0.0-beta.1 <that commit> && git push origin v1.0.0-beta.1`.
+4. **Owner:** `git fetch origin main`, `git tag v1.0.0-beta.1 <that commit>`, `git push origin v1.0.0-beta.1`, from a clone
+   on their own computer: the cloud session may push branches and no tags (403 from its proxy). Not through GitHub's page for a new
+   release, which would make a release that Build then refuses to touch.
    *Seen:* Build passes (`plan`, `frontend`, six `native`, `publish`); without a cache the slowest job took 110 of its
    350 minutes. App E2E also starts on the tag and holds nothing back.
 5. **Owner:** opens the draft: title `v1.0.0-beta.1`, **pre-release ticked, latest not**, 32 files and no

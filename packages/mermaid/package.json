@@ -1,6 +1,6 @@
 {
   "name": "@pairdraw/mermaid",
-  "version": "0.22.5",
+  "version": "1.0.0-beta.1",
   "description": "Mermaid flowchart diagrams read into a typed model of nodes, edges, subgraphs, and styles.",
   "keywords": [
     "pairdraw",

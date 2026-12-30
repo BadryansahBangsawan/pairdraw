@@ -5810,7 +5810,7 @@ dependencies = [
 
 [[package]]
 name = "pairdraw-desktop"
-version = "0.22.5"
+version = "1.0.0-beta.1"
 dependencies = [
  "app-agent-steps",
  "app-browser",
@@ -6020,7 +6020,7 @@ dependencies = [
 
 [[package]]
 name = "pairdraw-mcp-host"
-version = "0.22.5"
+version = "1.0.0-beta.1"
 dependencies = [
  "app-browser",
  "app-documents",
@@ -6060,7 +6060,7 @@ dependencies = [
 
 [[package]]
 name = "pairdraw-mcp-install"
-version = "0.22.5"
+version = "1.0.0-beta.1"
 dependencies = [
  "js-json",
  "serde",
@@ -6070,7 +6070,7 @@ dependencies = [
 
 [[package]]
 name = "pairdraw-mcp-manifest"
-version = "0.22.5"
+version = "1.0.0-beta.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -6078,7 +6078,7 @@ dependencies = [
 
 [[package]]
 name = "pairdraw-mcp-server"
-version = "0.22.5"
+version = "1.0.0-beta.1"
 dependencies = [
  "app-presence",
  "axum",

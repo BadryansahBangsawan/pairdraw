@@ -1,6 +1,6 @@
 {
   "name": "@pairdraw/core",
-  "version": "0.22.5",
+  "version": "1.0.0-beta.1",
   "description": "Pairdraw editor engine: the CanvasKit renderer, Yoga layout, the framework-agnostic editor, the Figma Plugin API, and the AI/MCP tool definitions.",
   "keywords": [
     "pairdraw",

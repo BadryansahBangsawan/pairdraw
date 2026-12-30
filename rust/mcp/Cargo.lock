@@ -2104,7 +2104,7 @@ dependencies = [
 
 [[package]]
 name = "pairdraw-mcp-host"
-version = "0.22.5"
+version = "1.0.0-beta.1"
 dependencies = [
  "app-browser",
  "app-documents",
@@ -2147,7 +2147,7 @@ dependencies = [
 
 [[package]]
 name = "pairdraw-mcp-install"
-version = "0.22.5"
+version = "1.0.0-beta.1"
 dependencies = [
  "js-json",
  "serde",
@@ -2157,7 +2157,7 @@ dependencies = [
 
 [[package]]
 name = "pairdraw-mcp-manifest"
-version = "0.22.5"
+version = "1.0.0-beta.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -2165,21 +2165,21 @@ dependencies = [
 
 [[package]]
 name = "pairdraw-mcp-npm-install"
-version = "0.22.5"
+version = "1.0.0-beta.1"
 dependencies = [
  "pairdraw-mcp-install",
 ]
 
 [[package]]
 name = "pairdraw-mcp-npm-runner"
-version = "0.22.5"
+version = "1.0.0-beta.1"
 dependencies = [
  "pairdraw-mcp-npm-install",
 ]
 
 [[package]]
 name = "pairdraw-mcp-server"
-version = "0.22.5"
+version = "1.0.0-beta.1"
 dependencies = [
  "app-presence",
  "axum",
@@ -2209,7 +2209,7 @@ dependencies = [
 
 [[package]]
 name = "pairdraw-mcp-stdio"
-version = "0.22.5"
+version = "1.0.0-beta.1"
 dependencies = [
  "dunce",
  "getrandom 0.3.4",

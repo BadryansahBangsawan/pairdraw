@@ -1,6 +1,6 @@
 {
   "name": "@pairdraw/mcp",
-  "version": "0.22.5",
+  "version": "1.0.0-beta.1",
   "description": "pairdraw-connect, the companion that runs coding agents for the Pairdraw web app. The MCP server for other clients ships in the Pairdraw desktop app.",
   "keywords": [
     "pairdraw",

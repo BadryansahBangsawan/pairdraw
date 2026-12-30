@@ -1,1 +1,0 @@
-- Large `.fig` files need less memory and open faster: on Linux, a file of 86 MB takes 3.3 GB at its peak instead of 5.0 GB, and opens in 27 seconds instead of 36.

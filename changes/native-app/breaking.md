@@ -1,3 +1,0 @@
-- The in-app AI chat and the Cloud pages are not part of the desktop app any more. Agents work on the open document through the built-in MCP server.
-- AI chats, skills, and keys or sign-ins that 0.22.5 kept as plain text do not come over; keys in the system's keychain do.
-- Live rooms, video export, inserted scripts, shader mode, and the gallery are not in the desktop app.

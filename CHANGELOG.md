@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+## 1.0.0-beta.1 — 2026-12-30
+
+This is a pre-release of the desktop app rewritten as a native program, to try beside 0.22.5. It installs as "Pairdraw Native" with settings, drafts, and keys of its own, leaves an installed Pairdraw and its data alone, and does not update itself. On macOS, which does not know who made it, allow the first start under System Settings → Privacy & Security → Open Anyway. Try it on copies of your files.
+
+### Breaking changes
+
+- The in-app AI chat and the Cloud pages are not part of the desktop app any more. Agents work on the open document through the built-in MCP server.
+- Live rooms, video export, inserted scripts, shader mode, and the gallery are not in the desktop app.
+- The `@pairdraw/mcp` npm package no longer holds the MCP server, which the desktop app ships: it is published only for `pairdraw-connect`, and `pairdraw-mcp` and `pairdraw-mcp-http` say where the server is and exit with an error. Turn your client on again in Settings, AI assistants to move an entry that started the package.
+
+### Added
+
+- The desktop app holds the MCP program that agents start, in every package, so connecting an agent needs neither npm nor Node.
+
+### Changed
+
+- The desktop app is a native program on macOS, Windows, and Linux instead of a web page in a window.
+- The window goes no smaller than 640 by 480, where the controls of Home still fit in every language.
+
+### Fixed
+
+- Save asks before it overwrites a file that another program changed a moment ago, as autosave does.
+- A document whose file is deleted while it is open counts as unsaved, so closing it or quitting asks.
+- A new design whose draft cannot be kept, such as on a full disk, says so and offers to try again or to save elsewhere.
+- Undo after an arrow key and a quick Delete, Group, or other edit returns to the state before each step.
+- A recovery copy that cannot be written is reported once and tried again without another edit.
+- On Linux, a document whose file was deleted no longer goes on in another file that was just created beside it, which the next save overwrote.
+- A change that another program makes while a file is being opened is noticed, instead of being overwritten by the next save.
+- The Help menu has its name in the language of the app.
+- In the browser, the text to paste into your coding agent no longer asks it to install an MCP server, and names the command that starts the companion.
+
+### Performance
+
+- Large `.fig` files need less memory and open faster: on Linux, a file of 86 MB takes 3.3 GB at its peak instead of 5.0 GB, and opens in 27 seconds instead of 36.
+
 ## 0.22.5 — 2026-12-09
 
 ### Added

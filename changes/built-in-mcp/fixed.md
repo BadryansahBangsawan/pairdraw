@@ -1,1 +1,0 @@
-- In the browser, the text to paste into your coding agent no longer asks it to install an MCP server, and names the command that starts the companion.

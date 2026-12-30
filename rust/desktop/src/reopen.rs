@@ -1,11 +1,28 @@
 //! The macOS Dock icon while no window is open (`tauri::RunEvent::Reopen`): winit's application
-//! delegate has no answer to it, so the one method is added to it here.
+//! delegate has no answer to it, so the one method is added to it here. And the windows macOS itself would open again,
+//! which it leaves to the app.
 
 use std::ffi::CStr;
 
 use objc2::ffi::class_addMethod;
 use objc2::runtime::{AnyObject, Bool, Imp, Sel};
 use objc2::{class, msg_send, sel};
+use objc2_foundation::NSString;
+
+/// Leaves the windows of the last run to the app, which opens its documents again itself (`shell/session.rs`). macOS
+/// asks otherwise, after a few crashes, whether to open them again, and neither the app nor its MCP server answers until
+/// the person did. The setting is the app's own (`defaults read <identifier>`); call it before `NSApplication` starts.
+pub fn leave_windows_to_the_app() {
+    let key = NSString::from_str("ApplePersistenceIgnoreState");
+    // SAFETY: plain calls of `NSUserDefaults`, which is safe to use from any thread, with a live string.
+    unsafe {
+        let defaults: *mut AnyObject = msg_send![class!(NSUserDefaults), standardUserDefaults];
+        let set: Bool = msg_send![defaults, boolForKey: &*key];
+        if !set.as_bool() {
+            let _: () = msg_send![defaults, setBool: Bool::YES, forKey: &*key];
+        }
+    }
+}
 
 extern "C-unwind" fn should_handle_reopen(
     _delegate: *mut AnyObject,

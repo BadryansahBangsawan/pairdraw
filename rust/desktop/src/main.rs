@@ -2086,6 +2086,8 @@ fn run_gui(options: &Options) -> Result<(), String> {
             None => None,
         }
     };
+    #[cfg(target_os = "macos")]
+    pairdraw_desktop::reopen::leave_windows_to_the_app();
     let backend = slint::BackendSelector::new()
         .backend_name("winit".into())
         .renderer_name("femtovg-wgpu".into())

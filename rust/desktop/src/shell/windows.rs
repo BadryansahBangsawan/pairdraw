@@ -461,13 +461,15 @@ fn owes_answer(label: &str) -> bool {
     })
 }
 
-/// Asks `window` for its documents. A window in the middle of something (its shell is busy) is
-/// asked again until it is free or the quit no longer waits for it.
+/// Asks `window` for its documents. A window in the middle of something (its shell is busy, or a
+/// dialog of the system is open) is asked again until it is free or the quit no longer waits for it.
 fn ask_to_quit(window: &EditorWindow) {
     if !owes_answer(&window.label) {
         return;
     }
-    if let Ok(mut shell) = window.shell.try_borrow_mut() {
+    if !super::dialogs::dialog_open()
+        && let Ok(mut shell) = window.shell.try_borrow_mut()
+    {
         shell.confirm_quit_documents();
         return;
     }
@@ -513,7 +515,8 @@ pub fn may_terminate() -> bool {
         crate::styler::shutdown_styler();
         return true;
     };
-    let Ok(mut shell) = window.shell.try_borrow_mut() else {
+    let free = !super::dialogs::dialog_open();
+    let Some(mut shell) = free.then(|| window.shell.try_borrow_mut().ok()).flatten() else {
         // In the middle of something: asked as soon as it is free.
         slint::Timer::single_shot(ASK_AGAIN, || {
             if may_terminate() {

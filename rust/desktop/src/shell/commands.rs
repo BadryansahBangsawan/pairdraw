@@ -28,6 +28,7 @@ use skia_safe::Path;
 use slint::{ComponentHandle as _, SharedString};
 use ui_commands::MenuInputState;
 
+use super::dialogs::Ask;
 use super::settings::SettingsPage;
 use super::{Shell, ToastTone};
 use crate::clipboard::ClipboardAction;
@@ -1459,14 +1460,28 @@ fn export_fig_selection(shell: &mut Shell) -> bool {
         let name = fig_export_name(graph, &page_id, &selection);
         (selection, page_id, name)
     };
-    let Some(path) = shell.file_picker.pick_save(&format!("{name}.fig")) else {
-        return false;
-    };
+    let asked = Ask::Save(format!("{name}.fig"));
+    let done = shell.ask_dialog(asked, move |shell, answer| {
+        answer
+            .first()
+            .is_some_and(|path| write_fig_export(shell, &app_rc, path, &page_id, &selection, &name))
+    });
+    done.unwrap_or(true)
+}
+
+fn write_fig_export(
+    shell: &mut Shell,
+    app_rc: &Rc<RefCell<App>>,
+    path: &str,
+    page_id: &JsString,
+    selection: &[JsString],
+    name: &str,
+) -> bool {
     let bytes = {
         let mut app = app_rc.borrow_mut();
-        fig_export_bytes(app.document.graph_mut(), &page_id, &selection, &name)
+        fig_export_bytes(app.document.graph_mut(), page_id, selection, name)
     };
-    match bytes.and_then(|bytes| std::fs::write(&path, bytes).map_err(|error| error.to_string())) {
+    match bytes.and_then(|bytes| std::fs::write(path, bytes).map_err(|error| error.to_string())) {
         Ok(()) => {
             shell.toast(
                 &fill_slots(native("exported"), &[("name", &format!("{name}.fig"))]),
@@ -1600,20 +1615,27 @@ fn direct_export_selection(shell: &mut Shell, format: &str) -> bool {
         let base = export_base_name(app.document.graph(), &target);
         (target, export_file_name(&base, format, 1.0))
     };
-    let Some(path) = shell.file_picker.pick_save(&suggested) else {
-        return false;
-    };
-    let options = ExportRequestOptions {
-        scale: 1.0,
-        ..Default::default()
-    };
-    match shell.export_to_path(&target, format, &options, FsPath::new(&path)) {
-        Ok(()) => true,
-        Err(error) => {
-            shell.toast(&export_failed(&error), ToastTone::Error);
-            false
+    let format = format.to_owned();
+    let done = shell.ask_dialog(Ask::Save(suggested), move |shell, answer| {
+        let Some(path) = answer.first() else {
+            return false;
+        };
+        if !shell.back_to(&app_rc) {
+            return false;
         }
-    }
+        let options = ExportRequestOptions {
+            scale: 1.0,
+            ..Default::default()
+        };
+        match shell.export_to_path(&target, &format, &options, FsPath::new(path)) {
+            Ok(()) => true,
+            Err(error) => {
+                shell.toast(&export_failed(&error), ToastTone::Error);
+                false
+            }
+        }
+    });
+    done.unwrap_or(true)
 }
 
 /// `pageSlides` (`packages/core/src/editor/bridges/frames.ts:20`): visible top-level frames
@@ -1707,15 +1729,21 @@ fn export_frames_pdf(shell: &mut Shell) -> bool {
         let base = export_base_name(app.document.graph(), &target);
         export_file_name(&base, "pdf", 1.0)
     };
-    let Some(path) = shell.file_picker.pick_save(&suggested) else {
-        return false;
-    };
+    let done = shell.ask_dialog(Ask::Save(suggested), move |shell, answer| {
+        answer
+            .first()
+            .is_some_and(|path| shell.back_to(&app_rc) && write_frames_pdf(shell, ids, path))
+    });
+    done.unwrap_or(true)
+}
+
+fn write_frames_pdf(shell: &mut Shell, ids: Vec<JsString>, path: &str) -> bool {
     let target = ExportTarget::Selection { ids };
     match shell.export_to_path(
         &target,
         "pdf",
         &ExportRequestOptions::default(),
-        FsPath::new(&path),
+        FsPath::new(path),
     ) {
         Ok(()) => true,
         Err(error) => {

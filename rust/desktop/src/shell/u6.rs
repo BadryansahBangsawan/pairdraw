@@ -13,6 +13,7 @@ use slint::{
 };
 
 use super::canvas_input::drops::place_files;
+use super::dialogs::Ask;
 use super::{Shell, ToastTone};
 use crate::clipboard::{
     ClipboardAction, DesktopClipboard, DesktopOsClipboard, MemoryOsClipboard, SystemOsClipboard,
@@ -178,6 +179,15 @@ fn parse_import_conflicts(plan: &Value) -> Vec<ImportConflict> {
     out
 }
 
+/// The files of the Export section that are still to be written.
+struct PanelExport {
+    target: ExportTarget,
+    base_name: String,
+    /// Format, scale and quality.
+    rows: std::collections::VecDeque<(String, f64, Option<u32>)>,
+    exported: usize,
+}
+
 impl Shell {
     /// Loads persisted `pairdraw:html-export` settings if present.
     pub(super) fn load_html_export_settings(&mut self) {
@@ -305,27 +315,45 @@ impl Shell {
         if rows.is_empty() {
             return;
         }
-        let mut exported = 0usize;
-        for (format, scale, quality) in rows {
-            let suggested = export_file_name(&base_name, &format, scale);
-            let Some(path) = self.file_picker.pick_save(&suggested) else {
-                continue;
-            };
-            let options = ExportRequestOptions {
-                scale,
-                quality,
-                html: self.u6.html_settings.clone(),
-                ..Default::default()
-            };
-            match self.export_to_path(&target, &format, &options, Path::new(&path)) {
-                Ok(()) => exported += 1,
-                Err(error) => {
-                    crate::diagnostics_events::document_failed(self, &error);
-                    self.toast(&export_failed(&error), ToastTone::Error);
-                    return;
+        self.export_rows(PanelExport {
+            target,
+            base_name,
+            rows: rows.into(),
+            exported: 0,
+        });
+    }
+
+    /// Asks for each row where its file goes, one after the other.
+    fn export_rows(&mut self, mut export: PanelExport) {
+        if let Some((format, scale, quality)) = export.rows.pop_front() {
+            let Some(app) = self.app() else { return };
+            let suggested = export_file_name(&export.base_name, &format, scale);
+            self.ask_dialog(Ask::Save(suggested), move |shell, answer| {
+                if let Some(path) = answer.first() {
+                    if !shell.back_to(&app) {
+                        return;
+                    }
+                    let options = ExportRequestOptions {
+                        scale,
+                        quality,
+                        html: shell.u6.html_settings.clone(),
+                        ..Default::default()
+                    };
+                    let path = Path::new(path);
+                    match shell.export_to_path(&export.target, &format, &options, path) {
+                        Ok(()) => export.exported += 1,
+                        Err(error) => {
+                            crate::diagnostics_events::document_failed(shell, &error);
+                            shell.toast(&export_failed(&error), ToastTone::Error);
+                            return;
+                        }
+                    }
                 }
-            }
+                shell.export_rows(export);
+            });
+            return;
         }
+        let exported = export.exported;
         if exported > 0 {
             let msg = tr_count(
                 "native",
@@ -829,9 +857,15 @@ impl Shell {
             return;
         }
         let suggested = export_file_name(&base_name, "html", 1.0);
-        let Some(path) = self.file_picker.pick_save(&suggested) else {
-            return;
-        };
+        let Some(app) = self.app() else { return };
+        self.ask_path(Ask::Save(suggested.clone()), move |shell, path| {
+            if shell.back_to(&app) {
+                shell.write_code_html(&target, &suggested, &path);
+            }
+        });
+    }
+
+    fn write_code_html(&mut self, target: &ExportTarget, name: &str, path: &str) {
         let mut html = self.u6.html_settings.clone();
         html.style = self.u6.code_styling.clone();
         let options = ExportRequestOptions {
@@ -840,9 +874,9 @@ impl Shell {
             html,
             ..Default::default()
         };
-        match self.export_to_path(&target, "html", &options, Path::new(&path)) {
+        match self.export_to_path(target, "html", &options, Path::new(path)) {
             Ok(()) => self.toast(
-                &fill_slots(native("exported"), &[("name", &suggested)]),
+                &fill_slots(native("exported"), &[("name", name)]),
                 ToastTone::Default,
             ),
             Err(error) => self.toast(&export_failed(&error), ToastTone::Error),

@@ -14,6 +14,7 @@ use ui_commands::KeyEvent;
 
 use super::context_menu::{MenuAction, MenuEntry};
 use super::dates::relative_time;
+use super::dialogs::Ask;
 use super::home::{fill, format_date_time};
 use super::language::native;
 use super::{Shell, ToastTone, text_or};
@@ -646,17 +647,18 @@ impl Shell {
         if draft && let Some(tab) = self.draft_tab(id) {
             // An open draft saves from its tab, with any change not yet in the draft.
             self.select_tab(&tab);
-            if self.save_tab(&tab, true) {
-                let name = self
-                    .workspace
-                    .borrow()
-                    .registry
-                    .get_tab(&tab)
-                    .map(|tab| tab.name.clone())
-                    .unwrap_or_default();
-                self.copy_saved(&name);
-            }
-            return;
+            return self.save_tab_then(&tab.clone(), true, move |shell, saved| {
+                if saved {
+                    let name = shell
+                        .workspace
+                        .borrow()
+                        .registry
+                        .get_tab(&tab)
+                        .map(|tab| tab.name.clone())
+                        .unwrap_or_default();
+                    shell.copy_saved(&name);
+                }
+            });
         }
         let source = if draft {
             self.list_drafts()
@@ -679,10 +681,15 @@ impl Shell {
         let Some((name, offered, path)) = source else {
             return;
         };
-        let Some(target) = self.file_picker.pick_save(&offered) else {
-            return;
-        };
-        let bytes = match &path {
+        let id = id.to_owned();
+        self.ask_path(Ask::Save(offered), move |shell, target| {
+            shell.write_home_copy(&id, &name, path.as_deref(), target);
+        });
+    }
+
+    /// The file at `path`, or the draft `id` when there is none, as `target`.
+    fn write_home_copy(&mut self, id: &str, name: &str, path: Option<&str>, target: String) {
+        let bytes = match path {
             Some(path) => std::fs::read(path).map_err(|error| error.to_string()),
             None => self.read_draft(id).map(|(_, bytes)| bytes),
         };
@@ -693,7 +700,9 @@ impl Shell {
         match written {
             Ok(()) => {
                 self.workspace.borrow_mut().remember_recent(&target);
-                if draft && let Err(error) = self.delete_draft(id) {
+                if path.is_none()
+                    && let Err(error) = self.delete_draft(id)
+                {
                     self.toast(&error, ToastTone::Error);
                 }
                 self.refresh_workspace();
@@ -704,7 +713,7 @@ impl Shell {
                     "saveDocumentAsFailed",
                     "Couldn’t save a copy of “{name}”. {error}",
                 );
-                let message = fill(&fill(&message, "name", &name), "error", &error);
+                let message = fill(&fill(&message, "name", name), "error", &error);
                 self.toast(&message, ToastTone::Error);
             }
         }

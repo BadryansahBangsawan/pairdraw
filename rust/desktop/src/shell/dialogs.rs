@@ -1,0 +1,166 @@
+//! Asking for a file with a dialog of the system.
+//!
+//! On a Mac the dialog runs a loop of its own, in which Slint's display clock goes on: timers fire, change handlers
+//! run and the window is drawn, all of which borrow the shell, the documents and the workspace. So nothing of the app
+//! is borrowed while a dialog is open: [`Shell::ask_dialog`] only notes the question, the dialog opens in a turn of the event
+//! loop of its own, and what follows the answer is handed over with the question.
+
+use std::cell::{Cell, RefCell};
+use std::collections::VecDeque;
+use std::path::PathBuf;
+use std::rc::{Rc, Weak};
+
+use super::windows::when_free;
+use super::{FilePicker, Shell};
+use crate::App;
+
+/// What a dialog asks for.
+pub(super) enum Ask {
+    /// A document to open.
+    Document,
+    Image,
+    Images,
+    Save(String),
+    /// A name and the folder the dialog opens in.
+    SaveDocument(String, Option<PathBuf>),
+    Folder,
+    TokenFiles,
+    Css,
+    Export {
+        name: String,
+        label: String,
+        extension: String,
+    },
+}
+
+impl Ask {
+    fn put(&self, picker: &mut dyn FilePicker) -> Vec<String> {
+        let one = match self {
+            Ask::Document => picker.pick_open(),
+            Ask::Image => picker.pick_image(),
+            Ask::Images => return picker.pick_images(),
+            Ask::Save(name) => picker.pick_save(name),
+            Ask::SaveDocument(name, folder) => picker.pick_save_document(name, folder.as_deref()),
+            Ask::Folder => picker.pick_folder(),
+            Ask::TokenFiles => return picker.pick_token_files(),
+            Ask::Css => picker.pick_css(),
+            Ask::Export {
+                name,
+                label,
+                extension,
+            } => picker.pick_export(name, label, extension),
+        };
+        one.into_iter().collect()
+    }
+}
+
+/// What follows the answer.
+type Then = Box<dyn FnOnce(&mut Shell, Vec<String>)>;
+
+struct Asked {
+    shell: Weak<RefCell<Shell>>,
+    picker: Box<dyn FilePicker>,
+    ask: Ask,
+    then: Then,
+}
+
+thread_local! {
+    /// The questions no dialog was opened for yet. One dialog is open at a time, whatever window asks.
+    static WAITING: RefCell<VecDeque<Asked>> = const { RefCell::new(VecDeque::new()) };
+    static OPEN: Cell<bool> = const { Cell::new(false) };
+}
+
+/// A dialog is open.
+struct Open;
+
+impl Open {
+    fn begin() -> Self {
+        OPEN.set(true);
+        Self
+    }
+}
+
+impl Drop for Open {
+    fn drop(&mut self) {
+        OPEN.set(false);
+    }
+}
+
+/// Whether a dialog of the system is open or about to open: what ends the app or a window waits for its answer.
+pub fn dialog_open() -> bool {
+    OPEN.get() || WAITING.with_borrow(|waiting| !waiting.is_empty())
+}
+
+fn show_soon() {
+    if let Err(error) = slint::invoke_from_event_loop(show_next) {
+        // Only after the event loop ended.
+        eprintln!("No dialog could open: {error}");
+        WAITING.with_borrow_mut(VecDeque::clear);
+    }
+}
+
+/// Opens the dialog asked for first, and goes on with its answer.
+fn show_next() {
+    if OPEN.get() {
+        return;
+    }
+    let Some(mut asked) = WAITING.with_borrow_mut(VecDeque::pop_front) else {
+        return;
+    };
+    let answer = {
+        let _open = Open::begin();
+        asked.ask.put(&mut *asked.picker)
+    };
+    when_free(asked.shell, |shell| (asked.then)(shell, answer));
+    if WAITING.with_borrow(|waiting| !waiting.is_empty()) {
+        show_soon();
+    }
+}
+
+impl Shell {
+    /// Asks with a dialog and goes on with `then`, whose answer is empty when the person cancels. A picker without a
+    /// dialog answers at once and `then` has run when this returns, with its result; with a dialog there is none yet.
+    pub(super) fn ask_dialog<R>(
+        &mut self,
+        ask: Ask,
+        then: impl FnOnce(&mut Shell, Vec<String>) -> R + 'static,
+    ) -> Option<R> {
+        let Some(picker) = self.file_picker.dialog() else {
+            let answer = ask.put(&mut *self.file_picker);
+            return Some(then(self, answer));
+        };
+        WAITING.with_borrow_mut(|waiting| {
+            waiting.push_back(Asked {
+                shell: Weak::clone(&self.self_ref),
+                picker,
+                ask,
+                then: Box::new(move |shell, answer| _ = then(shell, answer)),
+            });
+        });
+        show_soon();
+        None
+    }
+
+    /// [`Shell::ask_dialog`] for one path, of which nothing follows when the person cancels.
+    pub(super) fn ask_path(&mut self, ask: Ask, then: impl FnOnce(&mut Shell, String) + 'static) {
+        self.ask_dialog(ask, |shell, answer| {
+            if let Some(path) = answer.into_iter().next() {
+                then(shell, path);
+            }
+        });
+    }
+
+    /// Before an answer is used for the document it was asked for: its tab comes to the front again if another took its
+    /// place while the dialog was open. False when the document was closed.
+    pub(super) fn back_to(&mut self, app: &Rc<RefCell<App>>) -> bool {
+        if self.app().is_some_and(|front| Rc::ptr_eq(&front, app)) {
+            return true;
+        }
+        let tabs = self.workspace.borrow().document_tabs();
+        let Some((tab, ..)) = tabs.into_iter().find(|(_, _, open)| Rc::ptr_eq(open, app)) else {
+            return false;
+        };
+        self.select_tab(&tab);
+        true
+    }
+}

@@ -5,8 +5,10 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use desktop_services::close::{CloseChoice, CloseResult, confirm_document_close};
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
+use super::dialogs::Ask;
 use super::services::DiskBeforeSave;
 use super::{Shell, ToastTone, home_lists, text, text_or};
 use crate::workspace::CloseRequest;
@@ -414,9 +416,7 @@ impl Shell {
 
     /// `openFileDialog`: the native picker, then the file in a tab.
     pub(super) fn open_file_dialog(&mut self) {
-        if let Some(path) = self.file_picker.pick_open() {
-            self.open_path(&path);
-        }
+        self.ask_path(Ask::Document, |shell, path| shell.open_path(&path));
     }
 
     /// Opens `path` in a tab (`openFileInNewTab`); a failure leaves the tab in front and shows
@@ -557,30 +557,50 @@ impl Shell {
             window.invoke_focus_canvas();
         }
         let choice = match choice {
-            0 => desktop_services::close::CloseChoice::Save,
-            1 => desktop_services::close::CloseChoice::Discard,
-            _ => desktop_services::close::CloseChoice::Cancel,
+            0 => CloseChoice::Save,
+            1 => CloseChoice::Discard,
+            _ => CloseChoice::Cancel,
         };
-        let app = self.workspace.borrow().app_of(&tab_id);
-        let result = desktop_services::close::confirm_document_close(
-            || {
-                app.as_ref()
-                    .is_some_and(|app| app.borrow().has_unsaved_changes())
-            },
-            || choice,
-            || self.save_tab(&tab_id, false),
-        );
-        if result == desktop_services::close::CloseResult::Discard
-            && let Some(app) = &app
-        {
-            let copy = app.borrow().services.recovery.id().to_owned();
-            let _ = self.workspace.borrow_mut().recovery_store.remove(&copy);
-            self.discard_draft(app);
+        self.settle_close(tab_id, choice, |shell, tab_id, result| {
+            let app = shell.workspace.borrow().app_of(&tab_id);
+            if result == CloseResult::Discard
+                && let Some(app) = &app
+            {
+                let copy = app.borrow().services.recovery.id().to_owned();
+                let _ = shell.workspace.borrow_mut().recovery_store.remove(&copy);
+                shell.discard_draft(app);
+            }
+            if result != CloseResult::Cancel {
+                shell.workspace.borrow_mut().remove_tab(&tab_id);
+            }
+            shell.after_tab_change();
+        });
+    }
+
+    /// Does what the person chose for a document that closes, and says whether it may close: a save that asks where
+    /// the document goes says so once that is answered.
+    pub(super) fn settle_close(
+        &mut self,
+        tab_id: String,
+        choice: CloseChoice,
+        then: impl FnOnce(&mut Shell, String, CloseResult) + 'static,
+    ) {
+        let unsaved = |shell: &Shell, tab_id: &str| {
+            let app = shell.workspace.borrow().app_of(tab_id);
+            app.is_some_and(|app| app.borrow().has_unsaved_changes())
+        };
+        if choice != CloseChoice::Save || !unsaved(self, &tab_id) {
+            let result = confirm_document_close(|| unsaved(self, &tab_id), || choice, || false);
+            return then(self, tab_id, result);
         }
-        if result != desktop_services::close::CloseResult::Cancel {
-            self.workspace.borrow_mut().remove_tab(&tab_id);
-        }
-        self.after_tab_change();
+        self.save_tab_then(&tab_id.clone(), false, move |shell, saved| {
+            let result = if saved && !unsaved(shell, &tab_id) {
+                CloseResult::Saved
+            } else {
+                CloseResult::Cancel
+            };
+            then(shell, tab_id, result);
+        });
     }
 
     /// `afterSave`: the draft, the document's own copy and any older backup of the file hold
@@ -634,71 +654,92 @@ impl Shell {
     }
 
     /// Save (`MOD+S`) or Save As: a `.fig` file in place, otherwise the save dialog; the file
-    /// goes first in the recent list. Returns whether the document was written.
-    pub(super) fn save_tab(&mut self, tab_id: &str, choose: bool) -> bool {
+    /// goes first in the recent list.
+    pub(super) fn save_tab(&mut self, tab_id: &str, choose: bool) {
+        self.save_tab_then(tab_id, choose, |_, _| {});
+    }
+
+    /// [`Shell::save_tab`], then `then` with whether the document was written.
+    pub(super) fn save_tab_then(
+        &mut self,
+        tab_id: &str,
+        choose: bool,
+        then: impl FnOnce(&mut Shell, bool) + 'static,
+    ) {
         let Some(app) = self.workspace.borrow().app_of(tab_id) else {
-            return false;
+            return then(self, false);
         };
         let current = app.borrow().path.clone();
         let in_place = current
             .as_deref()
             .filter(|path| !choose && crate::services::can_save_in_place(path));
-        let path = match in_place {
-            Some(path) => path.to_owned(),
-            None => {
-                let name = self
-                    .workspace
-                    .borrow()
-                    .registry
-                    .get_tab(tab_id)
-                    .map_or_else(|| "Untitled".to_owned(), |tab| tab.name.clone());
-                // `saveFileName(name, kind, format)`: a save keeps the format the document has.
-                let file_name = if current
-                    .as_deref()
-                    .is_some_and(|path| path.to_ascii_lowercase().ends_with(".pen"))
-                {
-                    format!("{name}.pen")
-                } else {
-                    let kind = app.borrow().editor.view.document_kind;
-                    app_documents::files::document_file_name(&name, kind)
-                };
-                // The document's own folder, spelled as the system's dialogs take it.
-                let folder = current
-                    .as_deref()
-                    .and_then(|path| std::path::absolute(path).ok())
-                    .and_then(|path| path.parent().map(std::path::Path::to_path_buf));
-                let Some(path) = self
-                    .file_picker
-                    .pick_save_document(&file_name, folder.as_deref())
-                else {
-                    return false;
-                };
-                path
-            }
+        if let Some(path) = in_place {
+            return match self.write_tab(tab_id, path, true) {
+                Written::Done(saved) => then(self, saved),
+                Written::Elsewhere => self.save_tab_then(tab_id, false, then),
+            };
+        }
+        let name = self
+            .workspace
+            .borrow()
+            .registry
+            .get_tab(tab_id)
+            .map_or_else(|| "Untitled".to_owned(), |tab| tab.name.clone());
+        // `saveFileName(name, kind, format)`: a save keeps the format the document has.
+        let file_name = if current
+            .as_deref()
+            .is_some_and(|path| path.to_ascii_lowercase().ends_with(".pen"))
+        {
+            format!("{name}.pen")
+        } else {
+            let kind = app.borrow().editor.view.document_kind;
+            app_documents::files::document_file_name(&name, kind)
+        };
+        // The document's own folder, spelled as the system's dialogs take it.
+        let folder = current
+            .as_deref()
+            .and_then(|path| std::path::absolute(path).ok())
+            .and_then(|path| path.parent().map(std::path::Path::to_path_buf));
+        let tab_id = tab_id.to_owned();
+        self.ask_dialog(
+            Ask::SaveDocument(file_name, folder),
+            move |shell, answer| {
+                let saved = answer.first().is_some_and(|path| {
+                    matches!(shell.write_tab(&tab_id, path, false), Written::Done(true))
+                });
+                then(shell, saved);
+            },
+        );
+    }
+
+    /// Writes the document of a tab to `path`, which is its own file when it is saved `in_place`.
+    fn write_tab(&mut self, tab_id: &str, path: &str, in_place: bool) -> Written {
+        let Some(app) = self.workspace.borrow().app_of(tab_id) else {
+            return Written::Done(false);
         };
         // `persistRecoveryForSave`: the app can end in a save, so a copy of the changes lands first.
         app.borrow_mut().sync_services();
         let keep = app.borrow_mut().services.recovery.persist_now();
         self.apply_recovery_effect(&app, keep);
-        let built = app.borrow_mut().build_file(&path);
-        if built.is_ok() && in_place.is_some() {
-            match self.disk_before_save(tab_id, &app, &path) {
+        let built = app.borrow_mut().build_file(path);
+        if built.is_ok() && in_place {
+            match self.disk_before_save(tab_id, &app, path) {
                 DiskBeforeSave::Same => {}
                 DiskBeforeSave::Changed => {
                     let unsaved = app.borrow().has_unsaved_changes();
                     if unsaved {
                         self.services_ui.saves_waiting.insert(tab_id.to_owned());
                     }
-                    return !unsaved;
+                    return Written::Done(!unsaved);
                 }
-                DiskBeforeSave::Elsewhere => return self.save_tab(tab_id, false),
+                DiskBeforeSave::Elsewhere => return Written::Elsewhere,
             }
         }
-        let saved = built.and_then(|file| app.borrow_mut().write_file(&path, file));
-        match saved {
+        let saved = built.and_then(|file| app.borrow_mut().write_file(path, file));
+        Written::Done(match saved {
             Ok(()) => {
                 self.services_ui.saves_waiting.remove(tab_id);
-                self.after_save(&app, &path);
+                self.after_save(&app, path);
                 self.refresh_workspace();
                 let warnings = std::mem::take(&mut app.borrow_mut().write_warnings);
                 if let Some(told) = super::write_warnings::told(&warnings) {
@@ -713,8 +754,16 @@ impl Shell {
                 self.toast(&error, ToastTone::Error);
                 false
             }
-        }
+        })
     }
+}
+
+/// How writing a document ended.
+enum Written {
+    /// Whether it is in its file.
+    Done(bool),
+    /// Its file is not there any more: the person says where it goes.
+    Elsewhere,
 }
 
 /// Sets Home's, the tab bar's and the prompt's fixed labels from the string catalog.

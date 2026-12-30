@@ -102,23 +102,35 @@ impl Shell {
             return;
         };
         let done = match answer {
-            Answer::Confirm => self.save_recovered(&entry),
-            Answer::Middle => self.save_recovered_as(&entry),
+            Answer::Confirm => self
+                .restore_recovered(&entry)
+                .map(|tab| tab.map(|tab| (tab, false))),
+            Answer::Middle => self
+                .restore_recovered_as(&entry)
+                .map(|tab| Some((tab, true))),
             Answer::Aside => self
                 .workspace
                 .borrow_mut()
                 .recovery_store
                 .remove(&entry.backup.id)
+                .map(|_| None)
                 .map_err(|error| error.to_string()),
             // Later: the backup stays and is offered the next time the file opens.
-            Answer::Dismiss => Ok(()),
+            Answer::Dismiss => Ok(None),
         };
-        if let Err(error) = done {
-            let message = text(
-                "recoveredChangesFailed",
-                "Couldn’t save the recovered changes: {error}",
-            );
-            self.toast(&fill(&message, "error", &error), ToastTone::Error);
+        match done {
+            // The next question waits until this one is saved, or its dialog cancelled.
+            Ok(Some((tab, choose))) => {
+                return self.save_tab_then(&tab, choose, |shell, _| shell.ask_recovered());
+            }
+            Ok(None) => {}
+            Err(error) => {
+                let message = text(
+                    "recoveredChangesFailed",
+                    "Couldn’t save the recovered changes: {error}",
+                );
+                self.toast(&fill(&message, "error", &error), ToastTone::Error);
+            }
         }
         self.ask_recovered();
     }
@@ -138,11 +150,11 @@ impl Shell {
         })
     }
 
-    /// Puts the changes into the file's tab and saves them to the file. The tab keeps them as its
-    /// backup until the save succeeds; a tab closed meanwhile leaves the backup for next time.
-    fn save_recovered(&mut self, entry: &RecoveredChanges) -> Result<(), String> {
+    /// Puts the changes into the file's tab, which is to be saved to the file. The tab keeps them as
+    /// its backup until the save succeeds; a tab closed meanwhile leaves the backup for next time.
+    fn restore_recovered(&mut self, entry: &RecoveredChanges) -> Result<Option<String>, String> {
         if self.workspace.borrow().app_of(&entry.tab_id).is_none() {
-            return Ok(());
+            return Ok(None);
         }
         let bytes = self.read_backup(entry)?;
         self.workspace.borrow_mut().replace_with_backup(
@@ -154,13 +166,12 @@ impl Shell {
         self.leave_document_for(&entry.tab_id);
         self.workspace.borrow_mut().switch_tab(&entry.tab_id);
         self.after_tab_change();
-        self.save_tab(&entry.tab_id, false);
-        Ok(())
+        Ok(Some(entry.tab_id.clone()))
     }
 
-    /// Opens the changes as a document of their own and asks where to save them; the file stays as
-    /// it is on disk.
-    fn save_recovered_as(&mut self, entry: &RecoveredChanges) -> Result<(), String> {
+    /// Opens the changes as a document of their own, whose place on disk is to be asked for; the
+    /// file stays as it is.
+    fn restore_recovered_as(&mut self, entry: &RecoveredChanges) -> Result<String, String> {
         let bytes = self.read_backup(entry)?;
         let tab = self.workspace.borrow_mut().restore_recovery(
             &entry.backup.id,
@@ -168,7 +179,6 @@ impl Shell {
             &bytes,
         )?;
         self.after_tab_change();
-        self.save_tab(&tab, true);
-        Ok(())
+        Ok(tab)
     }
 }

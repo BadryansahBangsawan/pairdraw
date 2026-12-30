@@ -8,7 +8,7 @@ use app_design_extras::report::Notices;
 use app_design_extras::tokens::copy::{NoticeLevel, TokenCopyHost, copy_tokens, issue_subject};
 use app_design_extras::tokens::css_expression::css_expression_preview;
 use app_design_extras::tokens::css_sync::{
-    TokenCssHost, TokenCssLink, TokenCssState, apply_token_css_review, disk_changed,
+    TokenCSSPush, TokenCssHost, TokenCssLink, TokenCssState, apply_token_css_review, disk_changed,
     is_writable_link, link_from_file, push_token_css, read_token_css, record_token_css_link,
     restore_token_css_link, resync_token_css, set_token_css_link, token_css_drift, token_drift_key,
     unlink_token_css, watch_token_css,
@@ -24,7 +24,8 @@ use super::css_eval::{Viewport, computed};
 use super::model::imported_message;
 use super::{Shell, locale, t, t_with};
 use crate::services::FileWatcher;
-use crate::shell::{FilePicker, ToastTone};
+use crate::shell::ToastTone;
+use crate::shell::dialogs::Ask;
 use crate::storage::LocalStorage;
 use crate::{App, Vars, VarsPair, VarsReviewRow};
 
@@ -52,10 +53,17 @@ pub(super) struct ReviewState {
 /// What the stylesheet link needs of this computer.
 struct Host<'a> {
     storage: &'a mut LocalStorage,
-    picker: Option<&'a mut (dyn FilePicker + 'a)>,
     watcher: &'a mut Option<FileWatcher>,
     document_path: Option<String>,
+    said: Said,
+}
+
+/// What an action on the link leaves for the shell, once nothing is borrowed.
+#[derive(Default)]
+struct Said {
     notices: Vec<(NoticeLevel, String)>,
+    /// A stylesheet that cannot be written in place, and its name: the person says where a copy goes.
+    copy: Option<(String, String)>,
 }
 
 fn now() -> f64 {
@@ -110,13 +118,8 @@ impl TokenCssHost for Host<'_> {
     }
 
     fn download(&mut self, text: &str, name: &str) -> Result<(), String> {
-        let Some(picker) = &mut self.picker else {
-            return Ok(());
-        };
-        match picker.pick_export(name, "CSS", "css") {
-            Some(path) => self.write_path(&path, text),
-            None => Ok(()),
-        }
+        self.said.copy = Some((text.to_owned(), name.to_owned()));
+        Ok(())
     }
 
     fn read_location(&mut self, key: &str) -> Option<TokenSourceLocation> {
@@ -166,7 +169,7 @@ impl TokenCssHost for Host<'_> {
     }
 
     fn notice(&mut self, level: NoticeLevel, message: &str) {
-        self.notices.push((level, message.to_owned()));
+        self.said.notices.push((level, message.to_owned()));
     }
 }
 
@@ -174,9 +177,8 @@ impl TokenCssHost for Host<'_> {
 fn with_host<'a, T>(
     app: &'a mut App,
     storage: &'a mut LocalStorage,
-    picker: Option<&'a mut (dyn FilePicker + 'a)>,
     run: impl FnOnce(&mut Editor, &mut Graph, &mut TokenCssState, &mut Host<'a>) -> T,
-) -> (T, Vec<(NoticeLevel, String)>) {
+) -> (T, Said) {
     let document_path = app.path.clone();
     let App {
         document,
@@ -186,10 +188,9 @@ fn with_host<'a, T>(
     } = app;
     let mut host = Host {
         storage,
-        picker,
         watcher: &mut token_css.watcher,
         document_path,
-        notices: Vec::new(),
+        said: Said::default(),
     };
     let result = run(
         editor,
@@ -197,7 +198,7 @@ fn with_host<'a, T>(
         &mut token_css.state,
         &mut host,
     );
-    (result, host.notices)
+    (result, host.said)
 }
 
 fn str_of<'a>(value: &'a Value, key: &str) -> &'a str {
@@ -301,20 +302,28 @@ impl Shell {
             &mut Host<'_>,
         ) -> Result<T, String>,
     ) -> Option<T> {
+        self.with_css_copy(run).map(|(value, _)| value)
+    }
+
+    /// [`Shell::with_css`], with the copy that has no place yet.
+    fn with_css_copy<T>(
+        &mut self,
+        run: impl FnOnce(
+            &mut Editor,
+            &mut Graph,
+            &mut TokenCssState,
+            &mut Host<'_>,
+        ) -> Result<T, String>,
+    ) -> Option<(T, Option<(String, String)>)> {
         let app = self.app()?;
-        let (result, notices) = {
+        let (result, said) = {
             let mut app = app.borrow_mut();
             let mut workspace = self.workspace.borrow_mut();
-            with_host(
-                &mut app,
-                &mut workspace.storage,
-                Some(&mut *self.file_picker),
-                run,
-            )
+            with_host(&mut app, &mut workspace.storage, run)
         };
-        self.show_notices(notices);
+        self.show_notices(said.notices);
         match result {
-            Ok(value) => Some(value),
+            Ok(value) => Some((value, said.copy)),
             Err(error) => {
                 self.variables_failed(&error);
                 None
@@ -346,12 +355,9 @@ impl Shell {
         let drift = {
             let mut app = app.borrow_mut();
             let mut workspace = self.workspace.borrow_mut();
-            with_host(
-                &mut app,
-                &mut workspace.storage,
-                None,
-                |_, graph, state, host| token_css_drift(graph, state, host, reread),
-            )
+            with_host(&mut app, &mut workspace.storage, |_, graph, state, host| {
+                token_css_drift(graph, state, host, reread)
+            })
             .0
         };
         // A file that cannot be read shows no status, as the TypeScript logs and goes on.
@@ -366,12 +372,9 @@ impl Shell {
         }
         let mut workspace = self.workspace.borrow_mut();
         // A stylesheet that moved leaves the document without a link, as if it had none.
-        let _ = with_host(
-            &mut app,
-            &mut workspace.storage,
-            None,
-            |_, graph, state, host| restore_token_css_link(graph, state, host),
-        );
+        let _ = with_host(&mut app, &mut workspace.storage, |_, graph, state, host| {
+            restore_token_css_link(graph, state, host)
+        });
     }
 
     /// Pulls a watched stylesheet that changed on disk.
@@ -388,17 +391,16 @@ impl Shell {
         if !changed {
             return;
         }
-        let (result, notices) = {
+        let (result, said) = {
             let mut app = app.borrow_mut();
             let mut workspace = self.workspace.borrow_mut();
             with_host(
                 &mut app,
                 &mut workspace.storage,
-                None,
                 |editor, graph, state, host| disk_changed(editor, graph, state, host, &locale()),
             )
         };
-        self.show_notices(notices);
+        self.show_notices(said.notices);
         if let Err(error) = result {
             self.variables_failed(&error);
         }
@@ -428,7 +430,7 @@ impl Shell {
 
     pub(super) fn css_sync_action(&mut self, id: &str) {
         let file = self.css_file_name();
-        let nothing = || t_with("variables", "cssPushNothing", &[("file", file.clone())]);
+        let nothing = || nothing_new(&file);
         match id {
             "choose" => self.choose_css_file(),
             "pull" => {
@@ -449,47 +451,7 @@ impl Shell {
                     self.open_token_review();
                 }
             }
-            "push" => {
-                let Some(Some(result)) = self.with_css(|editor, graph, state, host| {
-                    push_token_css(editor, graph, state, host)
-                }) else {
-                    return;
-                };
-                self.refresh_token_drift(false);
-                self.after_panel_edit();
-                let counts = [
-                    ("file", file.clone()),
-                    ("updated", result.updated.to_string()),
-                    ("added", result.added.to_string()),
-                ];
-                let message = if result.updated == 0 && result.added == 0 {
-                    nothing()
-                } else if result.in_place {
-                    t_with("variables", "cssPushed", &counts)
-                } else {
-                    t_with("variables", "cssPushedCopy", &counts)
-                };
-                self.toast(&message, ToastTone::Default);
-                let mut names: Vec<String> = Vec::new();
-                self.read_variables(|app| {
-                    for issue in &result.issues {
-                        let name = issue_subject(app.document.graph(), issue);
-                        if !names.contains(&name) {
-                            names.push(name);
-                        }
-                    }
-                });
-                if !names.is_empty() {
-                    self.toast(
-                        &t_with(
-                            "notifications",
-                            "tokensLeftOut",
-                            &[("names", names.join(", "))],
-                        ),
-                        ToastTone::Warning,
-                    );
-                }
-            }
+            "push" => self.push_css(file),
             "watch" => {
                 let watching = self
                     .read_variables(|app| {
@@ -515,10 +477,83 @@ impl Shell {
         }
     }
 
-    fn choose_css_file(&mut self) {
-        let Some(path) = self.file_picker.pick_css() else {
+    /// Writes the variables into the stylesheet, or into a copy where the person says.
+    fn push_css(&mut self, file: String) {
+        let Some(app) = self.app() else { return };
+        let before = app.borrow().token_css.state.link.clone();
+        let Some((Some(result), copy)) = self
+            .with_css_copy(|editor, graph, state, host| push_token_css(editor, graph, state, host))
+        else {
             return;
         };
+        let Some((text, name)) = copy else {
+            return self.css_pushed(&file, &result);
+        };
+        let ask = Ask::Export {
+            name,
+            label: "CSS".to_owned(),
+            extension: "css".to_owned(),
+        };
+        self.ask_dialog(ask, move |shell, answer| {
+            if let Some(path) = answer.first()
+                && let Err(error) = std::fs::write(path, text)
+            {
+                app.borrow_mut().token_css.state.link = before;
+                return shell.variables_failed(&format!("{path}: {error}"));
+            }
+            if shell.back_to(&app) {
+                shell.css_pushed(&file, &result);
+            }
+        });
+    }
+
+    fn css_pushed(&mut self, file: &str, result: &TokenCSSPush) {
+        self.refresh_token_drift(false);
+        self.after_panel_edit();
+        let counts = [
+            ("file", file.to_owned()),
+            ("updated", result.updated.to_string()),
+            ("added", result.added.to_string()),
+        ];
+        let message = if result.updated == 0 && result.added == 0 {
+            nothing_new(file)
+        } else if result.in_place {
+            t_with("variables", "cssPushed", &counts)
+        } else {
+            t_with("variables", "cssPushedCopy", &counts)
+        };
+        self.toast(&message, ToastTone::Default);
+        let mut names: Vec<String> = Vec::new();
+        self.read_variables(|app| {
+            for issue in &result.issues {
+                let name = issue_subject(app.document.graph(), issue);
+                if !names.contains(&name) {
+                    names.push(name);
+                }
+            }
+        });
+        if !names.is_empty() {
+            self.toast(
+                &t_with(
+                    "notifications",
+                    "tokensLeftOut",
+                    &[("names", names.join(", "))],
+                ),
+                ToastTone::Warning,
+            );
+        }
+    }
+
+    fn choose_css_file(&mut self) {
+        let Some(app) = self.app() else { return };
+        self.ask_path(Ask::Css, move |shell, path| {
+            if shell.back_to(&app) {
+                shell.link_css_file(path);
+            }
+        });
+    }
+
+    fn link_css_file(&mut self, path: String) {
         let name = Path::new(&path)
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
@@ -701,10 +736,7 @@ impl Shell {
 
     pub(super) fn export_design_tokens(&mut self) {
         let Some(app) = self.app() else { return };
-        let mut host = ExportHost {
-            picker: &mut *self.file_picker,
-            notices: Vec::new(),
-        };
+        let mut host = ExportHost::default();
         let result = {
             let app = app.borrow();
             export_design_token_archive(
@@ -714,12 +746,25 @@ impl Shell {
                 &mut host,
             )
         };
-        let notices = host.notices;
-        self.show_notices(notices);
         if let Err(error) = result {
-            self.variables_failed(&error);
+            self.show_notices(host.notices);
+            return self.variables_failed(&error);
         }
+        let Some((ask, data)) = host.file else { return };
+        self.ask_dialog(ask, move |shell, answer| {
+            if let Some(path) = answer.first()
+                && let Err(error) = std::fs::write(path, data)
+            {
+                return shell.variables_failed(&format!("{path}: {error}"));
+            }
+            shell.show_notices(host.notices);
+        });
     }
+}
+
+/// Nothing differs between the variables and the stylesheet `file`.
+fn nothing_new(file: &str) -> String {
+    t_with("variables", "cssPushNothing", &[("file", file.to_owned())])
 }
 
 struct CopyHost<'a> {
@@ -751,12 +796,14 @@ impl TokenCopyHost for CopyHost<'_> {
     }
 }
 
-struct ExportHost<'a> {
-    picker: &'a mut dyn FilePicker,
+#[derive(Default)]
+struct ExportHost {
+    /// What goes into the file, and what the person is asked for it.
+    file: Option<(Ask, Vec<u8>)>,
     notices: Vec<(NoticeLevel, String)>,
 }
 
-impl TokenArchiveHost for ExportHost<'_> {
+impl TokenArchiveHost for ExportHost {
     fn save_exported_file(
         &mut self,
         data: &[u8],
@@ -765,14 +812,17 @@ impl TokenArchiveHost for ExportHost<'_> {
         extension: &str,
         _mime: &str,
     ) -> Result<(), String> {
-        match self.picker.pick_export(name, label, extension) {
-            Some(path) => std::fs::write(&path, data).map_err(|error| format!("{path}: {error}")),
-            None => Ok(()),
-        }
+        let ask = Ask::Export {
+            name: name.to_owned(),
+            label: label.to_owned(),
+            extension: extension.to_owned(),
+        };
+        self.file = Some((ask, data.to_vec()));
+        Ok(())
     }
 }
 
-impl Notices for ExportHost<'_> {
+impl Notices for ExportHost {
     fn info(&mut self, message: &str) {
         self.notices.push((NoticeLevel::Info, message.to_owned()));
     }

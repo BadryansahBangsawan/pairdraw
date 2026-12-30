@@ -9,6 +9,7 @@ use scene_graph::scene::variables::VarValue;
 use slint::{ComponentHandle as _, ModelRc, VecModel};
 
 use super::alert::{Question, QuestionKind};
+use super::dialogs::Ask;
 use super::home::fill;
 use super::language::{native, tr, tr_count};
 use super::panels::sync_rows;
@@ -328,12 +329,12 @@ impl Shell {
 
     /// The person shows where the file went: that one takes its place in the list and opens.
     pub(super) fn find_missing_file(&mut self, id: &str) {
-        let Some(path) = self.file_picker.pick_open() else {
-            return;
-        };
-        self.workspace.borrow_mut().forget_recent(&[id.to_owned()]);
-        self.open_path(&path);
-        self.refresh_home();
+        let id = id.to_owned();
+        self.ask_path(Ask::Document, move |shell, path| {
+            shell.workspace.borrow_mut().forget_recent(&[id]);
+            shell.open_path(&path);
+            shell.refresh_home();
+        });
     }
 
     pub(super) fn home_quick(&mut self, id: &str, action: i32) {

@@ -26,6 +26,7 @@ use pairdraw_mcp_install::{
 use pairdraw_mcp_manifest::policy::{ToolDescriptor, ToolPolicy};
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
+use super::dialogs::Ask;
 use super::home::format_date_time;
 use super::settings::SettingsPage;
 use super::windows::when_free;
@@ -1476,25 +1477,18 @@ impl Shell {
             1 => CloseChoice::Discard,
             _ => CloseChoice::Cancel,
         };
-        let app = self.workspace.borrow().app_of(&tab_id);
-        let result = desktop_services::close::confirm_document_close(
-            || {
-                app.as_ref()
-                    .is_some_and(|app| app.borrow().has_unsaved_changes())
-            },
-            || choice,
-            || self.save_tab(&tab_id, false),
-        );
         // Nothing closes yet: a later answer, here or in another window, may still cancel.
-        match result {
-            CloseResult::Cancel => self.finish_leaving(false),
-            CloseResult::Discard => {
-                self.services_ui.quit_discarded.push(tab_id);
-                self.advance_quit_review();
+        self.settle_close(tab_id, choice, |shell, tab_id, result| {
+            match result {
+                CloseResult::Cancel => shell.finish_leaving(false),
+                CloseResult::Discard => {
+                    shell.services_ui.quit_discarded.push(tab_id);
+                    shell.advance_quit_review();
+                }
+                CloseResult::Saved => shell.advance_quit_review(),
             }
-            CloseResult::Saved => self.advance_quit_review(),
-        }
-        self.after_tab_change();
+            shell.after_tab_change();
+        });
         true
     }
 
@@ -1805,14 +1799,15 @@ impl Shell {
     }
 
     pub fn mcp_choose_root_directory(&mut self) {
-        if let Some(dir) = self.file_picker.pick_folder() {
-            self.services_ui.mcp.root_directory = dir.clone();
-            self.workspace
+        self.ask_path(Ask::Folder, |shell, dir| {
+            shell
+                .workspace
                 .borrow_mut()
                 .storage
                 .set(MCP_ROOT_DIR_KEY, &dir);
-            self.refresh_settings();
-        }
+            shell.services_ui.mcp.root_directory = dir;
+            shell.refresh_settings();
+        });
     }
 
     fn save_disabled_tools(&mut self) {

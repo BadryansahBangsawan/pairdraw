@@ -16,6 +16,7 @@ use scene_graph::types::{Field, Fill, FillType, ImageFilters, ImageScaleMode, Js
 use slint::ComponentHandle as _;
 
 use super::{Category, Edit, Target, number_text, slider_value, snapped, sync_rows};
+use crate::shell::dialogs::Ask;
 use crate::shell::{Shell, ToastTone};
 use crate::{Paint, PaintAdjustRow, Panels};
 
@@ -424,10 +425,12 @@ impl Shell {
     }
 
     pub(super) fn choose_image(&mut self) {
-        let Some(path) = self.file_picker.pick_image() else {
-            return;
-        };
-        self.fill_with_file(Path::new(&path));
+        let Some(app) = self.app() else { return };
+        self.ask_path(Ask::Image, move |shell, path| {
+            if shell.back_to(&app) {
+                shell.fill_with_file(Path::new(&path));
+            }
+        });
     }
 
     /// Whether a point of the window is on the shown image well.

@@ -10,6 +10,7 @@ use super::{
 use crate::SettingsRowData;
 use crate::diagnostics_events::{DiagnosticEvent, SharedDiagnostics};
 use crate::shell::alert::{Question, QuestionKind};
+use crate::shell::dialogs::Ask;
 use crate::shell::{Shell, ToastTone};
 
 const ENABLED_KEY: &str = "pairdraw:diagnostics-enabled";
@@ -345,15 +346,15 @@ impl Shell {
 
     fn save_log(&mut self) {
         let report = self.log_report();
-        let Some(path) = self.file_picker.pick_save("pairdraw-diagnostics.json") else {
-            return;
-        };
-        match std::fs::write(&path, report.as_bytes()) {
-            Ok(()) => self.toast(native("logSaved"), ToastTone::Default),
-            Err(_) => {
-                let failed = tr("diagnostics", "saveFailed", "Could not save diagnostics.");
-                self.toast(failed, ToastTone::Error);
+        let name = "pairdraw-diagnostics.json".to_owned();
+        self.ask_path(Ask::Save(name), move |shell, path| {
+            match std::fs::write(&path, report.as_bytes()) {
+                Ok(()) => shell.toast(native("logSaved"), ToastTone::Default),
+                Err(_) => {
+                    let failed = tr("diagnostics", "saveFailed", "Could not save diagnostics.");
+                    shell.toast(failed, ToastTone::Error);
+                }
             }
-        }
+        });
     }
 }

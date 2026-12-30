@@ -2,6 +2,7 @@
 //! the native menu's state, the keyboard path through the `ui-commands` registry, the command
 //! palette and the toasts, all driving the editor through one command dispatcher.
 
+use crate::shell::dialogs::Ask;
 use crate::shell::file_dialog::Files as _;
 use crate::shell::language::{native, tr};
 use std::cell::RefCell;
@@ -45,6 +46,7 @@ pub mod context_menu;
 mod contrast;
 mod dates;
 pub mod design_check;
+pub mod dialogs;
 mod dp;
 mod dp2;
 mod drafts;
@@ -1187,6 +1189,11 @@ pub struct Shell {
 
 /// The native open and save dialogs (`openFileDialog`, Save As).
 pub trait FilePicker {
+    /// Another of its kind to ask with while nothing of the app is borrowed, for one that opens dialogs of the system
+    /// ([`dialogs`]); `None` for one that answers at once.
+    fn dialog(&self) -> Option<Box<dyn FilePicker>> {
+        None
+    }
     /// A `.fig`, `.jam` or `.pen` to open, or `None` when cancelled.
     fn pick_open(&mut self) -> Option<String>;
     /// An image to fill a layer with, or `None` when cancelled.
@@ -1300,6 +1307,10 @@ pub fn save_filter(name: &str) -> (String, String) {
 pub struct SystemFilePicker;
 
 impl FilePicker for SystemFilePicker {
+    fn dialog(&self) -> Option<Box<dyn FilePicker>> {
+        Some(Box::new(SystemFilePicker))
+    }
+
     fn pick_open(&mut self) -> Option<String> {
         rfd::FileDialog::new()
             .files(native("designFiles"), &["fig", "jam", "pen"])
@@ -1746,8 +1757,12 @@ impl Shell {
                 self.run_clipboard_action(ClipboardAction::CopyAsPng);
             }
             "place-image" => {
-                let picked = self.file_picker.pick_images();
-                self.place_images(&picked);
+                let Some(app) = self.app() else { return true };
+                self.ask_dialog(Ask::Images, move |shell, picked| {
+                    if !picked.is_empty() && shell.back_to(&app) {
+                        shell.place_images(&picked);
+                    }
+                });
             }
             _ => return false,
         }

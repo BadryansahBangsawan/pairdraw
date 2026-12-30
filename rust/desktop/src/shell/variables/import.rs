@@ -15,6 +15,7 @@ use slint::ComponentHandle as _;
 use super::model::{imported_message, live_collections};
 use super::{Shell, js_str, s_of, t, t_with};
 use crate::shell::ToastTone;
+use crate::shell::dialogs::Ask;
 use crate::{Vars, VarsImportRow, VarsPair};
 
 /// The tokens read, and the choices made for them.
@@ -166,24 +167,26 @@ impl Shell {
     pub(super) fn import_action(&mut self, id: &str, _arg: &str) {
         match id {
             "import" => {
-                let paths = self.file_picker.pick_token_files();
-                let files: Vec<TokenFile> = paths
-                    .iter()
-                    .filter_map(|path| token_file(path, None))
-                    .collect();
-                if !files.is_empty() {
-                    self.preview_token_files(&files);
-                }
+                let Some(app) = self.app() else { return };
+                self.ask_dialog(Ask::TokenFiles, move |shell, paths| {
+                    let files: Vec<TokenFile> = paths
+                        .iter()
+                        .filter_map(|path| token_file(path, None))
+                        .collect();
+                    if !files.is_empty() && shell.back_to(&app) {
+                        shell.preview_token_files(&files);
+                    }
+                });
             }
             "import-folder" => {
-                let Some(folder) = self.file_picker.pick_folder() else {
-                    return;
-                };
-                let mut files = Vec::new();
-                folder_files(std::path::Path::new(&folder), &folder, &mut files);
-                if !files.is_empty() {
-                    self.preview_token_files(&files);
-                }
+                let Some(app) = self.app() else { return };
+                self.ask_path(Ask::Folder, move |shell, folder| {
+                    let mut files = Vec::new();
+                    folder_files(std::path::Path::new(&folder), &folder, &mut files);
+                    if !files.is_empty() && shell.back_to(&app) {
+                        shell.preview_token_files(&files);
+                    }
+                });
             }
             "import-cancel" => self.drop_token_import(),
             "import-add-missing" => {

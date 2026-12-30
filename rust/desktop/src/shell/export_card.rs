@@ -9,6 +9,7 @@ use std::time::Duration;
 use scene_graph::types::JsString;
 use slint::{ComponentHandle as _, Timer};
 
+use super::dialogs::Ask;
 use super::language::{export_failed, fill as fill_slots, native, tr_count};
 use super::panels::{kind, name_of, num, number_text};
 use super::props::is_frame;
@@ -344,25 +345,31 @@ impl Shell {
             .any(|file| matches!(file.step, Step::Failed(_)));
         if !failed {
             let (format, scale) = (card.format(), card.scale());
-            match card.files.as_slice() {
+            let ask = match card.files.as_slice() {
                 [] => return,
-                [file] => {
-                    let name = export_file_name(&file.name, format, scale);
-                    let Some(path) = self.file_picker.pick_save(&name) else {
-                        return;
-                    };
-                    self.export_card.path = Some(path.into());
-                    self.export_card.folder = None;
+                [file] => Ask::Save(export_file_name(&file.name, format, scale)),
+                _ => Ask::Folder,
+            };
+            let Some(app) = self.app() else { return };
+            let one = matches!(ask, Ask::Save(_));
+            return self.ask_path(ask, move |shell, path| {
+                if !shell.back_to(&app) || shell.export_card.files.is_empty() {
+                    return;
                 }
-                _ => {
-                    let Some(folder) = self.file_picker.pick_folder() else {
-                        return;
-                    };
-                    self.export_card.folder = Some(folder.into());
-                    self.export_card.path = None;
-                }
-            }
+                let card = &mut shell.export_card;
+                (card.path, card.folder) = if one {
+                    (Some(path.into()), None)
+                } else {
+                    (None, Some(path.into()))
+                };
+                shell.export_waiting(false);
+            });
         }
+        self.export_waiting(true);
+    }
+
+    /// Writes every file of the card, or those that `failed` before.
+    fn export_waiting(&mut self, failed: bool) {
         for file in &mut self.export_card.files {
             if !failed || matches!(file.step, Step::Failed(_)) {
                 file.step = Step::Waiting;

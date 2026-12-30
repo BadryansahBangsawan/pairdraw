@@ -2913,10 +2913,18 @@ impl windows::WindowHost for GuiHost {
     }
 
     fn focus(&self, window: &EditorWindow) {
-        window.window.window().set_minimized(false);
-        window.window.window().with_winit_window(|winit| {
-            winit.set_visible(true);
-            winit.focus_window();
+        // On a Mac the windows hear of the new focus within the call, and the one that loses it may be the one that
+        // called, with its shell busy.
+        let window = Rc::downgrade(&window.window);
+        slint::Timer::single_shot(std::time::Duration::ZERO, move || {
+            let Some(window) = window.upgrade() else {
+                return;
+            };
+            window.window().set_minimized(false);
+            window.window().with_winit_window(|winit| {
+                winit.set_visible(true);
+                winit.focus_window();
+            });
         });
     }
 

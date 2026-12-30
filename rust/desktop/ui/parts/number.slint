@@ -8,7 +8,44 @@ import { Num } from "../number-field.slint";
 import { Vars, VarsBound } from "../variables-state.slint";
 import { BodyText, StrongText, SmallText, Glyph } from "base.slint";
 import { FieldSurface } from "field.slint";
-import { RoundButton } from "button.slint";
+import { ButtonKind, ButtonLook } from "button.slint";
+
+/// A button of the field. A press on it that goes sideways scrubs the number, as one beside it does.
+component SlipButton inherits TouchArea {
+    /// Where the pointer is in the field: the button moves as the number changes.
+    in property <length> pointer;
+    in property <bool> can-slip;
+    callback slip-start();
+    callback slip(length);
+    callback slip-end();
+    callback slip-cancel();
+    callback chosen();
+    property <bool> down;
+    property <bool> slipped;
+    property <length> from;
+    property <length> last;
+    pointer-event(event) => {
+        if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+            root.down = true;
+            root.slipped = false;
+            root.from = root.pointer;
+            root.last = root.pointer;
+        } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+            if (root.slipped && event.kind == PointerEventKind.up) { root.slip-end(); }
+            if (root.slipped && event.kind == PointerEventKind.cancel) { root.slip-cancel(); }
+            root.down = false;
+        }
+    }
+    moved => {
+        if (root.down && root.can-slip && !root.slipped && abs(root.pointer - root.from) > 2px) {
+            root.slipped = true;
+            root.slip-start();
+        }
+        if (root.down && root.slipped) { root.slip(root.pointer - root.last); }
+        root.last = root.pointer;
+    }
+    clicked => { if (!root.slipped) { root.chosen(); } }
+}
 
 /// A number with the letter or icon that names it before it, and a unit after it.
 export component NumberField inherits FieldSurface {
@@ -80,6 +117,17 @@ export component NumberField inherits FieldSurface {
             if (root.numeric) { Num.commit(root.field-id, text); } else { root.settle(text); }
             if (refocus) { Num.focus-canvas(); }
         }
+    }
+    function slip-start() {
+        Num.press();
+        root.drag = 2;
+        Num.scrub-start(root.field-id, root.value, root.suffix);
+    }
+    function slip-end(keep: bool) {
+        if (root.drag == 2) {
+            if (keep) { Num.scrub-end(); } else { Num.scrub-cancel(); }
+        }
+        root.drag = 0;
     }
     // Reached with Tab, the field opens at once.
     FocusScope {
@@ -210,23 +258,51 @@ export component NumberField inherits FieldSurface {
                         if root.menu-label != "": SmallText { text: root.menu-label; }
                         VerticalLayout { alignment: center; Glyph { size: 13px; source: @image-url("../icons/chevron-down.svg"); } }
                     }
-                    TouchArea {
+                    SlipButton {
+                        pointer: touch.mouse-x;
+                        can-slip: root.numeric && root.enabled && !root.editing;
+                        slip-start => { root.slip-start(); }
+                        slip(by) => { Num.scrub(by / 1px); }
+                        slip-end => { root.slip-end(true); }
+                        slip-cancel => { root.slip-end(false); }
                         changed has-hover => { root.on-button = self.has-hover; }
-                        clicked => { menu-button.open(); }
+                        chosen => { menu-button.open(); }
                     }
                 }
                 if root.bind-target != "": VerticalLayout {
                     alignment: center;
-                    RoundButton {
-                        size: 22px;
-                        icon-size: 13px;
-                        strong: root.is-bound || root.bound.state == 1;
-                        icon: root.bound.state == 1 || (root.is-bound && !root.unresolved) ? @image-url("../icons/diamond.svg") : @image-url("../icons/diamond-plus.svg");
-                        label: Lang.t("panels", "applyVariable", "Apply variable");
-                        tip: root.bound.state == 1 ? root.bound.name : self.label;
-                        tab-stop: false;
-                        changed hovered => { root.on-button = self.hovered; }
-                        clicked => { root.open-binding(root.bind-target, self.absolute-position.x + self.width + 10px, self.absolute-position.y + 1px); }
+                    bind-button := Rectangle {
+                        width: 22px;
+                        height: 22px;
+                        border-radius: self.height / 2;
+                        background: ButtonLook.fill(ButtonKind.bare, false, bind-touch.has-hover);
+                        animate background { duration: Motion.press; }
+                        accessible-role: button;
+                        accessible-label: Lang.t("panels", "applyVariable", "Apply variable");
+                        accessible-checked: false;
+                        accessible-action-default => { self.open(); }
+                        function open() { root.open-binding(root.bind-target, self.absolute-position.x + self.width + 10px, self.absolute-position.y + 1px); }
+                        Glyph {
+                            size: 13px;
+                            source: root.bound.state == 1 || (root.is-bound && !root.unresolved) ? @image-url("../icons/diamond.svg") : @image-url("../icons/diamond-plus.svg");
+                            ink: root.is-bound || root.bound.state == 1 || bind-touch.has-hover ? Theme.ink : Theme.ink-2;
+                        }
+                        bind-touch := SlipButton {
+                            pointer: touch.mouse-x;
+                            can-slip: root.numeric && root.enabled && !root.editing;
+                            slip-start => { root.slip-start(); }
+                            slip(by) => { Num.scrub(by / 1px); }
+                            slip-end => { root.slip-end(true); }
+                            slip-cancel => { root.slip-end(false); }
+                            mouse-cursor: pointer;
+                            changed has-hover => { root.on-button = self.has-hover; }
+                            chosen => { bind-button.open(); }
+                        }
+                        Tip {
+                            label: root.bound.state == 1 ? root.bound.name : bind-button.accessible-label;
+                            hovered: bind-touch.has-hover;
+                            pressed: bind-touch.pressed;
+                        }
                     }
                 }
             }

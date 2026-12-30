@@ -839,9 +839,78 @@ fn tab_goes_round_in_a_picker() {
     settle();
 }
 
+/// A drag that begins on a button of a number field scrubs the number; a click on it does what
+/// the button is for.
+fn a_drag_from_a_button_of_a_field_scrubs() {
+    let wide = |name: &str| {
+        with_app(|app| layer_named(app, name).and_then(|node| node.width.value().copied()))
+            .expect("a width")
+    };
+    let button = PointerEventButton::Left;
+    let send = |event| {
+        window().window().dispatch_event(event);
+        settle();
+    };
+    // From the field's right end: the variables, and before them the sizing.
+    for (from_right, by) in [(17.0, 30.0), (17.0, -30.0), (38.0, 30.0)] {
+        open(TWO_LAYERS);
+        select(&["One"]);
+        window()
+            .global::<Panels>()
+            .invoke_choose_view("design".into());
+        settle();
+        let field = element("Width", AccessibleRole::Spinbox);
+        let (at, size) = (field.absolute_position(), field.size());
+        let at = |by: f32| {
+            LogicalPosition::new(
+                at.x + size.width - from_right + by,
+                at.y + size.height / 2.0,
+            )
+        };
+        send(WindowEvent::PointerMoved { position: at(0.0) });
+        send(WindowEvent::PointerPressed {
+            position: at(0.0),
+            button,
+        });
+        let before = wide("One");
+        for step in 1_u8..=10 {
+            send(WindowEvent::PointerMoved {
+                position: at(by * f32::from(step) / 10.0),
+            });
+        }
+        send(WindowEvent::PointerReleased {
+            position: at(by),
+            button,
+        });
+        let moved = wide("One") - before;
+        assert!(
+            (moved - f64::from(by)).abs() < 0.01,
+            "{by} from {from_right} before the end moved it by {moved}"
+        );
+        let vars = window().global::<Vars>().get_pick_open();
+        let menu = window().global::<Panels>().get_menu_open();
+        assert!(!vars && !menu, "the drag opened nothing");
+        run("edit.undo");
+        assert!((wide("One") - before).abs() < 0.01, "one step to undo");
+    }
+    let field = element("Width", AccessibleRole::Spinbox);
+    let (at, size) = (field.absolute_position(), field.size());
+    let end = |from: f32| LogicalPosition::new(at.x + size.width - from, at.y + size.height / 2.0);
+    click(end(17.0));
+    assert!(window().global::<Vars>().get_pick_open(), "the variables");
+    window().global::<Vars>().invoke_pick_close();
+    settle();
+    click(end(38.0));
+    assert!(window().global::<Panels>().get_menu_open(), "the sizing");
+}
+
 fn main() {
     let cases: &[(&str, fn())] = &[
         ("tab_goes_round_in_a_picker", tab_goes_round_in_a_picker),
+        (
+            "a_drag_from_a_button_of_a_field_scrubs",
+            a_drag_from_a_button_of_a_field_scrubs,
+        ),
         (
             "canvas_text_formats_only_the_letters",
             canvas_text_formats_only_the_letters,

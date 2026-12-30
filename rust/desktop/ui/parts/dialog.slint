@@ -143,18 +143,44 @@ export struct DialogButtonData {
     busy: bool,
 }
 
-/// The buttons at the foot, sharing the width, the safe choice first and the main one last. Its words name what it does.
-export component DialogButtons inherits HorizontalLayout {
+/// The buttons at the foot, sharing the width, the safe choice first and the main one last. Its words name what it does,
+/// so they show whole: where they are too long to share a line evenly, each button is as wide as its own need, and what
+/// has no room goes to the next line.
+export component DialogButtons inherits Rectangle {
     in property <[DialogButtonData]> buttons;
     callback chosen(int);
-    spacing: 8px;
-    for button[index] in root.buttons: Button {
-        wide: true;
-        size: 42px;
-        text: button.text;
-        kind: button.danger ? ButtonKind.danger : button.main ? ButtonKind.primary : ButtonKind.quiet;
-        enabled: !button.disabled && !button.busy;
-        busy: button.busy;
-        clicked => { root.chosen(index); }
+    property <length> room: 8px;
+    property <bool> even: root.buttons.length * (widest.preferred-width + root.room) - root.room <= root.width;
+    height: root.even ? 42px : lines.preferred-height;
+    vertical-stretch: 0;
+    Rectangle {
+        width: 0px;
+        height: 0px;
+        visible: false;
+        widest := VerticalLayout {
+            for button in root.buttons: HorizontalLayout {
+                // A button that works shows a spinner before its words.
+                padding-left: button.busy ? 32px : 9px;
+                padding-right: 9px;
+                StrongText { text: button.text; }
+            }
+        }
+    }
+    lines := FlexboxLayout {
+        spacing: root.room;
+        alignment: stretch;
+        for button[index] in root.buttons: Button {
+            property <length> need: root.even ? 1px : min(own.preferred-width + (button.busy ? 41px : 18px), root.width);
+            min-width: self.need;
+            preferred-width: self.need;
+            wide: true;
+            size: 42px;
+            text: button.text;
+            kind: button.danger ? ButtonKind.danger : button.main ? ButtonKind.primary : ButtonKind.quiet;
+            enabled: !button.disabled && !button.busy;
+            busy: button.busy;
+            clicked => { root.chosen(index); }
+            own := StrongText { visible: false; text: button.text; }
+        }
     }
 }

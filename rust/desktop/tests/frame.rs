@@ -5,7 +5,7 @@ use i_slint_backend_testing::{AccessibleRole, ElementHandle, mock_elapsed_time};
 use pairdraw_desktop::shell::settings::SettingsPage;
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
-    Frame, HomeUi, MainWindow, Panels, Panes, SettingsUi, ShortcutUi, Stage, StatesUi,
+    AlertUi, Frame, HomeUi, MainWindow, Panels, Panes, SettingsUi, ShortcutUi, Stage, StatesUi,
     headless_app, headless_shell, headless_window, open_headless_session,
 };
 use slint::platform::{Key, PointerEventButton, WindowEvent};
@@ -126,6 +126,14 @@ fn said(key: &str, language: &str) -> String {
             .expect("a form"),
         None => message.english.to_owned(),
     }
+}
+
+/// What a message of the web app or an own one says in the language of the window.
+fn words(namespace: &str, key: &str, language: &str) -> String {
+    if namespace == "native" {
+        return said(key, language);
+    }
+    pairdraw_desktop::shell::text(namespace, key).unwrap_or_else(|| panic!("no {namespace}.{key}"))
 }
 
 /// The texts that end in an ellipsis: one line, and less room than the words need.
@@ -906,11 +914,129 @@ fn an_empty_page_shows_its_words_in_every_language() {
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
+/// The buttons of a dialog show their words whole in every language: two of them can begin alike.
+fn the_buttons_of_a_dialog_can_be_told_apart() {
+    let rows: &[&[(&str, &str)]] = &[
+        &[
+            ("recovery", "discardRecovered"),
+            ("recovery", "saveRecoveredAs"),
+            ("recovery", "saveRecovered"),
+        ],
+        &[
+            ("native", "discardChanges"),
+            ("common", "cancel"),
+            ("common", "save"),
+        ],
+        &[
+            ("files", "discardChanges"),
+            ("common", "cancel"),
+            ("common", "save"),
+        ],
+        &[
+            ("common", "cancel"),
+            ("files", "pasteImportAsIs"),
+            ("files", "pasteImportConfirm"),
+        ],
+        &[("native", "keepMine"), ("native", "loadTheirs")],
+        &[("native", "deleteCopy"), ("native", "openCopy")],
+        &[("native", "useThisFile"), ("native", "addBoth")],
+        &[
+            ("native", "saveElsewhere"),
+            ("notifications", "canvasTryAgain"),
+        ],
+        &[("common", "cancel"), ("commands", "convertToFrame")],
+        &[("common", "cancel"), ("native", "moveToTrash")],
+        &[("common", "cancel"), ("native", "resetAll")],
+        &[("common", "cancel"), ("rename", "title")],
+        &[("panels", "cancel"), ("panels", "publishingLibrary")],
+        &[("panels", "cancel"), ("panels", "publishLibrary")],
+        &[("native", "later"), ("panels", "updateInstance")],
+        &[
+            ("native", "later"),
+            ("panels", "updateInstance"),
+            ("native", "updatePlaces"),
+        ],
+        &[("panels", "cancel"), ("native", "publishChanges")],
+        &[("common", "cancel"), ("fonts", "replaceSelected")],
+    ];
+    let mut wrong = Vec::new();
+    for language in LANGUAGES {
+        open_with((1280.0, 800.0), LocalStorage::memory());
+        set_language(language);
+        let window = window();
+        let alert = window.global::<AlertUi>();
+        for row in rows {
+            let words: Vec<String> = row
+                .iter()
+                .map(|(namespace, key)| words(namespace, key, language).replace("{count}", "12"))
+                .collect();
+            let (last, before) = words.split_last().expect("buttons");
+            let aside = before.len().checked_sub(2).map_or("", |at| &before[at]);
+            alert.set_aside_label(aside.into());
+            alert.set_cancel_label(before.last().expect("a second button").into());
+            alert.set_confirm_label(last.into());
+            alert.set_open(true);
+            wait(20);
+            let cut = cut_texts();
+            for word in &words {
+                if cut.contains(word) {
+                    wrong.push(format!("{language}: {word:?} of {words:?}"));
+                }
+                let (x, _, wide, _) = find(word).expect("the button");
+                if x < 470.0 || x + wide > 810.0 {
+                    wrong.push(format!("{language}: {word:?} at {x} {wide}"));
+                }
+            }
+            alert.set_open(false);
+            wait(20);
+        }
+        // The cards over the canvas: a newer version, and the work of an earlier Pairdraw.
+        let states = window.global::<StatesUi>();
+        let said = |namespace: &str, key: &str| words(namespace, key, language);
+        for (namespace, key) in [
+            ("updates", "install"),
+            ("updates", "retry"),
+            ("common", "cancel"),
+            ("native", "updateRestart"),
+        ] {
+            states.set_update_title("Pairdraw".into());
+            states.set_update_progress(-2.0);
+            states.set_update_main(said(namespace, key).into());
+            wait(20);
+            let cut = cut_texts();
+            for word in [said("native", "updateNews"), said(namespace, key)] {
+                assert!(find(&word).is_some(), "{language}: {word:?} shows");
+                if cut.contains(&word) {
+                    wrong.push(format!("{language}: {word:?} on the card of an update"));
+                }
+            }
+        }
+        states.set_update_title("".into());
+        states.set_takeover_title("Pairdraw".into());
+        states.set_takeover_main(said("native", "takeoverImport").into());
+        states.set_takeover_later(said("native", "takeoverNotNow").into());
+        wait(20);
+        let cut = cut_texts();
+        for key in ["takeoverImport", "takeoverNotNow"] {
+            let word = said("native", key);
+            assert!(find(&word).is_some(), "{language}: {word:?} shows");
+            if cut.contains(&word) {
+                wrong.push(format!("{language}: {word:?} on the card of earlier work"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
 /// One test, because the testing backend and the window of a session belong to one thread.
 #[test]
 fn frame() {
     let only = std::env::var("FRAME_ONLY").unwrap_or_default();
     let cases: &[(&str, fn())] = &[
+        (
+            "the_buttons_of_a_dialog_can_be_told_apart",
+            the_buttons_of_a_dialog_can_be_told_apart,
+        ),
         (
             "many_tabs_end_before_the_buttons_at_the_right",
             many_tabs_end_before_the_buttons_at_the_right,

@@ -6,7 +6,7 @@ import { Lang } from "language.slint";
 import { Frame } from "frame.slint";
 import {
     Theme, Type, Radius, Shadow, Motion, BodyText, StrongText, SmallText, Glyph, KeyCap, Button, RoundButton, ButtonKind, ProgressBar,
-    PictureTile, BrandMark, Node, Anchor, Island, Dialog,
+    PictureTile, BrandMark, Node, Anchor, Island, Dialog, DialogButtons,
 } from "parts/all.slint";
 
 /// One of the first steps: the key that does it, and what to do.
@@ -314,10 +314,11 @@ export component UpdateCard inherits NoticeCard {
         if StatesUi.update-closable: VerticalLayout { alignment: start; RoundButton { size: 28px; icon: @image-url("icons/x.svg"); label: Lang.t("native", "updateLater", "Later"); clicked => { StatesUi.update-later(); } } }
     }
     if root.works: ProgressBar { value: StatesUi.update-progress; label: StatesUi.update-detail; }
-    if !root.works || StatesUi.update-main != "": HorizontalLayout {
-        spacing: 8px;
-        if !root.works: Button { size: 42px; wide: true; text: Lang.t("native", "updateNews", "What is new"); clicked => { StatesUi.update-news(); } }
-        if StatesUi.update-main != "": Button { size: 42px; wide: true; kind: root.works ? ButtonKind.quiet : ButtonKind.primary; text: StatesUi.update-main; clicked => { StatesUi.update-act(); } }
+    if !root.works || StatesUi.update-main != "": DialogButtons {
+        property <string> news: Lang.t("native", "updateNews", "What is new");
+        buttons: root.works ? [{ text: StatesUi.update-main }] : StatesUi.update-main == "" ? [{ text: self.news }]
+            : [{ text: self.news }, { text: StatesUi.update-main, main: true }];
+        chosen(at) => { if (at == 0 && !root.works) { StatesUi.update-news(); } else { StatesUi.update-act(); } }
     }
 }
 

@@ -33,8 +33,9 @@ is published) and pairdraw.dev.
    `bun run check:changelog --release`, commit `Release v1.0.0-beta.1`, push.
    *Seen:* Release rehearsal passes; its `assemble` log lists `Pairdraw_1.0.0-beta.1_…` and no `latest.json`. The
    native workflows pass too.
-3. **Lead:** merges into `main` by fast-forward, so the tag names the rehearsed commit. `main` has no branch protection,
-   ruleset or required check. *Seen:* `git log -1 origin/main` is the release commit, and Site did not run.
+3. **Lead:** merges into `main` by fast-forward. `main` has no branch protection,
+   ruleset or required check. *Seen:* `git log -1 origin/main` is the last commit of `native/linux-windows`, and Site did not run. That is
+   the release commit, or a repair above it: a pushed release commit is not moved, and the tag asks no name of a commit.
    A pull request would add CI, which fails on 2026-12-29 whatever the release: five old commit messages
    (`check:commits`), the folder layout below `rust/parity` and `tools/checks/docs/tests` (`check:arch`), and a new
    advisory for `vite` (`check:audit`). From then on the nightly App E2E and Heavy tests run on the merged code, and

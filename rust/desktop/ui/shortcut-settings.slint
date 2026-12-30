@@ -67,6 +67,10 @@ export global ShortcutUi {
     in property <bool> any-changed;
     /// What Backspace does while a command waits for new keys, with the key as the system names it.
     in property <string> backspace-removes;
+    /// Which keys end the wait of a row.
+    pure public function ends(row: KeyRowData) -> string {
+        row.spoken != "" ? Lang.t("native", "escCancels", "Esc cancels") + ", " + root.backspace-removes : Lang.t("native", "escCancels", "Esc cancels")
+    }
     /// The row that gets the focus when its keys show again, once.
     in-out property <string> return-to;
     callback query-edited(string);
@@ -108,6 +112,8 @@ component KeySearch inherits SearchField {
 /// One key: raised when it has a command, in the accent when it is the one asked about.
 component BoardKey inherits Press {
     in property <BoardKeyData> data;
+    /// Narrower than its height in a narrow window.
+    in property <length> pad: 7px;
     width: 52px;
     height: 52px;
     tab-stop: false;
@@ -120,7 +126,7 @@ component BoardKey inherits Press {
     border-color: root.hovered ? Theme.control : Theme.line;
     clicked => { ShortcutUi.board-pressed(root.data.cap); }
     Label {
-        x: 7px;
+        x: root.pad;
         y: 5px;
         text: root.data.cap;
         font-size: Type.small;
@@ -128,7 +134,7 @@ component BoardKey inherits Press {
         color: root.data.lit ? Theme.on-accent : root.data.taken ? Theme.ink : Theme.ink-2;
     }
     if root.data.taken: Glyph {
-        x: 7px;
+        x: root.pad;
         y: parent.height - self.height - 7px;
         size: 15px;
         source: root.data.icon;
@@ -137,7 +143,10 @@ component BoardKey inherits Press {
 }
 
 component Board inherits Rectangle {
-    height: 238px;
+    /// The keys of the longest row share the width of a narrow window.
+    property <int> keys: ShortcutUi.board[0].keys.length;
+    property <length> gap: root.width >= 28px + root.keys * 58px - 6px ? 6px : 2px;
+    property <length> key: min(52px, (root.width - 28px + root.gap) / max(1, root.keys) - root.gap);
     border-radius: Radius.panel;
     background: Theme.inset;
     accessible-role: groupbox;
@@ -147,10 +156,10 @@ component Board inherits Rectangle {
         spacing: 6px;
         for row in ShortcutUi.board: HorizontalLayout {
             alignment: center;
-            spacing: 6px;
-            for key in row.keys: BoardKey { data: key; }
+            spacing: root.gap;
+            for key in row.keys: BoardKey { width: root.key; pad: min(7px, (root.key - 15px) / 2); data: key; }
         }
-        HorizontalLayout {
+        FlexboxLayout {
             padding-top: 4px;
             alignment: center;
             spacing: 6px;
@@ -181,6 +190,8 @@ component Caps inherits HorizontalLayout {
 /// The keys of a row: a press waits for new ones, which the next press of keys gives.
 component KeysButton inherits Pressable {
     in property <KeyRowData> entry;
+    /// The row says elsewhere which keys end the wait.
+    in property <bool> brief;
     property <bool> focused: root.has-focus;
     init => {
         if (ShortcutUi.return-to == root.entry.id) {
@@ -219,8 +230,8 @@ component KeysButton inherits Pressable {
     row := HorizontalLayout {
         spacing: 10px;
         if !root.entry.recording: Caps { entry: root.entry; raised: root.hovered; }
-        if root.entry.recording && !root.entry.refused: Label {
-            text: root.entry.spoken != "" ? Lang.t("native", "escCancels", "Esc cancels") + ", " + ShortcutUi.backspace-removes : Lang.t("native", "escCancels", "Esc cancels");
+        if root.entry.recording && !root.entry.refused && !root.brief: Label {
+            text: ShortcutUi.ends(root.entry);
             font-size: Type.small;
             color: Theme.ink-2;
         }
@@ -251,7 +262,7 @@ component TakenAnswer inherits FocusScope {
         }
         reject
     }
-    HorizontalLayout {
+    FlexboxLayout {
         spacing: 8px;
         SetButton {
             text: root.entry.keep;
@@ -272,53 +283,84 @@ component TakenAnswer inherits FocusScope {
 export component ShortcutRow inherits Rectangle {
     in property <KeyRowData> entry;
     in property <bool> icons;
-    height: root.entry.taken ? 62px : root.entry.detail == "" ? 50px : 58px;
+    /// In a narrow window what the row asks for goes under its words.
+    property <bool> under: root.width < 460px && (root.entry.recording || root.entry.taken);
+    height: root.under ? stack.preferred-height : root.entry.taken ? 62px : root.entry.detail == "" ? 50px : 58px;
     border-radius: Radius.card;
     background: root.entry.taken ? Theme.accent-soft : transparent;
     accessible-role: groupbox;
     accessible-label: root.entry.label;
-    HorizontalLayout {
-        padding-left: root.entry.taken ? 14px : 4px;
-        padding-right: self.padding-left;
-        spacing: 12px;
-        if root.icons: VerticalLayout {
-            alignment: center;
-            Glyph { source: root.entry.icon; colorize: root.entry.taken ? Theme.ink : root.entry.recording ? Theme.accent : Theme.ink-2; }
-        }
-        VerticalLayout {
-            horizontal-stretch: 1;
-            alignment: center;
-            Label {
-                text: root.entry.label;
-                overflow: elide;
-                font-size: Type.row;
-                font-weight: Theme.weight-semibold;
-                accessible-role: AccessibleRole.text;
+    stack := VerticalLayout {
+        padding-top: root.under ? 12px : 0px;
+        padding-bottom: self.padding-top;
+        spacing: 10px;
+        HorizontalLayout {
+            padding-left: root.entry.taken ? 14px : 4px;
+            padding-right: self.padding-left;
+            spacing: 12px;
+            if root.icons: VerticalLayout {
+                alignment: center;
+                Glyph { source: root.entry.icon; colorize: root.entry.taken ? Theme.ink : root.entry.recording ? Theme.accent : Theme.ink-2; }
             }
-            if root.entry.detail != "": Label {
-                text: root.entry.detail;
-                overflow: elide;
-                font-size: Type.small;
-                color: root.entry.taken || root.entry.refused ? Theme.accent-text : Theme.ink-2;
-                accessible-role: AccessibleRole.text;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Label {
+                    text: root.entry.label;
+                    overflow: elide;
+                    wrap: root.under ? word-wrap : no-wrap;
+                    font-size: Type.row;
+                    font-weight: Theme.weight-semibold;
+                    accessible-role: AccessibleRole.text;
+                }
+                if root.entry.detail != "": Label {
+                    text: root.entry.detail;
+                    overflow: elide;
+                    wrap: root.under ? word-wrap : no-wrap;
+                    font-size: Type.small;
+                    color: root.entry.taken || root.entry.refused ? Theme.accent-text : Theme.ink-2;
+                    accessible-role: AccessibleRole.text;
+                }
+                if root.under && root.entry.recording && !root.entry.refused: Label {
+                    text: ShortcutUi.ends(root.entry);
+                    wrap: word-wrap;
+                    font-size: Type.small;
+                    color: Theme.ink-2;
+                }
+            }
+            if root.entry.changed && !root.entry.recording && !root.entry.taken: VerticalLayout {
+                alignment: center;
+                SetIcon {
+                    icon: @image-url("icons/rotate-ccw.svg");
+                    name: Lang.t("settings", "resetToDefault", "Reset to default") + ": " + root.entry.label;
+                    clicked => { ShortcutUi.reset(root.entry.id); }
+                }
+            }
+            if root.entry.fixed: Caps { entry: root.entry; }
+            if !root.entry.fixed && !root.entry.taken: VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: root.under ? 0px : keys.width;
+                    height: root.under ? 0px : keys.height;
+                    keys := KeysButton {
+                        x: root.under ? (root.icons ? 34px : 4px) - parent.absolute-position.x + root.absolute-position.x : 0px;
+                        y: root.under ? root.height - 12px - self.height - parent.absolute-position.y + root.absolute-position.y : 0px;
+                        entry: root.entry;
+                        brief: root.under;
+                    }
+                }
+            }
+            if root.entry.taken && !root.under: VerticalLayout {
+                alignment: center;
+                TakenAnswer { entry: root.entry; }
             }
         }
-        if root.entry.changed && !root.entry.recording && !root.entry.taken: VerticalLayout {
-            alignment: center;
-            SetIcon {
-                icon: @image-url("icons/rotate-ccw.svg");
-                name: Lang.t("settings", "resetToDefault", "Reset to default") + ": " + root.entry.label;
-                clicked => { ShortcutUi.reset(root.entry.id); }
-            }
-        }
-        if root.entry.fixed: Caps { entry: root.entry; }
-        if !root.entry.fixed && !root.entry.taken: VerticalLayout {
-            alignment: center;
-            KeysButton { entry: root.entry; }
-        }
-        if root.entry.taken: VerticalLayout {
-            alignment: center;
-            TakenAnswer { entry: root.entry; }
+        // The place of the keys, which hang here from the line above and so keep the focus.
+        if root.under && root.entry.recording: Rectangle { height: 34px; }
+        if root.under && root.entry.taken: HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 14px;
+            TakenAnswer { horizontal-stretch: 1; entry: root.entry; }
         }
     }
 }

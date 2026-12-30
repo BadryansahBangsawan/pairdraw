@@ -2,10 +2,11 @@
 //! what they leave free is where "Fit" and split views go. Also the search for everything and what the window says.
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, mock_elapsed_time};
+use pairdraw_desktop::shell::settings::SettingsPage;
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
-    Frame, HomeUi, MainWindow, Panels, Panes, Stage, StatesUi, headless_app, headless_shell,
-    headless_window, open_headless_session,
+    Frame, HomeUi, MainWindow, Panels, Panes, SettingsUi, ShortcutUi, Stage, StatesUi,
+    headless_app, headless_shell, headless_window, open_headless_session,
 };
 use slint::platform::{Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle as _, LogicalPosition, Model as _, SharedString};
@@ -99,6 +100,60 @@ fn button_shown(label: &str) -> bool {
     ElementHandle::find_by_accessible_label(&*window(), label).any(|found| {
         found.accessible_role() == Some(AccessibleRole::Button) && found.size().width > 0.0
     })
+}
+
+const LANGUAGES: [&str; 10] = [
+    "en", "de", "es", "fr", "id", "it", "ja", "pl", "ru", "zh-CN",
+];
+
+fn set_language(code: &str) {
+    headless_shell()
+        .expect("shell")
+        .borrow_mut()
+        .set_language(code);
+    wait(20);
+}
+
+/// What an own message says in a language.
+fn said(key: &str, language: &str) -> String {
+    let message = native_message(key).expect("a message");
+    match message.translation(language) {
+        Some(Translation::Text(text)) => (*text).to_owned(),
+        Some(Translation::Plural(forms)) => forms
+            .iter()
+            .map(|(_, form)| (*form).to_owned())
+            .max_by_key(|form| form.chars().count())
+            .expect("a form"),
+        None => message.english.to_owned(),
+    }
+}
+
+/// The texts that end in an ellipsis: one line, and less room than the words need.
+fn cut_texts() -> Vec<String> {
+    use i_slint_core::items::{ComplexText, Item as _, Orientation, TextOverflow, TextWrap};
+    let window = window();
+    let inner = i_slint_core::window::WindowInner::from_pub(window.window());
+    let adapter = inner.window_adapter();
+    let mut cut = Vec::new();
+    let root = i_slint_core::item_tree::ItemRc::new_root(inner.component());
+    root.visit_descendants(|item| {
+        if let Some(text) = item.downcast::<ComplexText>() {
+            let text = text.as_pin_ref();
+            let width = item.geometry().width();
+            if text.overflow() == TextOverflow::Elide
+                && text.wrap() == TextWrap::NoWrap
+                && item.is_visible()
+                && !text.text().is_empty()
+            {
+                let words = text.layout_info(Orientation::Horizontal, -1.0, &adapter, item);
+                if words.preferred > width + 0.5 {
+                    cut.push(text.text().to_string());
+                }
+            }
+        }
+        std::ops::ControlFlow::<()>::Continue(())
+    });
+    cut
 }
 
 fn dispatch(id: &str) {
@@ -642,6 +697,117 @@ fn the_selection_bar_stays_off_the_panels() {
     }
 }
 
+/// Every control of Settings can be reached in the smallest window, in every language.
+fn the_smallest_window_holds_the_controls_of_settings() {
+    let mut outside = Vec::new();
+    for language in LANGUAGES {
+        // Higher than the smallest window, so that a page shows more rows.
+        open_with((640.0, 2400.0), LocalStorage::memory());
+        set_language(language);
+        let heading = pairdraw_desktop::shell::text("settings", "title").expect("the title");
+        for page in [
+            SettingsPage::Look,
+            SettingsPage::Canvas,
+            SettingsPage::Shortcuts,
+            SettingsPage::Files,
+            SettingsPage::Fonts,
+            SettingsPage::Images,
+            SettingsPage::Assistants,
+            SettingsPage::Log,
+            SettingsPage::Toolbar,
+            SettingsPage::Actions,
+        ] {
+            headless_shell()
+                .expect("shell")
+                .borrow_mut()
+                .open_settings_at(page);
+            wait(20);
+            if page == SettingsPage::Images {
+                (window().global::<SettingsUi>()).invoke_press("key.images".into());
+                wait(20);
+            }
+            let settings = ElementHandle::find_by_accessible_label(&*window(), &heading)
+                .find(|card| card.accessible_role() == Some(AccessibleRole::Groupbox))
+                .expect("Settings");
+            for role in [
+                AccessibleRole::Button,
+                AccessibleRole::RadioButton,
+                AccessibleRole::Combobox,
+                AccessibleRole::Switch,
+                AccessibleRole::TextInput,
+            ] {
+                for control in settings
+                    .query_descendants()
+                    .match_accessible_role(role)
+                    .find_all()
+                {
+                    let (at, size) = (control.absolute_position(), control.size());
+                    // The page keeps 24 px free at the right.
+                    if at.x + size.width > 596.0 {
+                        let label = control.accessible_label().unwrap_or_default();
+                        outside.push(format!(
+                            "{language} {page:?} {label}: {}",
+                            at.x + size.width
+                        ));
+                    }
+                }
+            }
+        }
+        // A command that waits for new keys, and one given keys that another has.
+        headless_shell()
+            .expect("shell")
+            .borrow_mut()
+            .open_settings_at(SettingsPage::Shortcuts);
+        wait(20);
+        let keys = window();
+        let keys = keys.global::<ShortcutUi>();
+        let groups = keys.get_groups();
+        let rows = groups.row_data(0).expect("a group").rows;
+        let section = rows
+            .iter()
+            .find(|row| row.combos.row_count() == 1 && row.spoken == "Shift+S")
+            .expect("Section");
+        // The search brings its row to the top of the page.
+        keys.invoke_query_edited(section.label.clone());
+        wait(20);
+        keys.invoke_record(section.id.clone());
+        wait(20);
+        let place = |label: &str| {
+            let control = find(label).unwrap_or_else(|| panic!("{language}: no {label:?}"));
+            (control.0, control.0 + control.2)
+        };
+        let cut = cut_texts();
+        let press = said("pressKeys", language);
+        let (left, right) = place(&format!("{}: {press}", section.label));
+        if left < 304.0 || right > 596.0 || cut.contains(&section.label.to_string()) {
+            outside.push(format!("{language} waits: {left} {right}"));
+        }
+        keys.invoke_pressed("k".into(), false, false, false, false);
+        wait(20);
+        let groups = keys.get_groups();
+        let row = groups
+            .iter()
+            .find_map(|group| group.rows.iter().find(|row| row.taken))
+            .expect("K is taken");
+        let cut = cut_texts();
+        for word in [&row.keep, &row.take] {
+            let (left, right) = place(word);
+            if left < 304.0 || right > 596.0 {
+                outside.push(format!("{language} {word}: {left} {right}"));
+            }
+        }
+        for word in [&row.label, &row.detail] {
+            if cut.contains(&word.to_string()) {
+                outside.push(format!("{language} {word} is cut"));
+            }
+        }
+        keys.invoke_keep();
+        keys.invoke_query_edited("".into());
+        window().global::<SettingsUi>().invoke_close();
+    }
+    assert!(outside.is_empty(), "{outside:#?}");
+}
+
 /// One test, because the testing backend and the window of a session belong to one thread.
 #[test]
 fn frame() {
@@ -654,6 +820,10 @@ fn frame() {
         (
             "the_selection_bar_stays_off_the_panels",
             the_selection_bar_stays_off_the_panels,
+        ),
+        (
+            "the_smallest_window_holds_the_controls_of_settings",
+            the_smallest_window_holds_the_controls_of_settings,
         ),
         (
             "the_smallest_window_holds_the_dock_of_home",

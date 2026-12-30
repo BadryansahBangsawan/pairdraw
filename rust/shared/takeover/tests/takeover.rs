@@ -654,8 +654,11 @@ fn a_takeover_survives_being_killed() {
     for (id, ..) in scratch.drafts() {
         assert_eq!(scratch.draft(&id), fs::read(blobs.join(&id)).unwrap());
     }
-    let left = fs::read_dir(scratch.places().folder.join("drafts")).unwrap();
-    assert_eq!(left.count(), 24);
+    let left: Vec<_> = fs::read_dir(scratch.places().folder.join("drafts"))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect();
+    assert_eq!(left.len(), 24, "{left:?}");
     assert!(progress(&scratch.places(), From::Web).finished);
 }
 
@@ -703,6 +706,18 @@ fn web_with(settings: &[(&str, &str)]) -> Fake {
         settings: settings.collect(),
         ..Fake::default()
     }
+}
+
+#[test]
+fn the_open_files_come_over_an_empty_list_only() {
+    let key = "pairdraw:session-tabs";
+    let list = |path: &str| format!("{{\"tabs\":[{{\"path\":\"{path}\"}}],\"activeIndex\":0}}");
+    let (earlier, own) = (list("/a/Menu.fig"), list("/a/Poster.fig"));
+    let web = web_with(&[(key, &earlier)]);
+    // The app has written its list before this comes.
+    let empty = "{\"tabs\":[],\"activeIndex\":0}";
+    assert_eq!(settings(&web, &[(key, empty)])[key], earlier);
+    assert_eq!(settings(&web, &[(key, &own)])[key], own);
 }
 
 #[test]

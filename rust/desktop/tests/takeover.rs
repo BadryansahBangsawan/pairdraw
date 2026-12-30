@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use app_documents::session::SESSION_STORAGE_KEY;
 use desktop_services::WriteRoots;
 use desktop_services::drafts::DraftStore as _;
 use pairdraw_desktop::services::RecoveryStoreHandle;
@@ -17,6 +18,7 @@ use pairdraw_desktop::shell::takeover::{self as card, Plan};
 use pairdraw_desktop::shell::windows::{self, EditorWindow};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{StatesUi, allow_headless_windows, open_headless_session};
+use serde_json::json;
 use slint::{ComponentHandle as _, Model as _};
 use takeover::{Beta, Bytes, Document, Earlier, From, Kind, Places, Problem, Settings, Take, What};
 use ui_theme::theme::AppTheme;
@@ -73,8 +75,19 @@ impl Scratch {
             };
             place.drafts().write(draft).expect("a draft");
         }
-        let settings = "{\"pairdraw:theme\":\"light\",\"pairdraw:html-export\":\"{}\"}";
-        std::fs::write(place.folder.join("local-storage.json"), settings).expect("settings");
+        let menu = self.0.join("Menu.pen");
+        std::fs::write(&menu, r#"{"version":"2.8","children":[]}"#).expect("a file");
+        let session = json!({ "tabs": [{ "path": menu }], "activeIndex": 0 });
+        let settings = json!({
+            "pairdraw:theme": "light",
+            "pairdraw:html-export": "{}",
+            SESSION_STORAGE_KEY: session.to_string(),
+        });
+        std::fs::write(
+            place.folder.join("local-storage.json"),
+            settings.to_string(),
+        )
+        .expect("settings");
     }
 
     fn window(&self, theme: AppTheme) -> EditorWindow {
@@ -319,6 +332,7 @@ fn the_beta_is_offered_once() {
     let scratch = Scratch::new("beta");
     scratch.beta();
     let main = scratch.window(AppTheme::Dark);
+    main.shell.borrow_mut().restore_session();
     let plan = scratch.plan(Some(&Arc::new(Old::default())));
     card::start(Some(plan.clone()));
     until("the offer", || !title(&main).is_empty());
@@ -343,6 +357,13 @@ fn the_beta_is_offered_once() {
     assert_eq!(scratch.drafts(), 2);
     assert_eq!(main.workspace.borrow().preferences.theme, "light");
     assert!(finished(&scratch, From::Beta));
+    // The files that were open in the beta open here.
+    for _ in 0..10 {
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(100));
+    }
+    let open = main.workspace.borrow().document_tabs();
+    let names: Vec<&str> = open.iter().map(|(_, name, _)| name.as_str()).collect();
+    assert_eq!(names, ["Menu"]);
 }
 
 fn an_import_that_was_cut_off_goes_on_by_itself() {

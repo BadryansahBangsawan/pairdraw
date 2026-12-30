@@ -7,6 +7,7 @@ use app_documents::preferences::{
     THEME_STORAGE_KEY,
 };
 use app_documents::recent::{RECENT_DOCUMENTS_STORAGE_KEY, resolve_recent_files_limit};
+use app_documents::session::{SESSION_STORAGE_KEY, read_stored_session};
 use app_documents::{
     RecentDocument, default_app_preferences, read_stored_app_preferences,
     read_stored_recent_documents,
@@ -81,7 +82,12 @@ pub fn merge(own: &Own<'_>, earlier: &[(String, String)]) -> Settings {
             LOCALE_STORAGE_KEY,
             RECENT_DOCUMENTS_STORAGE_KEY,
         ];
-        if !special.contains(&key.as_str()) && own_value(key).is_none() {
+        // The app writes its list of open files as it starts: an empty one is nothing of the person's.
+        let left = own_value(key).is_none_or(|own| {
+            key == SESSION_STORAGE_KEY
+                && read_stored_session(own).is_some_and(|own| own.tabs.is_empty())
+        });
+        if !special.contains(&key.as_str()) && left {
             change(key, value.clone());
         }
     }

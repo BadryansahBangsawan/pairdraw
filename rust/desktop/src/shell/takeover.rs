@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use app_documents::session::SESSION_STORAGE_KEY;
 use desktop_services::{BUNDLE_IDENTIFIER, INSTALLED_IDENTIFIER};
 use slint::{ComponentHandle as _, Global as _};
 use takeover::{
@@ -454,12 +455,17 @@ fn store(
                 &earlier,
             );
             let any = !changes.is_empty();
+            let session = changes.iter().any(|(key, _)| key == SESSION_STORAGE_KEY);
             let stored = storage
                 .set_all(changes)
                 .and_then(|()| takeover.settings_stored());
             match stored {
                 Ok(()) => told.settings |= any,
                 Err(error) => told.problems.push(Problem::io(What::Settings, &error)),
+            }
+            // Before anything writes what is open now over the list.
+            if session && let Some(main) = windows::get(windows::MAIN_WINDOW_LABEL) {
+                when_free(main, |shell| shell.restore_session());
             }
             if any {
                 follow_settings(storage);

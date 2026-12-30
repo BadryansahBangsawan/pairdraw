@@ -247,6 +247,9 @@ export component Select inherits FieldSurface {
     /// The value in its own font face, for a font.
     in property <string> face: Theme.font-ui;
     in property <length> size: 38px;
+    /// The room beside the value and before the chevron; less in a row of several fields.
+    in property <length> pad: 12px;
+    in property <length> gap: 9px;
     callback open(length, length, length);
     height: root.size;
     min-width: 60px;
@@ -279,9 +282,9 @@ export component Select inherits FieldSurface {
         }
     }
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
-        spacing: 9px;
+        padding-left: root.pad;
+        padding-right: root.pad;
+        spacing: root.gap;
         if root.icon.width > 0: VerticalLayout { alignment: center; Glyph { size: 15px; source: root.icon; } }
         StrongText {
             horizontal-stretch: 1;

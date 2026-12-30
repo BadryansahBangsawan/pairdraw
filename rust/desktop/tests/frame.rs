@@ -842,6 +842,35 @@ fn the_wheel_stops_at_settings() {
     }
 }
 
+/// The format of an export shows whole beside the scale and the quality.
+fn the_export_format_can_be_read() {
+    open_with((1280.0, 800.0), LocalStorage::memory());
+    draw("RECTANGLE", (600.0, 300.0), (700.0, 400.0));
+    window()
+        .global::<Panels>()
+        .invoke_action("export-add".into());
+    wait(20);
+    for (format, name) in [
+        ("jpg", "JPG"),
+        ("webp", "WEBP"),
+        ("png", "PNG"),
+        ("svg", "SVG"),
+        ("pdf", "PDF"),
+        ("html", "HTML"),
+    ] {
+        window()
+            .global::<Panels>()
+            .invoke_action(format!("export-format:0:{format}").into());
+        wait(20);
+        let shown = ElementHandle::find_by_accessible_label(&*window(), "Export format")
+            .next()
+            .and_then(|field| field.accessible_value());
+        assert_eq!(shown.as_deref(), Some(name));
+        let cut = cut_texts();
+        assert!(!cut.iter().any(|text| text == name), "{name} is cut");
+    }
+}
+
 /// One test, because the testing backend and the window of a session belong to one thread.
 #[test]
 fn frame() {
@@ -860,6 +889,10 @@ fn frame() {
             the_smallest_window_holds_the_controls_of_settings,
         ),
         ("the_wheel_stops_at_settings", the_wheel_stops_at_settings),
+        (
+            "the_export_format_can_be_read",
+            the_export_format_can_be_read,
+        ),
         (
             "the_smallest_window_holds_the_dock_of_home",
             the_smallest_window_holds_the_dock_of_home,

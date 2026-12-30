@@ -24,8 +24,9 @@ export component ExportSection inherits PropSection {
             commit(text) => { Panels.field("export-scale:" + export.index, text); }
             open-presets(x, y, w) => { Panels.open-menu("export-scale:" + export.index, x, y, w); }
         }
-        PropSelect { label: Lang.t("panels", "exportFormat", "Export format"); value: export.format; menu: "export-format:" + export.index; }
-        if export.supports-quality: PropNumber { max-width: 52px; label: Lang.t("panels", "exportQuality", "Quality"); value: export.quality; field-id: "export-quality:" + export.index; }
+        // `WEBP` stands whole beside the scale and the quality.
+        PropSelect { pad: 10px; gap: 4px; label: Lang.t("panels", "exportFormat", "Export format"); value: export.format; menu: "export-format:" + export.index; }
+        if export.supports-quality: PropNumber { max-width: 46px; label: Lang.t("panels", "exportQuality", "Quality"); value: export.quality; field-id: "export-quality:" + export.index; }
         if export.is-html: VerticalLayout {
             alignment: center;
             PropButton { icon: @image-url("icons/sliders-horizontal.svg"); label: Lang.t("panels", "exportHTMLOptions", "HTML export options"); on: Panels.html-popover-open; clicked => { Panels.toggle-html-popover(); } }

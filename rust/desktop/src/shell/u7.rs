@@ -19,7 +19,7 @@ use app_browser::node::panel::{
 };
 use app_browser::node::session::BrowserNodeOutcome;
 use app_browser::shot::place_browser_screenshot;
-use app_browser::state::{BROWSER_DEVICES, set_device, set_zoom};
+use app_browser::state::{BROWSER_DEVICES, BrowserSessionState, set_device, set_zoom};
 use app_browser::toolbar::{
     BrowserCaptureFailure, BrowserToolbarRefusal, browser_address_request, browser_capture_failure,
     browser_device_request, browser_zoom_request,
@@ -298,6 +298,11 @@ impl Shell {
     pub fn browser_pump(&mut self) {
         let before = self.browser.state.borrow().clone();
         self.browser.pump();
+        self.browser_pumped(&before);
+    }
+
+    /// Shows what changed in the browser since `before`, after its page had a turn.
+    pub(super) fn browser_pumped(&mut self, before: &BrowserSessionState) {
         let after = self.browser.state.borrow().clone();
         if self.browser.take_load_failed() {
             self.set_browser_notice(
@@ -309,7 +314,7 @@ impl Shell {
                 ),
             );
             self.refresh_u7();
-        } else if before != after {
+        } else if *before != after {
             let mut st = self.u7.borrow_mut();
             if let Some(url) = after.url.clone() {
                 st.address_draft = url;

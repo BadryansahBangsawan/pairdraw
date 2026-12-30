@@ -7,6 +7,7 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use app_documents::session::SESSION_STORAGE_KEY;
@@ -18,7 +19,7 @@ use takeover::{
 };
 
 use super::language::{fill, native, tr, tr_count};
-use super::windows::{self, EditorWindow};
+use super::windows::{self, when_free};
 use super::{PaletteItem, ToastTone};
 use crate::storage::LocalStorage;
 use crate::{MainWindow, StatesUi};
@@ -343,18 +344,9 @@ pub fn deliver() {
     }
     if landed {
         for window in windows::all() {
-            when_free(window, |shell| shell.refresh_home());
+            when_free(Rc::downgrade(&window.shell), |shell| shell.refresh_home());
         }
     }
-}
-
-/// Runs `work` on the window's shell, as soon as nothing else does.
-fn when_free(window: EditorWindow, work: impl FnOnce(&mut super::Shell) + 'static) {
-    if let Ok(mut shell) = window.shell.try_borrow_mut() {
-        work(&mut shell);
-        return;
-    }
-    slint::Timer::single_shot(windows::ASK_AGAIN, move || when_free(window, work));
 }
 
 fn finish(done: Done) {
@@ -393,7 +385,9 @@ fn finish(done: Done) {
     if !copies.is_empty()
         && let Some(window) = windows::front()
     {
-        when_free(window, move |shell| shell.list_brought_copies(&copies));
+        when_free(Rc::downgrade(&window.shell), move |shell| {
+            shell.list_brought_copies(&copies)
+        });
     }
     let then = with(|moves| moves.then.take());
     let asked = with(|moves| moves.asked);
@@ -421,7 +415,7 @@ fn next_or_nothing(asked: bool) {
     with(|moves| moves.asked = false);
     if asked {
         if let Some(window) = windows::front() {
-            when_free(window, |shell| {
+            when_free(Rc::downgrade(&window.shell), |shell| {
                 shell.toast(native("takeoverNothing"), ToastTone::Done);
             });
         }
@@ -465,7 +459,7 @@ fn store(
             }
             // Before anything writes what is open now over the list.
             if session && let Some(main) = windows::get(windows::MAIN_WINDOW_LABEL) {
-                when_free(main, |shell| shell.restore_session());
+                when_free(Rc::downgrade(&main.shell), |shell| shell.restore_session());
             }
             if any {
                 follow_settings(storage);
@@ -488,7 +482,7 @@ fn store(
 fn follow_settings(storage: &LocalStorage) {
     crate::web_fonts::follow_settings(storage);
     for window in windows::all() {
-        when_free(window, |shell| {
+        when_free(Rc::downgrade(&window.shell), |shell| {
             shell.reload_shared_settings();
             shell.load_mcp_settings();
         });
@@ -506,7 +500,7 @@ fn act() {
         (Card::Told(from, told), _) if !told.problems.is_empty() => run(from, true),
         (Card::Told(..), _) => {
             if let Some(window) = windows::front() {
-                when_free(window, |shell| shell.show_drafts());
+                when_free(Rc::downgrade(&window.shell), |shell| shell.show_drafts());
             }
             go_on();
         }

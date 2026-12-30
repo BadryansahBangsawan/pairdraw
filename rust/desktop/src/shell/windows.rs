@@ -10,7 +10,7 @@
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::path::PathBuf;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use super::Shell;
 use crate::MainWindow;
@@ -213,6 +213,38 @@ fn tell_storage_change(window: &EditorWindow) {
     });
 }
 
+/// Runs `work` on `shell` as soon as nothing else does. A timer can fire while the shell is busy: a script of a web view
+/// is waited for in the system's own loop, and on a Mac the display clock goes on in it.
+pub fn when_free(shell: Weak<RefCell<Shell>>, work: impl FnOnce(&mut Shell) + 'static) {
+    let Some(free) = shell.upgrade() else { return };
+    if let Ok(mut shell) = free.try_borrow_mut() {
+        return work(&mut shell);
+    }
+    slint::Timer::single_shot(ASK_AGAIN, move || when_free(shell, work));
+}
+
+/// One turn of the app's services in every window: saving, drafts, recovery copies, files that changed on disk and the
+/// page of the built-in browser. A busy window has its turn the next time.
+pub fn tick_services(now: std::time::Instant) {
+    for window in all() {
+        let hub = {
+            let Ok(mut shell) = window.shell.try_borrow_mut() else {
+                continue;
+            };
+            shell.tick_services(Some(now));
+            shell.browser_hub()
+        };
+        if hub.state.borrow().open {
+            // The page's events run in the system's loop, and an agent's call can come in it.
+            let before = hub.state.borrow().clone();
+            hub.pump();
+            when_free(Rc::downgrade(&window.shell), move |shell| {
+                shell.browser_pumped(&before)
+            });
+        }
+    }
+}
+
 /// Whether windows can be opened and closed here (`IS_TAURI`): not in a plain headless session.
 pub fn available() -> bool {
     with(|windows| windows.host.is_some())
@@ -375,10 +407,12 @@ pub fn open_files(files: &[PathBuf]) {
     }
     let Some(window) = front() else { return };
     bring_forward(&window);
-    let mut shell = window.shell.borrow_mut();
-    for file in files {
-        shell.open_file(file);
-    }
+    let files = files.to_vec();
+    when_free(Rc::downgrade(&window.shell), move |shell| {
+        for file in &files {
+            shell.open_file(file);
+        }
+    });
 }
 
 /// The window other than `label` that shows the file at `path`, and its tab.

@@ -1,9 +1,10 @@
 //! Toasts (`src/app/shell/ui.ts`, `AppToaster.vue`): short notices that stack over the dock,
 //! some with a button and some with a bar for work that is still running.
 
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::time::Duration;
 
+use super::windows::when_free;
 use super::{Shell, ToastTone, copy_to_clipboard, text_or};
 use crate::ToastData;
 
@@ -159,9 +160,7 @@ impl Shell {
         toast
             .timer
             .start(slint::TimerMode::SingleShot, duration, move || {
-                if let Some(shell) = shell.upgrade() {
-                    shell.borrow_mut().dismiss_toast(id);
-                }
+                when_free(Weak::clone(&shell), move |shell| shell.dismiss_toast(id));
             });
     }
 

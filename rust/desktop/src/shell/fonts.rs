@@ -18,6 +18,7 @@ use slint::{ComponentHandle as _, SharedString};
 
 use super::language::{native, tr_count};
 use super::panels::{num, selected_texts, shared, sync_rows};
+use super::windows::when_free;
 use super::{Shell, locale, text_or};
 use crate::web_fonts;
 use crate::{
@@ -1504,9 +1505,7 @@ impl Shell {
         ui.set_retry_label(say("retrying", "Retrying…"));
         let weak = self.self_ref.clone();
         slint::Timer::single_shot(std::time::Duration::from_millis(16), move || {
-            if let Some(shell) = weak.upgrade() {
-                shell.borrow_mut().load_missing_fonts();
-            }
+            when_free(weak, |shell| shell.load_missing_fonts());
         });
     }
 

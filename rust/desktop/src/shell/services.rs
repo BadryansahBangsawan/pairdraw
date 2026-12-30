@@ -28,6 +28,7 @@ use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
 use super::home::format_date_time;
 use super::settings::SettingsPage;
+use super::windows::when_free;
 use super::{Shell, ToastTone, copy_to_clipboard, text_or};
 use crate::RecoverySnapshotRowData;
 use crate::mcp::{
@@ -1759,10 +1760,10 @@ impl Shell {
                 slint::TimerMode::SingleShot,
                 std::time::Duration::from_millis(1500),
                 move || {
-                    if let Some(shell) = shell_weak.upgrade() {
-                        shell.borrow_mut().services_ui.mcp.endpoint_copied = false;
-                        shell.borrow().refresh_settings();
-                    }
+                    when_free(std::rc::Weak::clone(&shell_weak), |shell| {
+                        shell.services_ui.mcp.endpoint_copied = false;
+                        shell.refresh_settings();
+                    });
                 },
             );
             self.services_ui.mcp.endpoint_copy_timer = Some(timer);
@@ -1793,10 +1794,10 @@ impl Shell {
                 slint::TimerMode::SingleShot,
                 std::time::Duration::from_millis(1500),
                 move || {
-                    if let Some(shell) = shell_weak.upgrade() {
-                        shell.borrow_mut().services_ui.mcp.failure_copied = false;
-                        shell.borrow().refresh_settings();
-                    }
+                    when_free(std::rc::Weak::clone(&shell_weak), |shell| {
+                        shell.services_ui.mcp.failure_copied = false;
+                        shell.refresh_settings();
+                    });
                 },
             );
             self.services_ui.mcp.failure_copy_timer = Some(timer);
@@ -1929,8 +1930,10 @@ impl Shell {
             slint::TimerMode::Repeated,
             std::time::Duration::from_millis(25),
             move || {
-                if let Some(shell) = shell_weak.upgrade() {
-                    shell.borrow_mut().poll_mcp_workers();
+                if let Some(shell) = shell_weak.upgrade()
+                    && let Ok(mut shell) = shell.try_borrow_mut()
+                {
+                    shell.poll_mcp_workers();
                 }
             },
         );

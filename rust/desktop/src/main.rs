@@ -143,6 +143,10 @@ impl Shared {
     /// redraw when idle. Returns whether it drew: a picture of the window begun before then lacks it.
     fn draw(&mut self, ui: &MainWindow) -> bool {
         let dpr = self.dpr;
+        // In the middle of a change, which asks for a picture itself once it is done.
+        if self.workspace.try_borrow().is_err() {
+            return false;
+        }
         let Some(front) = self.front() else {
             return false;
         };
@@ -152,7 +156,9 @@ impl Shared {
         let Some(gpu) = self.gpu.as_mut() else {
             return false;
         };
-        let mut app = front.borrow_mut();
+        let Ok(mut app) = front.try_borrow_mut() else {
+            return false;
+        };
         if !app.dirty {
             return false;
         }
@@ -2572,13 +2578,7 @@ fn run_gui(options: &Options) -> Result<(), String> {
             std::time::Duration::from_millis(500),
             move || {
                 rest.look();
-                for window in windows::all() {
-                    let mut shell = window.shell.borrow_mut();
-                    shell.tick_services(Some(Instant::now()));
-                    if shell.browser_hub().state.borrow().open {
-                        shell.browser_pump();
-                    }
-                }
+                windows::tick_services(Instant::now());
             },
         );
     }

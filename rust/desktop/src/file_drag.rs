@@ -8,7 +8,9 @@ use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
 
-use pairdraw_desktop::{MainWindow, shell::Shell};
+use pairdraw_desktop::MainWindow;
+use pairdraw_desktop::shell::Shell;
+use pairdraw_desktop::shell::windows::when_free;
 use slint::winit_030::{WinitWindowAccessor as _, winit};
 use slint::{ComponentHandle as _, Timer, TimerMode};
 
@@ -74,7 +76,9 @@ impl FileDrag {
             .start(TimerMode::Repeated, LOOK_EVERY, move || {
                 if let (Some(window), Some(shell)) = (window.upgrade(), shell.upgrade()) {
                     let at = pointer(&window);
-                    let mut shell = shell.borrow_mut();
+                    let Ok(mut shell) = shell.try_borrow_mut() else {
+                        return;
+                    };
                     shell.files_dragged(&files.borrow().hovered, at);
                     shell.canvas_files_dragged(at);
                 }
@@ -88,12 +92,13 @@ impl FileDrag {
         let files = Rc::clone(&self.files);
         Timer::single_shot(Duration::ZERO, move || {
             let dropped = std::mem::take(&mut *files.borrow_mut()).dropped;
-            if let (Some(window), Some(shell)) = (window.upgrade(), shell.upgrade()) {
+            if let Some(window) = window.upgrade() {
                 let at = pointer(&window);
-                let mut shell = shell.borrow_mut();
-                // What the image well leaves goes to the canvas.
-                let left = shell.files_dropped(&dropped, at);
-                shell.canvas_files_dropped(&left, at);
+                when_free(shell, move |shell| {
+                    // What the image well leaves goes to the canvas.
+                    let left = shell.files_dropped(&dropped, at);
+                    shell.canvas_files_dropped(&left, at);
+                });
             }
         });
     }

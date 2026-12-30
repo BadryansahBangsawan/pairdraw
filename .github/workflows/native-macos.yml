@@ -111,6 +111,12 @@ jobs:
           node rust/desktop/packaging/check-mcp.mjs "$app/Contents/MacOS/pairdraw-desktop" rust/parity/fixtures/gold-preview.fig
         timeout-minutes: 15
 
+      - name: The download lives through a dialog of the system
+        run: |
+          app="$RUNNER_TEMP/unpacked/Pairdraw Native.app"
+          node rust/desktop/packaging/macos/check-dialog.mjs "$app/Contents/MacOS/pairdraw-desktop" rust/parity/fixtures/gold-preview.fig
+        timeout-minutes: 15
+
       - uses: actions/upload-artifact@v7
         with:
           name: pairdraw-native-macos

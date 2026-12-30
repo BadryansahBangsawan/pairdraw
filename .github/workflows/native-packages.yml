@@ -318,6 +318,7 @@ jobs:
               codesign --verify --strict --verbose=2 "$app/$mcp"
               [ "$(lipo -archs "$app/$mcp")" = "$(lipo -archs "$app/$PRODUCT_PROGRAM")" ]
               node "$check" "$app/$PRODUCT_PROGRAM" "$document"
+              node rust/desktop/packaging/macos/check-dialog.mjs "$app/$PRODUCT_PROGRAM" "$document"
               ;;
             Linux)
               open() {

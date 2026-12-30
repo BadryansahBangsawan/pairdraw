@@ -1064,6 +1064,32 @@ fn the_open_files_come_back_with_their_pages() {
     assert_eq!(tab_names(), ["Alpha"]);
 }
 
+fn a_start_that_ends_early_forgets_no_file() {
+    let dir = temp_dir("session-early");
+    let (alpha, beta) = (pen(&dir, "Alpha"), pen(&dir, "Beta"));
+    let recent = app_documents::recent::RECENT_DOCUMENTS_STORAGE_KEY;
+    let mut storage = recents(&[&beta, &alpha]);
+    storage.set(
+        SESSION,
+        &session_of(&[&alpha, &beta], 1).get(SESSION).expect("tabs"),
+    );
+    let (session, opened) = (storage.get(SESSION), storage.get(recent));
+    open(None, storage.clone());
+    shell().borrow_mut().restore_session();
+    for _ in 0..100 {
+        if !tab_names().is_empty() {
+            break;
+        }
+        wait(10);
+    }
+    assert_eq!(tab_names(), ["Alpha"], "the second one waits");
+    assert_eq!(storage.get(SESSION), session);
+    wait(1000);
+    assert_eq!(tab_names(), ["Alpha", "Beta"]);
+    // The person opened neither of them now.
+    assert_eq!(storage.get(recent), opened);
+}
+
 fn a_session_with_lost_files_opens_the_others() {
     let dir = temp_dir("session-lost");
     let (alpha, beta) = (pen(&dir, "Alpha"), pen(&dir, "Beta"));
@@ -1455,6 +1481,10 @@ fn home_tabs_layers_notices_and_toolbar() {
         (
             "the_open_files_come_back_with_their_pages",
             the_open_files_come_back_with_their_pages,
+        ),
+        (
+            "a_start_that_ends_early_forgets_no_file",
+            a_start_that_ends_early_forgets_no_file,
         ),
         (
             "a_session_with_lost_files_opens_the_others",

@@ -13,7 +13,8 @@ use super::{Shell, ToastTone, text_or, windows};
 
 #[derive(Default)]
 pub(super) struct Session {
-    /// Whether what is open is written down: not before the last session was read, nor once the window let go of it.
+    /// Whether what is open is written down: not before every file of the last session had its turn, nor once the
+    /// window let go of it.
     kept: bool,
     restoring: Option<Restoring>,
 }
@@ -42,7 +43,7 @@ impl Shell {
         if self.window_label() != windows::MAIN_WINDOW_LABEL {
             return;
         }
-        self.session.kept = true;
+        self.session.kept = false;
         let saved = self.workspace.borrow().stored(SESSION_STORAGE_KEY);
         match saved.as_deref().and_then(read_stored_session) {
             Some(saved) if !saved.tabs.is_empty() => {
@@ -56,13 +57,16 @@ impl Shell {
                 });
                 self.restore_soon();
             }
-            _ => self.remember_session(),
+            _ => {
+                self.session.kept = true;
+                self.remember_session();
+            }
         }
     }
 
     /// Writes down what is open. The stored list stays as it is while its files are still being opened.
     pub(super) fn remember_session(&mut self) {
-        if !self.session.kept || self.session.restoring.is_some() {
+        if !self.session.kept {
             return;
         }
         let mut workspace = self.workspace.borrow_mut();
@@ -169,7 +173,7 @@ impl Shell {
         let opened = if slowly {
             self.workspace.borrow_mut().begin_loading(path)
         } else {
-            self.workspace.borrow_mut().open_path(path)
+            self.workspace.borrow_mut().reopen_path(path)
         };
         if let Ok(tab) = &opened {
             if follows {
@@ -247,6 +251,7 @@ impl Shell {
             .borrow_mut()
             .registry
             .with_session_restore(|| preserved);
+        self.session.kept = true;
         self.remember_session();
         if !failed.is_empty() {
             let text = text_or(

@@ -201,6 +201,7 @@ impl Shell {
             // The tab was closed meanwhile.
             None => {}
             Some(Ok(())) => {
+                self.workspace.borrow_mut().remember_recent(path);
                 crate::diagnostics_events::document_open_completed(self);
                 self.after_tab_change();
                 self.offer_recovered(tab, path);

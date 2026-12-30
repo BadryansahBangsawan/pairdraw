@@ -386,6 +386,13 @@ impl Workspace {
     /// `openFileInNewTab(path)`: the untouched empty design in front takes the file, otherwise
     /// a new tab does; the file goes first in the recent list.
     pub fn open_path(&mut self, path: &str) -> Result<String, String> {
+        let id = self.reopen_path(path)?;
+        self.remember_recent(path);
+        Ok(id)
+    }
+
+    /// Opens a file of the last session. Nobody asked for it now, so the recent list stays as it is.
+    pub fn reopen_path(&mut self, path: &str) -> Result<String, String> {
         let app = self.read_path(path)?;
         let id = match self.blank_in_front() {
             Some(id) => id,
@@ -393,7 +400,6 @@ impl Workspace {
         };
         self.apps.insert(id.clone(), Rc::new(RefCell::new(app)));
         self.sync_tabs();
-        self.remember_recent(path);
         self.show_active();
         Ok(id)
     }
@@ -447,7 +453,6 @@ impl Workspace {
                 self.apps
                     .insert(tab_id.to_owned(), Rc::new(RefCell::new(app)));
                 self.sync_tabs();
-                self.remember_recent(path);
                 self.show_active();
                 Ok(())
             }

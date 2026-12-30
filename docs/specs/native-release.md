@@ -54,7 +54,8 @@ agent's settings, which the app whose switch was turned on last owns.
 ## 1.0.0
 
 1. **Lead:** as steps 2 to 4 above with `1.0.0`. The changelog gets one section against 0.22.5 in place of the beta's,
-   opened by a short highlights paragraph. The rehearsal now also prints `latest.json`.
+   opened by a short highlights paragraph. The sentences on 0.22.5 updating itself and on what comes
+   over are in `changes/native-app` and `changes/built-in-mcp` of the commit before `Release v1.0.0-beta.1`. The rehearsal now also prints `latest.json`.
 2. **Owner:** before publishing, checks that the draft is signed with the key 0.22.5 trusts:
 
    ```sh

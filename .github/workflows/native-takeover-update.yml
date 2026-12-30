@@ -141,6 +141,15 @@ jobs:
           env -u CARGO_TARGET_DIR node node_modules/@tauri-apps/cli/tauri.js bundle --target "$RELEASE_TARGET" \
             --no-binary-patching --config release-build-config.json
           bun tools/release/release-packages/src/native/collect.ts
+      - name: Keep the program as it was built, with the names of its functions
+        if: runner.os == 'Linux'
+        run: objcopy --strip-debug "$CARGO_TARGET_DIR/$RELEASE_TARGET/release/pairdraw-desktop" named-program
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Linux'
+        with:
+          name: update-named-program
+          path: named-program
+          retention-days: 14
       - uses: actions/upload-artifact@v7
         with:
           name: update-package-${{ runner.os }}
@@ -333,6 +342,12 @@ jobs:
           path: ${{ runner.temp }}/packages
           run-id: ${{ inputs.packages_run || github.run_id }}
           github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: update-named-program
+          path: ${{ runner.temp }}/packages
+          run-id: ${{ inputs.packages_run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Fetch 0.22.5 and start an X server
         env:
           GH_TOKEN: ${{ github.token }}
@@ -346,6 +361,8 @@ jobs:
         env:
           IMAGE: ${{ matrix.image }}
           RECOMMENDS: ${{ matrix.recommends }}
+          # A push whose message holds the line "Forty starts" starts the app that often in a row.
+          STARTS: ${{ contains(github.event.head_commit.message, 'Forty starts') && '40' || '1' }}
         run: |
           cat > "$RUNNER_TEMP/packages/bare.sh" <<'SCRIPT'
           set -eux
@@ -372,11 +389,32 @@ jobs:
               rpm -q pairdraw
               rpm -q libxkbcommon-x11-0 || true ;;
           esac
-          mkdir -p /tmp/check /tmp/home
-          cp /fixtures/gold-preview.fig /tmp/check/
-          HOME=/tmp/home DISPLAY=:99 PAIRDRAW_DESKTOP_CHECK=/tmp/check PAIRDRAW_DESKTOP_FRAMES=60 \
-            timeout 600 /usr/bin/Pairdraw --size 1100x700 /tmp/check/gold-preview.fig 2>&1 | tee /tmp/run.log
-          grep -q '^CHECK ok' /tmp/run.log
+          # What a program that dies leaves, read by a debugger that the system gets only then.
+          stacks() {
+            case $IMAGE in
+              ubuntu* | debian*) apt-get install -qy --no-install-recommends gdb > /dev/null ;;
+              fedora*) dnf install -y gdb > /dev/null ;;
+              *) zypper --non-interactive install --no-recommends gdb > /dev/null ;;
+            esac
+            for core in /tmp/core.*; do
+              gdb -q -batch -ex 'thread apply all bt 40' /packages/named-program "$core" 2> /dev/null || true
+            done
+          }
+          ulimit -c unlimited
+          for turn in $(seq "$STARTS"); do
+            rm -rf /tmp/check /tmp/home
+            mkdir -p /tmp/check /tmp/home
+            cp /fixtures/gold-preview.fig /tmp/check/
+            HOME=/tmp/home DISPLAY=:99 PAIRDRAW_DESKTOP_CHECK=/tmp/check PAIRDRAW_DESKTOP_FRAMES=60 \
+              timeout 600 /usr/bin/Pairdraw --size 1100x700 /tmp/check/gold-preview.fig 2>&1 | tee /tmp/run.log
+            if ! grep -q '^CHECK ok' /tmp/run.log; then
+              echo "The app failed at start $turn of $STARTS"
+              stacks
+              exit 1
+            fi
+          done
           SCRIPT
-          docker run --rm --network host -e IMAGE -e RECOMMENDS -v "$RUNNER_TEMP/packages:/packages:ro" \
-            -v "$PWD/rust/parity/fixtures:/fixtures:ro" "$IMAGE" bash /packages/bare.sh
+          sudo sysctl -w kernel.core_pattern=/tmp/core.%p
+          docker run --rm --network host --ulimit core=-1 -e IMAGE -e RECOMMENDS -e STARTS \
+            -v "$RUNNER_TEMP/packages:/packages:ro" -v "$PWD/rust/parity/fixtures:/fixtures:ro" \
+            "$IMAGE" bash /packages/bare.sh

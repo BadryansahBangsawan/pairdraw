@@ -521,7 +521,8 @@ component SettingsRow inherits Rectangle {
             }
         }
         if root.under: HorizontalLayout {
-            padding-left: root.entry.has-icon ? 32px : 4px;
+            // Below the words, or further to the left where that is too narrow.
+            padding-left: root.entry.has-icon ? max(4px, min(32px, root.width - 4px - root.control)) : 4px;
             padding-bottom: 8px;
             alignment: start;
             RowControl { entry: root.entry; }

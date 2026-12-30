@@ -79,7 +79,7 @@ pub(crate) fn store<M: Serialize>(
 }
 
 /// Removes what a killed copy of `id` left in `folder`: a document without its meta, and the parts
-/// of one that was still being written. Nothing lists either, and they may be large.
+/// of either that were still being written. Nothing lists either, and they may be large.
 pub(crate) fn clear_unfinished(folder: &Path, id: &str) {
     let digits = |text: &str| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
     for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
@@ -88,7 +88,8 @@ pub(crate) fn clear_unfinished(folder: &Path, id: &str) {
         let generation = |name: &str| -> Option<String> {
             let rest = name.strip_prefix(id)?.strip_prefix('.')?;
             let (generation, ending) = rest.split_once('.')?;
-            (digits(generation) && ending.starts_with("fig")).then(|| generation.to_owned())
+            let ours = ending.starts_with("fig") || ending.starts_with("json");
+            (digits(generation) && ours).then(|| generation.to_owned())
         };
         let unfinished = match name.strip_prefix('.') {
             Some(part) => part.ends_with(".tmp") && generation(part).is_some(),
@@ -216,9 +217,11 @@ mod tests {
         for name in [
             "d1.0.fig",
             ".d1.1.fig.77.3.tmp",
+            ".d1.0.json.77.4.tmp",
             // Not of this draft, or not unfinished.
             "d10.0.fig",
             ".d10.1.fig.77.3.tmp",
+            ".d10.0.json.77.4.tmp",
             "d1.x.fig",
         ] {
             fs::write(folder.join(name), b"part").unwrap();
@@ -228,6 +231,7 @@ mod tests {
         assert_eq!(
             scratch.names(),
             [
+                ".d10.0.json.77.4.tmp",
                 ".d10.1.fig.77.3.tmp",
                 "d1.0.fig",
                 "d1.0.json",

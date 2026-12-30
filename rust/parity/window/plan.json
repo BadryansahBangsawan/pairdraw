@@ -1,10 +1,10 @@
 {
+  "from_macos": 52734151838,
   "linux": [],
   "windows": [],
   "macos": [
-    {
-      "name": "dialog",
-      "run": "-c \"import glob, subprocess, sys; sys.exit(subprocess.call(['node', '../../desktop/packaging/macos/check-dialog.mjs', glob.glob(sys.argv[1] + '/*.app/Contents/MacOS/pairdraw-desktop')[0], '../fixtures/gold-preview.fig']))\""
-    }
+    { "name": "dialog", "run": "dialog.py" },
+    { "name": "dialog, moving", "run": "dialog.py --motion" },
+    { "name": "dialog by key", "run": "dialog.py --motion --key" }
   ]
 }

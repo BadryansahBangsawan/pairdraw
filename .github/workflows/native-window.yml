@@ -39,8 +39,8 @@ jobs:
           for system in linux windows macos; do
             echo "$system=$(jq -c ".$system // []" rust/parity/window/plan.json)" >> "$GITHUB_OUTPUT"
           done
-          # The newest run of native-macos.yml that has the Mac app.
-          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/native-macos.yml/runs?branch=$GITHUB_REF_NAME&per_page=15" --jq '.workflow_runs[].id'); do
+          # The Mac app of the run `from_macos` names, or of the newest run of native-macos.yml that has one.
+          for run in $(jq -r '.from_macos // empty' rust/parity/window/plan.json) $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/native-macos.yml/runs?branch=$GITHUB_REF_NAME&per_page=15" --jq '.workflow_runs[].id'); do
             app=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=100" \
               --jq '[.artifacts[]|select(.expired|not)|select(.name == "pairdraw-native-macos")]|length')
             [ "$app" = 0 ] || { echo "run_macos=$run" >> "$GITHUB_OUTPUT"; echo "the Mac app of run $run"; break; }

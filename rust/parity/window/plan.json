@@ -1,28 +1,10 @@
 {
-  "from": 52436764046,
-  "linux": [
+  "linux": [],
+  "windows": [],
+  "macos": [
     {
-      "name": "files",
-      "run": "measure.py --only start,files --runs 5",
-      "minutes": 200,
-      "files": true,
-      "web": "--only start,files --runs 5"
-    },
-    {
-      "name": "big",
-      "run": "measure.py --only big --runs 5",
-      "minutes": 350,
-      "files": true,
-      "web": "--only big --runs 5"
+      "name": "dialog",
+      "run": "-c \"import glob, subprocess, sys; sys.exit(subprocess.call(['node', '../../desktop/packaging/macos/check-dialog.mjs', glob.glob(sys.argv[1] + '/*.app/Contents/MacOS/pairdraw-desktop')[0], '../fixtures/gold-preview.fig']))\""
     }
-  ],
-  "windows": [
-    {
-      "name": "files",
-      "run": "measure.py --only start,files,big --runs 5",
-      "minutes": 350,
-      "files": true
-    }
-  ],
-  "macos": []
+  ]
 }

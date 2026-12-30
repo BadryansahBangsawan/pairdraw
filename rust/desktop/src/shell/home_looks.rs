@@ -291,11 +291,19 @@ fn look_at(
         };
         let drawn =
             core_export::render_nodes(graph, page, Some(&id), std::slice::from_ref(&id), &options);
-        let Some(pixels) = drawn.ok().flatten().and_then(|png| decode(&png)) else {
+        let Some(mut pixels) = drawn.ok().flatten().and_then(|png| decode(&png)) else {
             break;
         };
         // A frame without a fill and with nothing in it would be a gap on Home: it stands there as an empty sheet.
         let seen = pixels.as_slice().iter().any(|pixel| pixel.a != 0);
+        // One with something in it lies on the colour of its page, as in the design: dark words would be lost on a
+        // dark Home.
+        if seen && is_clear(graph, &id) {
+            lay_on(
+                &mut pixels,
+                &pairdraw_renderer::export::page_color(graph, page),
+            );
+        }
         let picture = if seen { pixels } else { Pixels::new(0, 0) };
         read.frames
             .push((bounds[2] as f32, bounds[3] as f32, picture));
@@ -312,6 +320,24 @@ fn look_at(
     }
     read.words.extend(notes(graph));
     Some(read)
+}
+
+/// Whether the frame has no fill that shows.
+fn is_clear(graph: &Graph, frame: &JsString) -> bool {
+    let fills = graph.node(frame).and_then(|node| node.fills.value());
+    !fills.is_some_and(|fills| fills.iter().any(|fill| fill.visible && fill.opacity > 0.0))
+}
+
+fn lay_on(pixels: &mut Pixels, color: &scene_graph::types::Color) {
+    let part = |value: f64| (value.clamp(0.0, 1.0) * 255.0).round() as u32;
+    let (r, g, b) = (part(color.r), part(color.g), part(color.b));
+    for pixel in pixels.make_mut_slice() {
+        let alpha = u32::from(pixel.a);
+        let over = |top: u8, below: u32| {
+            ((u32::from(top) * alpha + below * (255 - alpha) + 127) / 255) as u8
+        };
+        *pixel = slint::Rgba8Pixel::new(over(pixel.r, r), over(pixel.g, g), over(pixel.b, b), 255);
+    }
 }
 
 fn words_in(graph: &mut Graph, frame: &JsString, at: usize, bounds: [f64; 4], out: &mut Vec<Word>) {
@@ -404,6 +430,11 @@ mod tests {
             {"type":"frame","id":"a","name":"Clear","x":0,"y":0,"width":250,"height":520,"layout":"none","children":[]}]}"#;
         let look = |text: &str| look_at(|| Document::open_pen("Clear", text), SMALL).expect("read");
         assert_eq!(look(clear).frames[0].2.width(), 0);
+        // With something in it, it lies on its page.
+        let dot = r##""children":[{"type":"rectangle","id":"r","x":0,"y":0,"width":9,"height":9,"fill":"#000000"}]"##;
+        let drawn = look(&clear.replace(r#""children":[]"#, dot));
+        let last = drawn.frames[0].2.as_slice().last().copied().expect("pixel");
+        assert_eq!((last.r, last.g, last.b, last.a), (245, 245, 245, 255));
         assert!(look(KOPI).frames[0].2.width() > 0);
     }
 

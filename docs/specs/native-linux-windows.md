@@ -619,6 +619,15 @@ damaged files with that of `d1a6e26b`.
   34 times the old and 32 and 26 times the new. macOS ([52186552928](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52186552928), the package of `c372509f`): 29 times the old and 31 times the new one on both files. Kills left up to ten temporary files; the next save removes them.
 - **Damaged files.** 133 cut, altered and hostile files. Linux opened 23 and refused 110 with words, the slowest answer
   after 2.3 s; Windows opened 21 and refused 112; macOS opened 23 and refused 110. No crash, and no file wrote outside its folder.
+- **One start that died, cause unknown.** In the update test of `35b794ec` the app ended two seconds after its start in
+  a bare Ubuntu 22.04, with "free(): corrupted unsorted chunks" from glibc
+  ([run 52681239473](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52681239473)). It did not come back:
+  400 starts in ten bare systems, 80 of them Ubuntu 22.04, passed on `f0e82638`
+  ([run 52698805629](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52698805629)), and so did over 1,000 in
+  containers of the same system elsewhere. Valgrind finds no wrong access and no race in the C and C++ code of a start.
+  The search found another fault, repaired in `bc054044`: libraries of the system called the SQLite, FreeType and WebP
+  in the program. A start does not come through there, so this is not known to be the cause. That test now prints the
+  stacks of a start that fails; the line "Forty starts" in a commit message repeats it.
 - **Two hours of editing on Linux.** Passed with the package of `cfde9660` ([run 52225973873](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52225973873)): 268
   rounds of opening, drawing, typing, copying, undoing, zooming, an agent's work, exporting, saving and closing. 36
   handles, 26 threads and 26.9 s a round all along; 794 MB in the second quarter, 800 MB in the last.

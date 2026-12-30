@@ -1,9 +1,11 @@
 {
-  "from_macos": 52803163471,
+  "from_macos": 52734151838,
   "linux": [],
   "windows": [],
   "macos": [
-    { "name": "dialog", "run": "dialog.py" },
-    { "name": "dialog by key", "run": "dialog.py --key" }
+    {
+      "name": "crashes",
+      "run": "dialog.py --crashes"
+    }
   ]
 }

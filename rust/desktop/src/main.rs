@@ -2133,6 +2133,7 @@ fn run_gui(options: &Options) -> Result<(), String> {
     windows::register(main);
     if check_dir.is_none() {
         shell.borrow_mut().open_all_at_start(&options.files);
+        shell.borrow_mut().restore_session();
     }
     #[cfg(not(target_os = "macos"))]
     if let Some(running) = running {

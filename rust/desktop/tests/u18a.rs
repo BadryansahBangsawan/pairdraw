@@ -1006,6 +1006,144 @@ fn a_launch_opens_every_file_it_names() {
     assert!(title.contains("Half.pen"), "{title}");
 }
 
+const SESSION: &str = app_documents::session::SESSION_STORAGE_KEY;
+
+fn session_of(paths: &[&str], active: usize) -> LocalStorage {
+    let tabs: Vec<serde_json::Value> = paths
+        .iter()
+        .map(|path| serde_json::json!({ "path": path }))
+        .collect();
+    let mut storage = LocalStorage::memory();
+    storage.set(
+        SESSION,
+        &serde_json::json!({ "tabs": tabs, "activeIndex": active }).to_string(),
+    );
+    storage
+}
+
+fn front_path() -> Option<String> {
+    headless_app().and_then(|app| app.borrow().path.clone())
+}
+
+fn the_open_files_come_back_with_their_pages() {
+    let dir = temp_dir("session");
+    let alpha = pen(&dir, "Alpha");
+    let beta = dir.join("Beta.fig").to_string_lossy().into_owned();
+    let storage = LocalStorage::memory();
+    open(None, storage.clone());
+    shell().borrow_mut().restore_session();
+    shell().borrow_mut().dispatch("new");
+    window().global::<Panels>().invoke_add_page();
+    let page = headless_app().expect("app").borrow().page_id.clone();
+    let saved = headless_app().expect("app").borrow_mut().save_to(&beta);
+    saved.expect("save");
+    shell().borrow_mut().open_path(&alpha);
+    // A design without a file is a draft on Home, not a part of the session.
+    shell().borrow_mut().dispatch("new");
+    draw();
+    let tab = shell().borrow().workspace.borrow().document_tabs()[0]
+        .0
+        .clone();
+    shell().borrow_mut().select_tab(&tab);
+    assert_eq!(front_path().as_deref(), Some(beta.as_str()));
+
+    open(None, storage.clone());
+    assert!(tab_names().is_empty(), "the window shows first");
+    shell().borrow_mut().restore_session();
+    assert!(tab_names().is_empty(), "the window shows first");
+    wait(1000);
+    assert_eq!(tab_names(), ["Beta", "Alpha"]);
+    assert_eq!(front_path().as_deref(), Some(beta.as_str()));
+    assert_eq!(headless_app().expect("app").borrow().page_id, page);
+    // A closed file stays closed.
+    let front = active_tab();
+    shell().borrow_mut().close_tab(&front);
+    open(None, storage);
+    shell().borrow_mut().restore_session();
+    wait(1000);
+    assert_eq!(tab_names(), ["Alpha"]);
+}
+
+fn a_session_with_lost_files_opens_the_others() {
+    let dir = temp_dir("session-lost");
+    let (alpha, beta) = (pen(&dir, "Alpha"), pen(&dir, "Beta"));
+    let half = pen(&dir, "Half");
+    std::fs::write(&half, r#"{"version":"2.8","chil"#).expect("write");
+    let gone = dir.join("Gone.pen").to_string_lossy().into_owned();
+    let drive = dir.join("drive/Plan.pen").to_string_lossy().into_owned();
+    let storage = session_of(&[&gone, &alpha, &half, &drive, &beta], 1);
+    open(None, storage.clone());
+    shell().borrow_mut().restore_session();
+    wait(1000);
+    assert_eq!(tab_names(), ["Alpha", "Beta"]);
+    assert_eq!(front_path().as_deref(), Some(alpha.as_str()));
+    let told = "Couldn’t reopen Gone.pen, Half.pen, Plan.pen from your last session.";
+    assert!(shows(told));
+    // What may come back is tried again, and not told a second time.
+    let kept = storage.get(SESSION).expect("session");
+    assert!(!kept.contains("Gone.pen"), "{kept}");
+    assert!(
+        kept.contains("Half.pen") && kept.contains("Plan.pen"),
+        "{kept}"
+    );
+    open(None, storage);
+    shell().borrow_mut().restore_session();
+    wait(1000);
+    assert_eq!(tab_names(), ["Alpha", "Beta"]);
+    assert!(!shows(told));
+}
+
+fn a_launch_with_a_file_keeps_it_in_front_of_the_session() {
+    let dir = temp_dir("session-launch");
+    let (alpha, beta) = (pen(&dir, "Alpha"), pen(&dir, "Beta"));
+    let large = dir.join("Large.pen");
+    let padding = " ".repeat(1_100_000);
+    std::fs::write(&large, format!("{EMPTY_PEN}{padding}")).expect("write");
+    let large = large.to_string_lossy().into_owned();
+    open(None, session_of(&[&large, &beta], 0));
+    shell().borrow_mut().set_loading_screen(true);
+    shell()
+        .borrow_mut()
+        .open_all_at_start(std::slice::from_ref(&alpha));
+    shell().borrow_mut().restore_session();
+    wait(1000);
+    assert_eq!(tab_names(), ["Alpha", "Large", "Beta"]);
+    assert_eq!(front_path().as_deref(), Some(alpha.as_str()));
+}
+
+/// "We kept your work" stays while the files open, and a file of the session offers its own changes.
+fn the_session_comes_back_behind_the_kept_work() {
+    let dir = temp_dir("session-kept");
+    let (alpha, beta) = (pen(&dir, "Alpha"), pen(&dir, "Beta"));
+    open(None, session_of(&[&alpha, &beta], 1));
+    let mut store = RecoveryStoreHandle::with_dir(dir.join("recovery"));
+    store
+        .write(desktop_services::recovery::RecoverySnapshotInput {
+            id: "kept".to_owned(),
+            document_name: "Untitled".to_owned(),
+            fig_bytes: vec![1, 2, 3],
+            source: None,
+        })
+        .expect("copy");
+    shell().borrow().workspace.borrow_mut().recovery_store = store;
+    shell().borrow_mut().open_all_at_start(&[]);
+    assert!(shell().borrow().recovery_dialog_open());
+    shell().borrow_mut().restore_session();
+    wait(1000);
+    assert_eq!(tab_names(), ["Alpha", "Beta"]);
+    assert_eq!(front_path().as_deref(), Some(beta.as_str()));
+    assert!(shell().borrow().recovery_dialog_open());
+
+    let (path, store_dir) = file_with_backup("session-offer");
+    open(None, session_of(&[&path], 0));
+    shell().borrow().workspace.borrow_mut().recovery_store =
+        RecoveryStoreHandle::with_dir(store_dir);
+    shell().borrow_mut().open_all_at_start(&[]);
+    shell().borrow_mut().restore_session();
+    wait(1000);
+    assert!(shows("Recovered changes"));
+}
+
 fn recovered_changes_can_be_dropped_or_saved_beside_the_file() {
     let (path, store_dir) = file_with_backup("drop");
     let before = shapes_in(&path);
@@ -1313,6 +1451,22 @@ fn home_tabs_layers_notices_and_toolbar() {
         (
             "a_launch_opens_every_file_it_names",
             a_launch_opens_every_file_it_names,
+        ),
+        (
+            "the_open_files_come_back_with_their_pages",
+            the_open_files_come_back_with_their_pages,
+        ),
+        (
+            "a_session_with_lost_files_opens_the_others",
+            a_session_with_lost_files_opens_the_others,
+        ),
+        (
+            "a_launch_with_a_file_keeps_it_in_front_of_the_session",
+            a_launch_with_a_file_keeps_it_in_front_of_the_session,
+        ),
+        (
+            "the_session_comes_back_behind_the_kept_work",
+            the_session_comes_back_behind_the_kept_work,
         ),
         (
             "recovered_changes_can_be_dropped_or_saved_beside_the_file",

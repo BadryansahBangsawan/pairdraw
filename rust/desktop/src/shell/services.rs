@@ -1318,6 +1318,9 @@ impl Shell {
         for (_, _, app) in &open {
             self.persist_draft(app);
         }
+        // The pages on show are part of the session, also one chosen a moment ago.
+        self.workspace.borrow_mut().sync_tabs();
+        self.remember_session();
         let docs: Vec<(i64, String, String, bool)> = self
             .workspace
             .borrow()

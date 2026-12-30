@@ -78,6 +78,7 @@ mod reorder;
 mod search;
 mod selection_bar;
 pub mod services;
+mod session;
 pub mod settings;
 mod sh;
 mod side_layout;
@@ -1100,6 +1101,7 @@ pub struct Shell {
     /// Whether the window has drawn a picture.
     drawn: Rc<std::cell::Cell<bool>>,
     troubles: states::Troubles,
+    session: session::Session,
     settings_open: bool,
     settings: settings::SettingsState,
     /// The tab whose close waits on the unsaved-changes prompt.
@@ -2534,6 +2536,7 @@ pub fn install(
             loading_screen: false,
             drawn: Rc::new(std::cell::Cell::new(true)),
             troubles: states::Troubles::default(),
+            session: session::Session::default(),
             settings_open: false,
             settings: settings::SettingsState::default(),
             pending_close: None,

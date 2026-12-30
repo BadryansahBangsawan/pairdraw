@@ -720,7 +720,10 @@ fn settings_come_under_the_keys_this_app_reads() {
         ("pairdraw:openrouter-api-key", "sk-secret"),
         ("ai-key:openai", "sk-secret"),
         ("pairdraw:cloud-servers", "[]"),
-        ("pairdraw:session-tabs", "[]"),
+        (
+            "pairdraw:session-tabs",
+            "{\"tabs\":[{\"path\":\"/a/Menu.fig\",\"pageId\":\"0:1\"}],\"activeIndex\":0}",
+        ),
     ]);
     let expected = [
         ("pairdraw:font-providers", "{\"google\":false}"),
@@ -730,6 +733,10 @@ fn settings_come_under_the_keys_this_app_reads() {
             "{\"catalogSource\":\"local\",\"priorities\":{\"a\":2}}",
         ),
         ("pairdraw:locale", "de"),
+        (
+            "pairdraw:session-tabs",
+            "{\"tabs\":[{\"path\":\"/a/Menu.fig\",\"pageId\":\"0:1\"}],\"activeIndex\":0}",
+        ),
         ("pairdraw:theme", "light"),
     ];
     let expected = expected.map(|(key, value)| (key.to_owned(), value.to_owned()));

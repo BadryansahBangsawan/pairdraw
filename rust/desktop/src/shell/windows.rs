@@ -297,6 +297,9 @@ pub fn show_main_window() -> Result<(), String> {
         }
         host.destroy(parked);
     }
+    if let Some(main) = get(MAIN_WINDOW_LABEL) {
+        main.shell.borrow_mut().restore_session();
+    }
     Ok(())
 }
 
@@ -565,6 +568,7 @@ impl Shell {
         let closing = std::mem::take(&mut services.closing_window);
         let quitting = std::mem::take(&mut services.quitting);
         if closing && agreed {
+            self.leave_session();
             // Leaving counts as this window's yes to a quit that is waiting for it.
             close(self);
         } else if quitting {

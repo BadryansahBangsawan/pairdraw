@@ -49,6 +49,7 @@ impl Shell {
     /// Writes the tabs, Home and the menus after anything in the workspace changed.
     pub fn refresh_workspace(&mut self) {
         self.workspace.borrow_mut().sync_tabs();
+        self.remember_session();
         self.refresh_tabs();
         self.refresh_home();
         self.refresh_menu();

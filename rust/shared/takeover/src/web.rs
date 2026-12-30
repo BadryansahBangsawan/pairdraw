@@ -63,7 +63,7 @@ enum Pass {
 const LIBRARY_PREFERENCES: &str = "pairdraw:library-preferences";
 
 /// The settings that mean the same here, under the same key and in the same shape.
-const SAME: [&str; 27] = [
+const SAME: [&str; 28] = [
     "pairdraw:code-icon-package",
     "pairdraw:diagnostics-enabled",
     "pairdraw:diagnostics-retention",
@@ -87,6 +87,8 @@ const SAME: [&str; 27] = [
     "pairdraw:preferences:v1",
     "pairdraw:recent-documents",
     "pairdraw:recent-icons",
+    // The files that were open, which the first start opens again.
+    "pairdraw:session-tabs",
     "pairdraw:theme",
     "pairdraw:vectorize:provider",
     LIBRARY_PREFERENCES,

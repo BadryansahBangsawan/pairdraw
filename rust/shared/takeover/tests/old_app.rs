@@ -56,13 +56,16 @@ fn everything_of_the_released_app_comes() {
     assert_eq!(stored["pairdraw:locale"], old("pairdraw-locale"));
     assert_eq!(stored["pairdraw:theme"], old("pairdraw:theme"));
     let json = |text: &str| serde_json::from_str::<Value>(text).unwrap();
-    for key in ["pairdraw:preferences:v1", "pairdraw:recent-documents"] {
+    // The files that were open come back at the first start.
+    let tabs = "pairdraw:session-tabs";
+    for key in ["pairdraw:preferences:v1", "pairdraw:recent-documents", tabs] {
         assert_eq!(json(&stored[key]), json(old(key)), "{key}");
     }
     for key in stored.keys() {
         let known = expected["localStorage"].get(key).is_some();
         assert!(known || key == "pairdraw:locale", "{key} is new");
-        assert!(!key.contains("cloud") && !key.contains("session"), "{key}");
+        let session = key.contains("session") && key != tabs;
+        assert!(!key.contains("cloud") && !session, "{key}");
     }
 
     let outcome = takeover.documents(&mut |_, _| {});

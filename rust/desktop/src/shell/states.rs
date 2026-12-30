@@ -18,7 +18,7 @@ const LARGE_FILE_BYTES: u64 = 1024 * 1024;
 /// Time for the window to draw the loading screen before the document is read.
 const LOADING_FRAME: Duration = Duration::from_millis(50);
 /// So often it waits that long again while the window has drawn nothing yet: a minimized one may never.
-const LOADING_FRAMES: u32 = 200;
+pub(super) const LOADING_FRAMES: u32 = 200;
 /// `storage-key` of `ColorSpaceBanner.vue`.
 const NOTICE_STORAGE_KEY: &str = "wide-gamut-banner-dismissed";
 
@@ -134,12 +134,19 @@ pub(super) struct Troubles {
     learning: Option<usize>,
 }
 
+impl Troubles {
+    /// The window explains a damaged file now.
+    pub(super) fn explaining(&self) -> bool {
+        self.damaged.is_some()
+    }
+}
+
 fn notification(key: &str, fallback: &str) -> String {
     text_or("notifications", key, fallback)
 }
 
 /// Calls `next` a moment after the window has drawn, which shows the picture.
-fn after_a_picture(drawn: Rc<Cell<bool>>, times: u32, next: impl FnOnce() + 'static) {
+pub(super) fn after_a_picture(drawn: Rc<Cell<bool>>, times: u32, next: impl FnOnce() + 'static) {
     let had = drawn.get();
     slint::Timer::single_shot(LOADING_FRAME, move || {
         if had || times == 0 {

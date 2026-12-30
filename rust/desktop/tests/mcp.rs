@@ -16,6 +16,7 @@ use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_mcp_manifest::MCP_VERSION;
 use pairdraw_mcp_server::{ToolCallReply, ToolCallRequest};
 use serde_json::{Value, json};
+use slint::ComponentHandle as _;
 use ui_theme::theme::AppTheme;
 
 fn http_request_full(
@@ -783,6 +784,17 @@ fn settings_and_app_only_commands_act_on_real_window() {
         .borrow()
         .browser_hub()
         .set_webview(test_webview.clone());
+    // A page nobody answers for is a notice, not the end of the app.
+    shell
+        .borrow_mut()
+        .browser_submit_address("http://127.0.0.1:1/");
+    assert!(!shell.borrow().browser_hub().state.borrow().loading);
+    let ui = pairdraw_desktop::headless_window().expect("window");
+    assert_eq!(
+        ui.global::<pairdraw_desktop::U7>().get_notice_tone(),
+        2,
+        "the notice is an error"
+    );
     shell.borrow_mut().browser_submit_address(&page_url);
     assert!(shell.borrow().browser_hub().state.borrow().open);
 

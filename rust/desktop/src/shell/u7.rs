@@ -343,13 +343,18 @@ impl Shell {
             }
         };
         let webview = self.browser.webview();
+        let opened = open_browser_window(
+            webview.as_ref(),
+            &mut self.browser.state.borrow_mut(),
+            &request,
+        );
+        if let Err(err) = opened {
+            self.set_browser_notice(2, command_failed(&err));
+            self.refresh_u7();
+            return;
+        }
         let (device_id, zoom) = {
-            let mut state = self.browser.state.borrow_mut();
-            if let Err(err) = open_browser_window(webview.as_ref(), &mut state, &request) {
-                self.set_browser_notice(2, command_failed(&err));
-                self.refresh_u7();
-                return;
-            }
+            let state = self.browser.state.borrow();
             (state.device.clone(), state.zoom)
         };
         self.u7.borrow_mut().address_draft = request;

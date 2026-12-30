@@ -826,7 +826,9 @@ fn the_smallest_window_holds_the_controls_of_settings() {
         let rows = groups.row_data(0).expect("a group").rows;
         let section = rows
             .iter()
-            .find(|row| row.combos.row_count() == 1 && row.spoken == "Shift+S")
+            .find(|row| {
+                row.combos.row_count() == 1 && ["Shift+S", "⇧S"].contains(&row.spoken.as_str())
+            })
             .expect("Section");
         // The search brings its row to the top of the page.
         keys.invoke_query_edited(section.label.clone());

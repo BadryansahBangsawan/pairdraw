@@ -6,7 +6,9 @@
 // of its own for the dialog, in which the app's timers and drawing go on. The dialog stays open for longer than those
 // wait, Escape closes it, and the app must answer the agent as before. Then the app is ended as by a crash several
 // times: macOS may not ask whether to open the windows again, which keeps the app from answering.
-// It presses the menu with System Events, which the machine must allow (Privacy & Security > Accessibility).
+// It presses the menu with System Events, which the machine must allow (Privacy & Security > Accessibility). "Reduce
+// motion" must be off (Accessibility > Display; GitHub's machines have it on): the label stands still with it, so does the
+// app during the dialog, and an app that ends there would pass.
 import { execFile, execFileSync } from 'node:child_process'
 import { copyFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
@@ -31,6 +33,11 @@ const CRASHES = 3
 
 const [app, original] = process.argv.slice(2).map((path) => resolve(path))
 if (!app || !original) throw new Error('usage: node check-dialog.mjs <app program> <document>')
+
+const stillness =
+  'ObjC.import("AppKit"); $.NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion'
+const still = execFileSync('osascript', ['-l', 'JavaScript', '-e', stillness], { encoding: 'utf8' })
+if (still.trim() !== 'false') throw new Error('"Reduce motion" is on, so nothing would move')
 
 // The app saves what the agent draws.
 const document = join(home, basename(original))

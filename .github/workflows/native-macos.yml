@@ -114,6 +114,7 @@ jobs:
       - name: The download lives through a dialog of the system
         run: |
           app="$RUNNER_TEMP/unpacked/Pairdraw Native.app"
+          defaults write com.apple.universalaccess reduceMotion -bool false
           node rust/desktop/packaging/macos/check-dialog.mjs "$app/Contents/MacOS/pairdraw-desktop" rust/parity/fixtures/gold-preview.fig
         timeout-minutes: 15
 

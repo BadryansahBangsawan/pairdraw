@@ -9,8 +9,8 @@ use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use pairdraw_desktop::shell::keymap::as_shown_here as here;
 use pairdraw_desktop::shell::keys::{Held, KeyInput, before_key};
 use pairdraw_desktop::{
-    App, MainWindow, MenuModel, Modifiers, Panels, PointerKind, UI5, headless_app, headless_shell,
-    headless_window,
+    App, Boards, Comp, Fonts, Icons, MainWindow, MenuModel, Modifiers, Paint, Panels, PointerKind,
+    UI5, Vars, headless_app, headless_shell, headless_window,
 };
 use scene_graph::types::SceneNode;
 use slint::platform::{Key, PointerEventButton, WindowEvent};
@@ -724,8 +724,124 @@ fn the_sheet_lists_the_path_keys() {
     }
 }
 
+/// Where what has the keyboard lies in the window: x, y, width, height.
+fn focus_place() -> Option<(f32, f32, f32, f32)> {
+    let window = window();
+    let inner = i_slint_core::window::WindowInner::from_pub(window.window());
+    let item = inner.focus_item.borrow().upgrade()?;
+    let place = item.geometry();
+    let at = item
+        .parent_item(i_slint_core::item_tree::ParentItemTraversalMode::StopAtPopups)
+        .map_or(place.origin, |parent| parent.map_to_window(place.origin));
+    Some((at.x, at.y, place.width(), place.height()))
+}
+
+/// Tab and Shift+Tab go round inside what is open, past its last control and its first.
+fn assert_tab_stays_in(what: &str) {
+    let card = ElementHandle::find_by_accessible_label(&*window(), what)
+        .filter(|card| {
+            matches!(
+                card.accessible_role(),
+                Some(AccessibleRole::Groupbox | AccessibleRole::List)
+            )
+        })
+        .find(|card| card.size().width > 0.0)
+        .unwrap_or_else(|| panic!("no {what:?}"));
+    let (at, size) = (card.absolute_position(), card.size());
+    for held in [NONE, SHIFT] {
+        let mut places = Vec::new();
+        for step in 0..40 {
+            press_named(Key::Tab, KeyCode::Tab, held);
+            settle();
+            let (x, y, width, height) =
+                focus_place().unwrap_or_else(|| panic!("{what}: no focus after {step}"));
+            // The rows of a list are in it, also where the list has scrolled past them.
+            assert!(
+                x >= at.x - 24.0 && x + width <= at.x + size.width + 24.0 && height < 700.0,
+                "{what}: {step} steps in, the focus is at {x} {y} {width} {height}, not in {at:?} {size:?}"
+            );
+            places.push((x.to_bits(), y.to_bits()));
+        }
+        places.sort_unstable();
+        places.dedup();
+        assert!(places.len() > 1, "{what}: Tab moves");
+    }
+}
+
+fn tab_goes_round_in_a_picker() {
+    open(TWO_LAYERS);
+    select(&["One"]);
+    let window = window();
+    window
+        .global::<Panels>()
+        .invoke_choose_view("design".into());
+    settle();
+
+    let vars = window.global::<Vars>();
+    vars.invoke_pick_open_for("num:width".into(), 300.0);
+    settle();
+    assert_tab_stays_in(&vars.get_pick_heading());
+    vars.invoke_pick_close();
+    settle();
+
+    let paint = window.global::<Paint>();
+    paint.set_styles_title("Color styles".into());
+    paint.set_styles_open(true);
+    settle();
+    assert_tab_stays_in("Color styles");
+    paint.set_styles_open(false);
+    settle();
+
+    click_element(&element("Fill", AccessibleRole::Button));
+    assert!(window.global::<Panels>().get_picker_open());
+    settle();
+    assert_tab_stays_in("Color picker");
+    window.global::<Panels>().invoke_picker_close();
+    settle();
+
+    let fonts = window.global::<Fonts>();
+    fonts.set_open(true);
+    settle();
+    assert_tab_stays_in("Fonts");
+    fonts.set_open(false);
+    settle();
+
+    let boards = window.global::<Boards>();
+    boards.set_pick_title("Shapes".into());
+    boards.set_picking(true);
+    settle();
+    assert_tab_stays_in("Shapes");
+    boards.set_picking(false);
+    settle();
+
+    assert!(run("insert-icon"));
+    let icons = window.global::<Icons>();
+    assert_tab_stays_in(&icons.get_heading());
+    icons.invoke_close();
+    settle();
+
+    let comp = window.global::<Comp>();
+    comp.set_picker_title("Choices".into());
+    comp.set_picker_open(true);
+    settle();
+    assert_tab_stays_in("Choices");
+    comp.set_picker_open(false);
+    settle();
+
+    open(ONE_TEXT);
+    select(&["Words"]);
+    let link = self::window();
+    let link = link.global::<UI5>();
+    link.set_link_open(true);
+    settle();
+    assert_tab_stays_in("Link");
+    link.set_link_open(false);
+    settle();
+}
+
 fn main() {
     let cases: &[(&str, fn())] = &[
+        ("tab_goes_round_in_a_picker", tab_goes_round_in_a_picker),
         (
             "canvas_text_formats_only_the_letters",
             canvas_text_formats_only_the_letters,

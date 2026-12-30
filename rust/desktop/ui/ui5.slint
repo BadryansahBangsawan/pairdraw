@@ -162,57 +162,61 @@ export component TextLinkPopover inherits Rectangle {
         accessible-role: groupbox;
         accessible-label: Lang.t("editor", "textLink", "Link");
         TouchArea {}
-        HorizontalLayout {
-            x: 8px;
-            y: 8px;
-            width: parent.width - 16px;
-            height: 38px;
-            spacing: 4px;
-            TextField {
-                horizontal-stretch: 1;
-                label: Lang.t("editor", "textLinkAddress", "Link address");
-                placeholder: UI5.link-placeholder;
-                bad: UI5.link-invalid;
-                focus-on-open: true;
-                select-all-on-focus: true;
-                takes-escape: true;
-                text <=> UI5.link-draft;
-                edited => { UI5.link-edited(); }
-                accepted => { UI5.link-apply(); }
-                cancelled => { UI5.link-close(); }
-            }
-            VerticalLayout {
-                alignment: center;
-                RoundButton {
-                    icon: @image-url("icons/external-link.svg");
-                    label: Lang.t("editor", "openTextLink", "Open link");
-                    enabled: UI5.link-followable;
-                    clicked => { UI5.link-follow(); }
+        DialogKeys {
+            focus-on-click: false;
+            focus-on-tab-navigation: false;
+            HorizontalLayout {
+                x: 8px;
+                y: 8px;
+                width: parent.width - 16px;
+                height: 38px;
+                spacing: 4px;
+                TextField {
+                    horizontal-stretch: 1;
+                    label: Lang.t("editor", "textLinkAddress", "Link address");
+                    placeholder: UI5.link-placeholder;
+                    bad: UI5.link-invalid;
+                    focus-on-open: true;
+                    select-all-on-focus: true;
+                    takes-escape: true;
+                    text <=> UI5.link-draft;
+                    edited => { UI5.link-edited(); }
+                    accepted => { UI5.link-apply(); }
+                    cancelled => { UI5.link-close(); }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    RoundButton {
+                        icon: @image-url("icons/external-link.svg");
+                        label: Lang.t("editor", "openTextLink", "Open link");
+                        enabled: UI5.link-followable;
+                        clicked => { UI5.link-follow(); }
+                    }
+                }
+                if UI5.link-linked: VerticalLayout {
+                    alignment: center;
+                    RoundButton {
+                        icon: @image-url("icons/unlink.svg");
+                        label: Lang.t("editor", "removeTextLink", "Remove link");
+                        clicked => { UI5.link-remove(); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        size: 34px;
+                        kind: ButtonKind.primary;
+                        text: Lang.t("panels", "applyShaderPreset", "Apply");
+                        clicked => { UI5.link-apply(); }
+                    }
                 }
             }
-            if UI5.link-linked: VerticalLayout {
-                alignment: center;
-                RoundButton {
-                    icon: @image-url("icons/unlink.svg");
-                    label: Lang.t("editor", "removeTextLink", "Remove link");
-                    clicked => { UI5.link-remove(); }
-                }
+            if UI5.link-invalid: FieldMessage {
+                x: 14px;
+                y: 52px;
+                width: parent.width - 28px;
+                text: Lang.t("editor", "textLinkInvalid", "Use a web address or an email address.");
             }
-            VerticalLayout {
-                alignment: center;
-                Button {
-                    size: 34px;
-                    kind: ButtonKind.primary;
-                    text: Lang.t("panels", "applyShaderPreset", "Apply");
-                    clicked => { UI5.link-apply(); }
-                }
-            }
-        }
-        if UI5.link-invalid: FieldMessage {
-            x: 14px;
-            y: 52px;
-            width: parent.width - 28px;
-            text: Lang.t("editor", "textLinkInvalid", "Use a web address or an email address.");
         }
     }
 }

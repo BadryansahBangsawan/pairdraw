@@ -1,6 +1,7 @@
 // The icon picker (Insert icon and Swap icon), the question before an edited icon is drawn again, and the controls of
 // the Icon section. `src/shell/icons.rs` fills them and places the grid's cells.
 
+import { DialogKeys } from "dialog-keys.slint";
 import {
     Theme, Type, Radius, Space, Motion, Press, BodyText, StrongText, SmallText, Glyph, Line, Button, ButtonKind, RoundButton, SearchField,
     Switch, FloatingCard, Dialog, DialogHead, DialogButtons, PictureTile
@@ -26,7 +27,7 @@ component IconSetList inherits FloatingCard {
     height: min(320px, 58px + (Icons.set-rows.length == 0 ? 50px : Icons.sets-height + 8px));
     accessible-role: list;
     accessible-label: Icons.set-label;
-    FocusScope {
+    DialogKeys {
         focus-on-click: false;
         focus-on-tab-navigation: false;
         capture-key-pressed(event) => {
@@ -103,148 +104,152 @@ export component IconPickerPopover inherits FloatingCard {
     height: 396px;
     accessible-role: groupbox;
     accessible-label: Icons.heading;
-    FocusScope {
-        x: 8px;
-        y: 8px;
-        width: parent.width - 16px;
-        height: 38px;
+    DialogKeys {
         focus-on-click: false;
         focus-on-tab-navigation: false;
-        capture-key-pressed(event) => {
-            if (event.text == Key.DownArrow) { Icons.move(4); return accept; }
-            if (event.text == Key.UpArrow) { Icons.move(-4); return accept; }
-            if (event.text == Key.Home) { Icons.move(-9999); return accept; }
-            if (event.text == Key.End) { Icons.move(9999); return accept; }
-            if (event.text == Key.Return) { Icons.pick-highlighted(); return accept; }
-            if (event.text == Key.Escape) { Icons.close(); return accept; }
-            reject
-        }
-        input := SearchField {
-            takes-escape: false;
-            label: Icons.search-label;
-            placeholder: Icons.search-label;
-            init => { self.text = Icons.query; self.take-focus(); }
-            edited(text) => { Icons.query = text; Icons.query-edited(text); }
-        }
-    }
-
-    // The grid, or what stands in for it.
-    Rectangle {
-        x: 0px;
-        y: 52px;
-        width: 100%;
-        height: parent.height - 52px - 44px;
-        clip: true;
-        if Icons.cells.length == 0 && Icons.loading: Rectangle {
-            accessible-role: text;
-            accessible-label: Icons.empty-label;
-            // Half faded at mid-way, two seconds a round.
-            property <float> phase: Theme.motion > 0 ? mod(animation-tick(), 2s) / 2s : 0;
-            opacity: 0.75 + 0.25 * cos(self.phase * 360deg);
-            for index in 24: Rectangle {
-                x: 8px + mod(index, 4) * 52px;
-                y: floor(index / 4) * 52px;
-                width: 46px;
-                height: 46px;
-                border-radius: Radius.field;
-                background: Theme.inset;
+        FocusScope {
+            x: 8px;
+            y: 8px;
+            width: parent.width - 16px;
+            height: 38px;
+            focus-on-click: false;
+            focus-on-tab-navigation: false;
+            capture-key-pressed(event) => {
+                if (event.text == Key.DownArrow) { Icons.move(4); return accept; }
+                if (event.text == Key.UpArrow) { Icons.move(-4); return accept; }
+                if (event.text == Key.Home) { Icons.move(-9999); return accept; }
+                if (event.text == Key.End) { Icons.move(9999); return accept; }
+                if (event.text == Key.Return) { Icons.pick-highlighted(); return accept; }
+                if (event.text == Key.Escape) { Icons.close(); return accept; }
+                reject
+            }
+            input := SearchField {
+                takes-escape: false;
+                label: Icons.search-label;
+                placeholder: Icons.search-label;
+                init => { self.text = Icons.query; self.take-focus(); }
+                edited(text) => { Icons.query = text; Icons.query-edited(text); }
             }
         }
-        if Icons.cells.length == 0 && !Icons.loading: BodyText {
-            x: 16px;
-            width: parent.width - 32px;
-            height: 100%;
-            text: Icons.empty-label;
-            horizontal-alignment: center;
-            wrap: word-wrap;
-            overflow: clip;
-            color: Theme.ink-2;
-            accessible-role: text;
-        }
-        if Icons.cells.length > 0: list := Flickable {
-            content-width: self.width;
-            content-height: Icons.grid-height;
-            content-y <=> Icons.scroll;
-            property <bool> near-end: self.content-height + self.content-y - self.height <= 120px;
-            changed near-end => { if (self.near-end) { Icons.load-more(); } }
-            changed content-height => { if (self.near-end) { Icons.load-more(); } }
-            // The pointer over the gaps leaves the highlight; off the list it goes.
-            area := TouchArea {
-                width: 100%;
-                height: Icons.grid-height;
-                changed has-hover => { if (!self.has-hover) { Icons.leave(); } }
-                for group in Icons.groups: SmallText {
-                    x: 14px;
-                    y: group.y;
-                    width: parent.width - 28px;
-                    height: 18px;
-                    text: group.label;
-                    font-weight: Theme.weight-semibold;
-                    accessible-role: text;
-                }
-                for cell[index] in Icons.cells: Rectangle {
-                    x: cell.x;
-                    y: cell.y;
+
+        // The grid, or what stands in for it.
+        Rectangle {
+            x: 0px;
+            y: 52px;
+            width: 100%;
+            height: parent.height - 52px - 44px;
+            clip: true;
+            if Icons.cells.length == 0 && Icons.loading: Rectangle {
+                accessible-role: text;
+                accessible-label: Icons.empty-label;
+                // Half faded at mid-way, two seconds a round.
+                property <float> phase: Theme.motion > 0 ? mod(animation-tick(), 2s) / 2s : 0;
+                opacity: 0.75 + 0.25 * cos(self.phase * 360deg);
+                for index in 24: Rectangle {
+                    x: 8px + mod(index, 4) * 52px;
+                    y: floor(index / 4) * 52px;
                     width: 46px;
                     height: 46px;
                     border-radius: Radius.field;
-                    background: cell.selected ? Theme.selected : Icons.highlight-shown && index == Icons.highlighted ? Theme.inset : transparent;
-                    accessible-role: list-item;
-                    accessible-label: cell.label;
-                    accessible-description: cell.set;
-                    accessible-item-selected: cell.selected;
-                    accessible-action-default => { Icons.pick(index); }
-                    if cell.drawn: Glyph { size: 24px; source: cell.glyph; ink: Theme.ink; }
-                    cell-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        moved => { Icons.hover(index); }
-                        changed has-hover => { if (self.has-hover) { Icons.hover(index); } }
-                        clicked => { Icons.pick(index); }
+                    background: Theme.inset;
+                }
+            }
+            if Icons.cells.length == 0 && !Icons.loading: BodyText {
+                x: 16px;
+                width: parent.width - 32px;
+                height: 100%;
+                text: Icons.empty-label;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+                overflow: clip;
+                color: Theme.ink-2;
+                accessible-role: text;
+            }
+            if Icons.cells.length > 0: list := Flickable {
+                content-width: self.width;
+                content-height: Icons.grid-height;
+                content-y <=> Icons.scroll;
+                property <bool> near-end: self.content-height + self.content-y - self.height <= 120px;
+                changed near-end => { if (self.near-end) { Icons.load-more(); } }
+                changed content-height => { if (self.near-end) { Icons.load-more(); } }
+                // The pointer over the gaps leaves the highlight; off the list it goes.
+                area := TouchArea {
+                    width: 100%;
+                    height: Icons.grid-height;
+                    changed has-hover => { if (!self.has-hover) { Icons.leave(); } }
+                    for group in Icons.groups: SmallText {
+                        x: 14px;
+                        y: group.y;
+                        width: parent.width - 28px;
+                        height: 18px;
+                        text: group.label;
+                        font-weight: Theme.weight-semibold;
+                        accessible-role: text;
                     }
-                    Tip { label: cell.label; hovered: cell-touch.has-hover; pressed: cell-touch.pressed; }
+                    for cell[index] in Icons.cells: Rectangle {
+                        x: cell.x;
+                        y: cell.y;
+                        width: 46px;
+                        height: 46px;
+                        border-radius: Radius.field;
+                        background: cell.selected ? Theme.selected : Icons.highlight-shown && index == Icons.highlighted ? Theme.inset : transparent;
+                        accessible-role: list-item;
+                        accessible-label: cell.label;
+                        accessible-description: cell.set;
+                        accessible-item-selected: cell.selected;
+                        accessible-action-default => { Icons.pick(index); }
+                        if cell.drawn: Glyph { size: 24px; source: cell.glyph; ink: Theme.ink; }
+                        cell-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            moved => { Icons.hover(index); }
+                            changed has-hover => { if (self.has-hover) { Icons.hover(index); } }
+                            clicked => { Icons.pick(index); }
+                        }
+                        Tip { label: cell.label; hovered: cell-touch.has-hover; pressed: cell-touch.pressed; }
+                    }
                 }
             }
         }
-    }
 
-    // The set, and what is under the pointer.
-    set-button := Press {
-        x: 6px;
-        y: parent.height - self.height - 6px;
-        width: parent.width - 12px;
-        height: 34px;
-        border-radius: Radius.menu-row;
-        ring-inside: true;
-        background: self.hovered || Icons.sets-open ? Theme.inset : transparent;
-        label: Icons.set-label;
-        accessible-role: combobox;
-        accessible-value: Icons.set-name;
-        accessible-expandable: true;
-        accessible-expanded: Icons.sets-open;
-        clicked => { Icons.toggle-sets(); }
-        HorizontalLayout {
-            padding-left: 8px;
-            padding-right: 8px;
-            spacing: 8px;
-            StrongText { max-width: 110px; text: Icons.set-name; font-size: Type.small; color: Theme.ink-2; }
-            SmallText {
-                horizontal-stretch: 1;
-                min-width: 0px;
-                horizontal-alignment: right;
-                text: Icons.footer-label != "" ? Icons.footer-label : Icons.footer-summary;
-                accessible-role: text;
+        // The set, and what is under the pointer.
+        set-button := Press {
+            x: 6px;
+            y: parent.height - self.height - 6px;
+            width: parent.width - 12px;
+            height: 34px;
+            border-radius: Radius.menu-row;
+            ring-inside: true;
+            background: self.hovered || Icons.sets-open ? Theme.inset : transparent;
+            label: Icons.set-label;
+            accessible-role: combobox;
+            accessible-value: Icons.set-name;
+            accessible-expandable: true;
+            accessible-expanded: Icons.sets-open;
+            clicked => { Icons.toggle-sets(); }
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                spacing: 8px;
+                StrongText { max-width: 110px; text: Icons.set-name; font-size: Type.small; color: Theme.ink-2; }
+                SmallText {
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    horizontal-alignment: right;
+                    text: Icons.footer-label != "" ? Icons.footer-label : Icons.footer-summary;
+                    accessible-role: text;
+                }
+                VerticalLayout { alignment: center; Glyph { size: 14px; source: @image-url("icons/chevrons-up-down.svg"); } }
             }
-            VerticalLayout { alignment: center; Glyph { size: 14px; source: @image-url("icons/chevrons-up-down.svg"); } }
         }
-    }
-    if Icons.sets-open: TouchArea {
-        width: 100%;
-        height: 100%;
-        clicked => { Icons.close-sets(); input.take-focus(); }
-    }
-    if Icons.sets-open: IconSetList {
-        x: -20px;
-        y: parent.height - 48px - self.height;
+        if Icons.sets-open: TouchArea {
+            width: 100%;
+            height: 100%;
+            clicked => { Icons.close-sets(); input.take-focus(); }
+        }
+        if Icons.sets-open: IconSetList {
+            x: -20px;
+            y: parent.height - 48px - self.height;
+        }
     }
 }
 

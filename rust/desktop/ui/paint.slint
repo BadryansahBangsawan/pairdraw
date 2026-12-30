@@ -1,6 +1,7 @@
 // The floating paint pickers: the kinds of paint over the colour panel, and the picker of shared styles.
 // What they show and send is `Paint` (`paint-state.slint`), answered by `src/shell/paint`.
 
+import { DialogKeys } from "dialog-keys.slint";
 import { Lang } from "language.slint";
 import {
     Theme, Type, Radius, Space, Motion, Press, BodyText, StrongText, SmallText, Glyph, FocusEdge, Button, ButtonKind, RoundButton,
@@ -778,9 +779,9 @@ export component PaintPicker inherits FloatingCard {
     height: min(body.preferred-height, root.room);
     accessible-role: groupbox;
     accessible-label: Lang.t("native", "colorPicker", "Color picker");
-    keys := FocusScope {
+    keys := DialogKeys {
         init => { self.focus(); }
-        key-pressed(event) => {
+        other(event) => {
             if (event.text == Key.Escape) {
                 Paint.escape();
                 return accept;
@@ -850,7 +851,7 @@ export component StylePicker inherits FloatingCard {
     accessible-label: Paint.styles-title;
     /// The row the arrows are on; Enter takes it.
     property <int> at;
-    FocusScope {
+    DialogKeys {
         capture-key-pressed(event) => {
             if (event.text == Key.DownArrow || event.text == Key.UpArrow) {
                 root.at = clamp(root.at + (event.text == Key.DownArrow ? 1 : -1), 0, max(0, Paint.styles.length - 1));
@@ -858,7 +859,7 @@ export component StylePicker inherits FloatingCard {
             }
             reject
         }
-        key-pressed(event) => {
+        other(event) => {
             if (event.text == Key.Escape) {
                 Paint.styles-close();
                 return accept;

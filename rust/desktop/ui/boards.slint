@@ -2,6 +2,7 @@
 // `properties/connector`), the palette they pick from (`figjam/FigJamPalette.vue`) and the shape
 // picker (`shapes/ShapeKindPicker.vue`).
 
+import { DialogKeys } from "dialog-keys.slint";
 import {
     Theme, Type, Radius, Space, Press, BodyText, StrongText, SmallText, Glyph, RoundButton, SearchField, FloatingCard, Select, Switch
 } from "parts/all.slint";
@@ -195,7 +196,7 @@ export component ShapePickerPopover inherits FloatingCard {
     height: min(420px, root.space - 16px);
     accessible-role: groupbox;
     accessible-label: Boards.pick-title;
-    FocusScope {
+    DialogKeys {
         focus-on-tab-navigation: false;
         capture-key-pressed(event) => {
             if (event.text == Key.RightArrow) { Boards.move(1, 0); return accept; }

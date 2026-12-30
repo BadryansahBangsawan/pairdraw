@@ -1935,7 +1935,7 @@ export component VariablePicker inherits FloatingCard {
     height: min(440px, column.preferred-height);
     accessible-role: AccessibleRole.list;
     accessible-label: root.heading;
-    FocusScope {
+    DialogKeys {
         focus-on-click: false;
         focus-on-tab-navigation: false;
         capture-key-pressed(event) => {

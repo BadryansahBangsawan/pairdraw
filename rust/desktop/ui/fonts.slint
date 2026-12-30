@@ -1,6 +1,7 @@
 // The font controls: the OpenType switches of Typography, the font list with its samples, the notice of missing fonts
 // and Replace fonts. `src/shell/fonts.rs` fills them.
 
+import { DialogKeys } from "dialog-keys.slint";
 import { Lang } from "language.slint";
 import {
     Theme, Type, Radius, Space, Shadow, Press, BodyText, StrongText, SmallText, Glyph, Line, Button, ButtonKind, RoundButton, TextLink,
@@ -80,7 +81,7 @@ export component FontPickerPopover inherits FloatingCard {
         : max(8px, Fonts.anchor-y - self.height - 4px >= 8px ? Fonts.anchor-y - self.height - 4px : root.space - self.height - 8px);
     accessible-role: groupbox;
     accessible-label: Lang.t("designMemory", "fonts", "Fonts");
-    FocusScope {
+    DialogKeys {
         focus-on-tab-navigation: false;
         capture-key-pressed(event) => {
             if (event.text == Key.DownArrow) { Fonts.move(1); return accept; }

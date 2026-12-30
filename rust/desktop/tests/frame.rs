@@ -604,6 +604,44 @@ fn many_tabs_end_before_the_buttons_at_the_right() {
     );
 }
 
+/// Between two panels of a small window there is no room for the bar at the selection.
+fn the_selection_bar_stays_off_the_panels() {
+    for (width, height) in [(640.0_f32, 480.0_f32), (900.0, 600.0)] {
+        open_with(
+            (f64::from(width), f64::from(height)),
+            LocalStorage::memory(),
+        );
+        draw(
+            "RECTANGLE",
+            (width / 2.0 - 40.0, 220.0),
+            (width / 2.0 + 40.0, 260.0),
+        );
+        wait(400);
+        assert!(find("Selection").is_some(), "the bar without a panel");
+        for (toggle, panel) in [
+            ("Layers", "Layers and assets"),
+            ("Toggle properties panel", "Properties"),
+        ] {
+            click_on(toggle);
+            wait(400);
+            let over = find(panel).unwrap_or_else(|| panic!("no {panel}"));
+            let bars: Vec<_> = ElementHandle::find_by_accessible_label(&*window(), "Selection")
+                .filter(|bar| bar.computed_opacity() > 0.0)
+                .map(|bar| (bar.absolute_position().x, bar.size().width))
+                .filter(|bar| bar.1 > 0.0)
+                .collect();
+            for (x, wide) in bars {
+                assert!(
+                    x + wide <= over.0 || x >= over.0 + over.2,
+                    "{width}, {panel} at {over:?}: the bar at {x} {wide}"
+                );
+            }
+            key(Key::Escape);
+            wait(100);
+        }
+    }
+}
+
 /// One test, because the testing backend and the window of a session belong to one thread.
 #[test]
 fn frame() {
@@ -612,6 +650,10 @@ fn frame() {
         (
             "many_tabs_end_before_the_buttons_at_the_right",
             many_tabs_end_before_the_buttons_at_the_right,
+        ),
+        (
+            "the_selection_bar_stays_off_the_panels",
+            the_selection_bar_stays_off_the_panels,
         ),
         (
             "the_smallest_window_holds_the_dock_of_home",

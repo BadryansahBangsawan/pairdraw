@@ -906,17 +906,19 @@ impl DocumentRegistry {
     /// What a caller is told when it named no document and none is in front.
     fn no_document(&self, cli_facing: bool) -> String {
         if !self.tabs.iter().any(Tab::is_document) {
-            return "No document is open. Open or create one first with open_file or new_document."
-                .to_owned();
+            return if cli_facing {
+                "No document is open. Open or create one first with open_file or new_document."
+            } else {
+                "No document is open. Open or create one first with the document tool: action \"open\" or \"new\"."
+            }
+            .to_owned();
         }
-        let id_name = if cli_facing {
-            "--document-id"
+        if cli_facing {
+            "No document is in front. Call list_documents and pass a --document-id, or call new_document or open_file."
         } else {
-            "document_id"
-        };
-        format!(
-            "No document is in front. Call list_documents and pass a {id_name}, or call new_document or open_file."
-        )
+            "No document is in front. Call list_documents and pass a document_id, or open or create one with the document tool."
+        }
+        .to_owned()
     }
 
     fn untargeted_tab(

@@ -569,7 +569,8 @@ fn without_a_document_an_agent_is_told_to_open_one() {
     for (tool, args) in [("render", jsx), ("get_page_tree", json!({}))] {
         let reply = desk.call("a", tool, args);
         let said = reply.error.unwrap_or_default();
-        assert!(said.starts_with("No document is open"), "{tool}: {said}");
+        let first = "No document is open. Open or create one first with the document tool: action \"open\" or \"new\".";
+        assert_eq!(said, first, "{tool}");
         assert_eq!(tabs(&shell), before);
     }
 }

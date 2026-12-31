@@ -1,0 +1,346 @@
+//! What an agent's call may do to the window: nothing it waits for holds the thread the window runs on, and no script
+//! or design of an agent ends the app. The calls come over the app's own server, and the test turns the event loop as
+//! the app does, on a stack as large as the one a Mac gives its window.
+
+use std::cell::RefCell;
+use std::io::{Read as _, Write as _};
+use std::net::{TcpListener, TcpStream};
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::mpsc::{Receiver, channel};
+use std::sync::{Arc, Condvar, Mutex};
+use std::thread::ThreadId;
+use std::time::{Duration, Instant};
+
+use core_web_font::{
+    FetchError, FetchInit, FetchResponse, RecordedFontFetch, UreqFetch, WebFontFetch,
+};
+use i_slint_backend_testing::mock_elapsed_time;
+use pairdraw_desktop::shell::Shell;
+use pairdraw_desktop::storage::LocalStorage;
+use pairdraw_desktop::{headless_app, headless_shell, open_headless_session, web_fonts};
+use serde_json::{Value, json};
+use ui_theme::theme::AppTheme;
+
+/// The least a Mac gives the thread of the window.
+const STACK: usize = 8 << 20;
+
+/// How long the window may stand still.
+const STILL: Duration = Duration::from_secs(1);
+
+type Reply = Receiver<Value>;
+
+fn shell() -> Rc<RefCell<Shell>> {
+    headless_shell().expect("shell")
+}
+
+/// The app with an empty document and its server.
+struct Desk {
+    port: u16,
+    token: String,
+    folder: PathBuf,
+    /// The longest turn of the event loop so far.
+    longest: RefCell<Duration>,
+}
+
+impl Desk {
+    fn open(name: &str) -> Self {
+        let folder = PathBuf::from(format!("/tmp/pd-calls-{}-{name}", std::process::id()));
+        let folder = if cfg!(unix) {
+            folder
+        } else {
+            std::env::temp_dir().join(name)
+        };
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).expect("a folder");
+        let path = folder.join("board.pen");
+        let title = r##"{"type":"text","id":"title","name":"Title","x":0,"y":0,"content":"Hamburgefonstiv","fontFamily":"Inter","fontSize":40,"fill":"#000000"}"##;
+        std::fs::write(
+            &path,
+            format!(r#"{{"version":"2.8","children":[{title}]}}"#),
+        )
+        .expect("a document");
+        open_headless_session(
+            Some(&path.to_string_lossy()),
+            1280.0,
+            800.0,
+            AppTheme::Dark,
+            LocalStorage::memory(),
+        )
+        .expect("session");
+        let port = TcpListener::bind("127.0.0.1:0")
+            .and_then(|listener| listener.local_addr())
+            .expect("a port")
+            .port();
+        let window = shell();
+        let mut shell = window.borrow_mut();
+        let mcp = &mut shell.services_ui.mcp;
+        mcp.port_override = Some(port);
+        mcp.socket_override = Some(folder.join("mcp.sock"));
+        mcp.discovery_override = Some(folder.join("mcp.json"));
+        mcp.with_tcp = true;
+        shell.start_local_mcp_server().expect("the server");
+        let mcp = &shell.services_ui.mcp;
+        let token = mcp.server.as_ref().and_then(|one| one.auth_token.clone());
+        drop(shell);
+        let desk = Self {
+            port,
+            token: token.expect("a token"),
+            folder,
+            longest: RefCell::default(),
+        };
+        // The window has been drawn when the first agent comes.
+        for _ in 0..20 {
+            desk.turn();
+        }
+        desk.longest.take();
+        desk
+    }
+
+    fn send(&self, command: &str, args: &Value) -> Reply {
+        let (port, token) = (self.port, self.token.clone());
+        let body = json!({ "command": command, "args": args }).to_string();
+        let (sender, reply) = channel();
+        std::thread::spawn(move || {
+            let _ = sender.send(post(port, &token, &body));
+        });
+        // Calls of one caller arrive in the order they are made.
+        std::thread::sleep(Duration::from_millis(50));
+        reply
+    }
+
+    /// A tool of the agent `session`.
+    fn tool(&self, session: &str, name: &str, args: &Value) -> Reply {
+        let agent = json!({ "session": session, "kind": "mcp", "client": "a-client" });
+        self.send(
+            "tool",
+            &json!({ "name": name, "args": args, "agent": agent }),
+        )
+    }
+
+    /// Turns the event loop once.
+    fn turn(&self) {
+        let started = Instant::now();
+        slint::quit_event_loop().expect("an event loop");
+        slint::run_event_loop_until_quit().expect("the event loop turns");
+        web_fonts::deliver();
+        mock_elapsed_time(Duration::from_millis(5));
+        let took = started.elapsed();
+        let longest = *self.longest.borrow();
+        *self.longest.borrow_mut() = longest.max(took);
+        std::thread::sleep(Duration::from_millis(2));
+    }
+
+    fn answer(&self, reply: &Reply, within: Duration) -> Option<Value> {
+        let started = Instant::now();
+        while started.elapsed() < within {
+            self.turn();
+            if let Ok(reply) = reply.try_recv() {
+                return Some(reply);
+            }
+        }
+        None
+    }
+
+    fn answers(&self, reply: &Reply) -> Value {
+        self.answer(reply, Duration::from_secs(100))
+            .expect("an answer")
+    }
+
+    fn never_stood_still(&self) {
+        let longest = *self.longest.borrow();
+        assert!(longest < STILL, "the window stood still for {longest:?}");
+    }
+}
+
+impl Drop for Desk {
+    fn drop(&mut self) {
+        shell().borrow_mut().stop_local_mcp_server();
+        let _ = std::fs::remove_dir_all(&self.folder);
+    }
+}
+
+fn post(port: u16, token: &str, body: &str) -> Value {
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("the server");
+    write!(
+        stream,
+        "POST /rpc HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\nContent-Type: application/json\r\nAuthorization: Bearer {token}\r\nContent-Length: {}\r\n\r\n{body}",
+        body.len()
+    )
+    .expect("a request");
+    let mut answer = String::new();
+    stream.read_to_string(&mut answer).expect("a response");
+    let body = answer.split_once("\r\n\r\n").expect("a body").1;
+    serde_json::from_str(body).unwrap_or_else(|_| panic!("no JSON: {body}"))
+}
+
+fn layers() -> usize {
+    let app = headless_app().expect("app");
+    app.borrow().document.graph().nodes().len()
+}
+
+fn steps() -> usize {
+    let app = headless_app().expect("app");
+    let app = app.borrow();
+    (0..)
+        .take_while(|depth| app.editor.undo.peek_undo(f64::from(*depth)).is_some())
+        .count()
+}
+
+// -- the web --------------------------------------------------------------------------------------
+
+/// The recorded providers behind a door, with the thread of every request.
+#[derive(Default)]
+struct Net {
+    asked: Mutex<Vec<ThreadId>>,
+    shut: Mutex<bool>,
+    opened: Condvar,
+}
+
+struct Line(Arc<Net>, RecordedFontFetch);
+
+impl WebFontFetch for Line {
+    fn fetch(&mut self, url: &str, init: &FetchInit) -> Result<FetchResponse, FetchError> {
+        let thread = std::thread::current();
+        self.0.asked.lock().expect("asked").push(thread.id());
+        let mut shut = self.0.shut.lock().expect("door");
+        while *shut && thread.name() != Some(WINDOW) {
+            shut = self.0.opened.wait(shut).expect("door");
+        }
+        drop(shut);
+        self.1.fetch(url, init)
+    }
+}
+
+impl Net {
+    fn shut(&self, shut: bool) {
+        *self.shut.lock().expect("door") = shut;
+        self.opened.notify_all();
+    }
+}
+
+fn new_web(make: impl Fn() -> Box<dyn WebFontFetch> + Send + Sync + 'static) {
+    core_font_host::reset_web_font_config_for_tests();
+    core_font_host::reset_process_fonts();
+    web_fonts::reset_for_tests();
+    core_web_font::configure_process_fetch_made(make);
+    core_font_host::FontHost::choose_online_font_providers(&[]);
+}
+
+fn recorded() -> Arc<Net> {
+    let net = Arc::new(Net::default());
+    let line = Arc::clone(&net);
+    new_web(move || {
+        let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../parity/fonts/responses");
+        let recording = RecordedFontFetch::new(root).expect("the recording");
+        Box::new(Line(Arc::clone(&line), recording))
+    });
+    net
+}
+
+/// The app's own client, whose every address is a server that takes the connection and never answers.
+struct Silent(UreqFetch, u16);
+
+impl WebFontFetch for Silent {
+    fn fetch(&mut self, _: &str, init: &FetchInit) -> Result<FetchResponse, FetchError> {
+        self.0.fetch(&format!("http://127.0.0.1:{}/", self.1), init)
+    }
+
+    fn set_download_deadline(&mut self, deadline: Option<Instant>) {
+        self.0.set_download_deadline(deadline);
+    }
+}
+
+fn is_loaded(family: &str) -> bool {
+    let host = core_font_host::process_host().expect("fonts");
+    let host = host.borrow();
+    host.is_family_loaded(family)
+}
+
+// -- the scenes -----------------------------------------------------------------------------------
+
+/// A network that takes connections and never answers holds the call that needs it, and nothing else.
+fn a_silent_network_does_not_hold_the_window() {
+    let silent = TcpListener::bind("127.0.0.1:0").expect("a listener");
+    let port = silent.local_addr().expect("an address").port();
+    std::thread::spawn(move || {
+        let mut taken = Vec::new();
+        for stream in silent.incoming() {
+            taken.push(stream);
+        }
+    });
+    new_web(move || Box::new(Silent(UreqFetch::new(), port)));
+    let desk = Desk::open("silent");
+    let render = desk.tool("a", "render", &json!({ "jsx": "<Frame w={10} h={10} />" }));
+    let list = desk.send("list_documents", &json!({}));
+    let listed = desk.answer(&list, Duration::from_secs(3));
+    assert!(listed.is_some_and(|reply| reply["ok"] == true));
+    assert!(render.try_recv().is_err(), "it waits for the lists");
+    let rendered = desk.answers(&render);
+    assert_eq!(rendered["ok"], true, "{rendered}");
+    desk.never_stood_still();
+}
+
+/// A call waits for its font, answers with it, and leaves one step; the next call of the same agent comes after it, one
+/// of another agent before it.
+fn a_call_waits_for_its_font_and_keeps_its_place() {
+    let net = recorded();
+    let desk = Desk::open("font");
+    let first = desk.tool("a", "render", &json!({ "jsx": "<Frame w={10} h={10} />" }));
+    assert_eq!(desk.answers(&first)["ok"], true);
+    let (before, count) = (steps(), layers());
+    net.shut(true);
+    let jsx = r#"<Text name="Galada" font="Galada" size={40}>Hamburgefonstiv</Text>"#;
+    let text = desk.tool("a", "render", &json!({ "jsx": jsx }));
+    let next = desk.tool(
+        "a",
+        "render",
+        &json!({ "jsx": "<Frame name=\"Next\" w={10} h={10} />" }),
+    );
+    let other = desk.tool("b", "render", &json!({ "jsx": "<Frame w={10} h={10} />" }));
+    let other = desk.answer(&other, Duration::from_secs(5));
+    assert!(other.is_some_and(|reply| reply["ok"] == true));
+    assert!(text.try_recv().is_err() && next.try_recv().is_err());
+    assert_eq!((steps(), layers()), (before + 1, count + 1));
+    net.shut(false);
+    let text = desk.answers(&text);
+    assert!(is_loaded("Galada"), "there when the call answers");
+    assert_eq!(desk.answers(&next)["ok"], true);
+    assert_eq!((steps(), layers()), (before + 3, count + 3));
+    let app = headless_app().expect("app");
+    let app = app.borrow();
+    let texts = app.document.graph().nodes().filter(|node| {
+        let name = node.name.value().map(|name| name.spelled());
+        name.as_deref() == Some("Galada")
+    });
+    assert_eq!(texts.count(), 1, "{text}");
+    let here = std::thread::current().id();
+    assert!(!net.asked.lock().expect("asked").contains(&here));
+    drop(app);
+    desk.never_stood_still();
+}
+
+const WINDOW: &str = "window";
+
+#[test]
+fn calls_of_agents() {
+    let scenes: [(&str, fn()); 2] = [
+        ("silent", a_silent_network_does_not_hold_the_window),
+        ("font", a_call_waits_for_its_font_and_keeps_its_place),
+    ];
+    let only = std::env::var("CALLS_ONLY").unwrap_or_default();
+    let window = std::thread::Builder::new()
+        .name(WINDOW.to_owned())
+        .stack_size(STACK)
+        .spawn(move || {
+            pairdraw_mcp_host::configure_product_fonts().expect("fonts");
+            scenes
+                .iter()
+                .filter(|(name, _)| name.contains(&only))
+                .filter(|(_, scene)| std::panic::catch_unwind(scene).is_err())
+                .map(|(name, _)| *name)
+                .collect::<Vec<_>>()
+        });
+    let failed = window.expect("a thread").join().expect("the window lives");
+    assert!(failed.is_empty(), "failed: {failed:#?}");
+}

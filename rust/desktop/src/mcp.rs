@@ -1130,6 +1130,8 @@ impl DesktopMcpBridge {
         if let Some(refused) = shell.agent_calls(&req) {
             return refused;
         }
+        // Nothing can wait for this answer, so what it needs is downloaded here.
+        let _here = core_font_host::download_here();
         let mut reply = self.answer(shell, req);
         shell.agent_call_over();
         name_images_page(&mut reply);
@@ -1168,8 +1170,6 @@ impl DesktopMcpBridge {
     }
 
     fn answer(&mut self, shell: &mut Shell, req: ToolCallRequest) -> ToolCallReply {
-        // The answer depends on the fonts, so an agent's call downloads what it needs itself.
-        let _here = core_font_host::download_here();
         let command = req.command.clone();
         if command == "list_documents" {
             return self.list_documents_reply(shell);
@@ -1194,6 +1194,11 @@ impl DesktopMcpBridge {
                 }
             }
             return self.handle_app_command(shell, tool_name, &raw_args);
+        }
+
+        crate::web_fonts::wait_for_catalogs();
+        if later::lacks() {
+            return ToolCallReply::err(WAITS);
         }
 
         // Resolve the target document tab against the real Workspace registry.

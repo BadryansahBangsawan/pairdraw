@@ -3,8 +3,8 @@
 //! threads of its own, a few families at a time, and the texts are laid out again when it is here.
 //! The app's thread never waits for it, and no request holds a character of a document.
 //!
-//! The font host tells what it lacks ([`core_font_host::defer_downloads`]); an agent's call, whose
-//! answer depends on the font, still downloads by itself.
+//! The font host tells what it lacks ([`core_font_host::defer_downloads`]). An agent's call, whose
+//! answer depends on the font, runs again when it is here ([`core_editor::later`]).
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -14,6 +14,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use core_editor::later;
 use core_font_host::{FontHost, WantedFont, process_host};
 use core_web_font::{
     FamilyFace, FetchError, FetchInit, FetchResponse, ProviderId, ResolvedWebFont, WebFontFetch,
@@ -70,6 +71,8 @@ struct Online {
     faces: HashMap<String, Vec<FamilyFace>>,
     faces_asked: HashSet<String>,
     catalogs_asked: HashSet<ProviderId>,
+    /// The providers that answered the last time, with a list or without one.
+    catalogs_heard: HashSet<ProviderId>,
     worker: Option<Sender<Job>>,
     answers: Answers,
 }
@@ -96,6 +99,7 @@ impl Online {
         self.faces.clear();
         self.faces_asked.clear();
         self.catalogs_asked.clear();
+        self.catalogs_heard.clear();
     }
 
     fn send(&mut self, ask: Ask) {
@@ -132,10 +136,17 @@ impl Online {
                     .all(|character| asked.contains(character))
             })
         });
+        if hopeless {
+            return;
+        }
+        let (family, style) = (wanted.family.clone(), wanted.style.clone());
+        later::wait_for(format!("font {family} {style}"), move || {
+            !awaits(&family, Some(&style))
+        });
         let same =
             |other: &WantedFont| other.family == wanted.family && other.style == wanted.style;
         // The texts are looked at again when it arrives, for what they need more.
-        if hopeless || self.in_flight.iter().any(same) {
+        if self.in_flight.iter().any(same) {
             return;
         }
         match self.waiting.iter_mut().find(|other| same(other)) {
@@ -427,6 +438,29 @@ pub(crate) fn ask_catalogs() {
     });
 }
 
+/// An agent's call reads the families of the providers. It waits for their first answer; a list that did not come is
+/// asked for again meanwhile.
+pub(crate) fn wait_for_catalogs() {
+    if !later::can_wait() {
+        return;
+    }
+    ask_catalogs();
+    if awaits_catalogs() {
+        later::wait_for("font lists".to_owned(), || !awaits_catalogs());
+    }
+}
+
+fn awaits_catalogs() -> bool {
+    ONLINE.with(|online| {
+        let online = online.borrow();
+        online
+            .catalogs_asked
+            .difference(&online.catalogs_heard)
+            .next()
+            .is_some()
+    })
+}
+
 /// The faces on their way.
 pub(crate) fn awaited() -> Vec<WantedFont> {
     ONLINE.with(|online| online.borrow().awaited().cloned().collect())
@@ -538,10 +572,18 @@ pub fn deliver() {
             Found::Faces(family, faces) => ONLINE.with(|online| {
                 online.borrow_mut().faces.insert(family, faces);
             }),
-            Found::Catalog(provider, families) if families.is_empty() => ONLINE.with(|online| {
-                online.borrow_mut().catalogs_asked.remove(&provider);
-            }),
-            Found::Catalog(provider, families) => core_font_host::keep_catalog(provider, families),
+            Found::Catalog(provider, families) => {
+                ONLINE.with(|online| {
+                    let mut online = online.borrow_mut();
+                    online.catalogs_heard.insert(provider);
+                    if families.is_empty() {
+                        online.catalogs_asked.remove(&provider);
+                    }
+                });
+                if !families.is_empty() {
+                    core_font_host::keep_catalog(provider, families);
+                }
+            }
             Found::Font(wanted, resolved) => {
                 // A text that waited for the font of a script is measured without it once that font
                 // is known not to come.

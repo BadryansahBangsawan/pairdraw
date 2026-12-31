@@ -66,8 +66,9 @@ fn process_fetch() -> Result<Box<dyn WebFontFetch>, String> {
 }
 
 fn fetch(url: &str, init: FetchInit) -> Result<FetchResponse, String> {
-    let mut fetcher = process_fetch()?;
-    fetcher.fetch(url, &init).map_err(|error| error.to_string())
+    ProcessFetch
+        .fetch(url, &init)
+        .map_err(|error| error.to_string())
 }
 
 fn fetch_get(url: &str) -> Result<FetchResponse, String> {
@@ -79,9 +80,11 @@ pub struct ProcessFetch;
 
 impl WebFontFetch for ProcessFetch {
     fn fetch(&mut self, url: &str, init: &FetchInit) -> Result<FetchResponse, FetchError> {
-        let mut inner = process_web_font_fetch()
-            .ok_or_else(|| FetchError("web font fetch is offline for this process".to_owned()))?;
-        inner.fetch(url, init)
+        let (address, asked) = (url.to_owned(), init.clone());
+        core_web_font::later::need(format!("fetch {url} {:?}", init.headers), move || {
+            process_fetch().map_err(FetchError)?.fetch(&address, &asked)
+        })
+        .unwrap_or_else(|| Err(FetchError(format!("no answer from {url} yet"))))
     }
 }
 

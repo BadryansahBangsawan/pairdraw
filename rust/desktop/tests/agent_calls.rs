@@ -53,6 +53,10 @@ struct Desk {
 
 impl Desk {
     fn open(name: &str) -> Self {
+        Self::with_font(name, "Inter")
+    }
+
+    fn with_font(name: &str, font: &str) -> Self {
         let folder = PathBuf::from(format!("/tmp/pd-calls-{}-{name}", std::process::id()));
         let folder = if cfg!(unix) {
             folder
@@ -62,7 +66,9 @@ impl Desk {
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).expect("a folder");
         let path = folder.join("board.pen");
-        let title = r##"{"type":"text","id":"title","name":"Title","x":0,"y":0,"content":"Hamburgefonstiv","fontFamily":"Inter","fontSize":40,"fill":"#000000"}"##;
+        let title = format!(
+            r##"{{"type":"text","id":"title","name":"Title","x":0,"y":0,"content":"Hamburgefonstiv","fontFamily":"{font}","fontSize":40,"fill":"#000000"}}"##
+        );
         std::fs::write(
             &path,
             format!(r#"{{"version":"2.8","children":[{title}]}}"#),
@@ -215,6 +221,8 @@ fn steps() -> usize {
 struct Net {
     asked: Mutex<Vec<(ThreadId, String)>>,
     shut: Mutex<bool>,
+    /// What the shut door keeps out: every address with this in it.
+    keeps_out: Mutex<&'static str>,
     opened: Condvar,
 }
 
@@ -226,7 +234,10 @@ impl WebFontFetch for Line {
         let request = (thread.id(), url.to_owned());
         self.0.asked.lock().expect("asked").push(request);
         let mut shut = self.0.shut.lock().expect("door");
-        while *shut && thread.name() != Some(WINDOW) {
+        let kept = url
+            .to_lowercase()
+            .contains(*self.0.keeps_out.lock().expect("door"));
+        while *shut && kept && thread.name() != Some(WINDOW) {
             shut = self.0.opened.wait(shut).expect("door");
         }
         drop(shut);
@@ -352,6 +363,24 @@ fn a_call_waits_for_its_font_and_keeps_its_place() {
     drop(asked);
     drop(app);
     desk.never_stood_still();
+}
+
+/// A call that is done does not run a second time for a font the document around it asks for.
+fn a_call_is_not_done_twice_for_a_font_of_the_document() {
+    let net = recorded();
+    *net.keeps_out.lock().expect("door") = "galada";
+    net.shut(true);
+    let desk = Desk::with_font("twice", "Galada");
+    let read = desk.tool("a", "find_nodes", &json!({ "name": "Title" }));
+    assert_eq!(desk.answers(&read)["ok"], true, "the lists are here");
+    let (before, count) = (steps(), layers());
+    let jsx = json!({ "jsx": "<Frame name=\"Once\" w={10} h={10} />" });
+    let once = desk.tool("a", "render", &jsx);
+    let reply = desk.answer(&once, Duration::from_secs(5));
+    net.shut(false);
+    let reply = reply.unwrap_or_else(|| desk.answers(&once));
+    assert_eq!(reply["ok"], true, "{reply}");
+    assert_eq!((steps(), layers()), (before + 1, count + 1));
 }
 
 /// A dialog of the system that stays open until the agent has its answer.
@@ -1021,9 +1050,10 @@ const WINDOW: &str = "window";
 
 #[test]
 fn calls_of_agents() {
-    let scenes: [(&str, fn()); 15] = [
+    let scenes: [(&str, fn()); 16] = [
         ("silent", a_silent_network_does_not_hold_the_window),
         ("font", a_call_waits_for_its_font_and_keeps_its_place),
+        ("twice", a_call_is_not_done_twice_for_a_font_of_the_document),
         ("dialog", calls_are_answered_while_a_dialog_is_open),
         ("holding", a_dialog_that_holds_its_thread_holds_no_call),
         ("keyring", a_locked_keyring_does_not_hold_the_window),

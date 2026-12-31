@@ -1686,6 +1686,8 @@ impl DesktopMcpBridge {
                 }
                 return ToolCallReply::err(WAITS);
             }
+            // Drawing the document asks for its fonts, and the call must not run once more for one of them.
+            later::settle();
             if let Some((label, before)) = note {
                 real_editor.push_comment_edit(&mut real_graph, &label, before);
             }

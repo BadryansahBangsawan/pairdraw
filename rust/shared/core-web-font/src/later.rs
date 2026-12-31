@@ -113,6 +113,15 @@ pub fn go_through() {
     HELD.with(|held| *held.borrow_mut() = None);
 }
 
+/// The call that runs is done and what it changed stays: whatever it asks for from here on, it does not run again.
+pub fn settle() {
+    HELD.with(|held| {
+        if let Some(later) = held.borrow_mut().as_mut() {
+            later.last = true;
+        }
+    });
+}
+
 /// Whether a call runs that can wait.
 pub fn can_wait() -> bool {
     HELD.with(|held| held.borrow().as_ref().is_some_and(|later| !later.last))
@@ -202,6 +211,16 @@ mod tests {
         assert!(later.is_ready());
         let held = hold(later);
         assert_eq!(need("a".to_owned(), work), Some(true));
+        assert!(!held.end().lacks());
+    }
+
+    #[test]
+    fn a_call_that_is_done_waits_for_nothing_more() {
+        let held = hold(Later::default());
+        settle();
+        wait_for("font".to_owned(), || false);
+        assert_eq!(need("a".to_owned(), || 1), None);
+        assert!(!lacks() && !can_wait());
         assert!(!held.end().lacks());
     }
 

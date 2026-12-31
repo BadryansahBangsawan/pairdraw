@@ -18,7 +18,7 @@ import time
 import findings_system as system
 import scenes
 from app import Lost
-from findings_mcp import MOST_LAID_OUT
+from findings_mcp import MOST_LAID_OUT, STILL, Beat, Client, Pinger
 from findings_ui import (
     HAPPENS, app_with, chosen, command, holds, item, main, named, new_folder, nodes_of, picture, pixels, press_layer, reached, settle, timed, tree_of,
     until, verdict,
@@ -377,17 +377,20 @@ PAGE = """<!doctype html><title>Page of the check</title><body style="margin:0;b
 
 
 @contextlib.contextmanager
-def pages(content):
-    """A server of the check with one page, and what was asked of it."""
+def pages(content, late=None):
+    """A server of the check with one page, and what was asked of it. `late`: paths with the seconds until they are answered."""
     asked = []
 
     class Page(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
             asked.append(self.path)
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.end_headers()
-            self.wfile.write(content.encode())
+            time.sleep((late or {}).get(self.path, 0))
+            # Who asked may be gone by now.
+            with contextlib.suppress(ConnectionError):
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(content.encode())
 
         def log_message(self, *_):
             pass
@@ -476,6 +479,60 @@ def built_in_browser():
             seen["Escape closes the card"] = not app.has("Address", "field")
             app.check_alive()
     return result(seen)
+
+
+def waits(ping, beat, ask, rest=0):
+    """What one call of an agent costs everybody else while it runs, and for at least `rest` seconds: how long the window
+    stands still and how long another agent waits for the list of documents."""
+    begin = time.perf_counter()
+    ok, text = ask()
+    took = time.perf_counter() - begin
+    time.sleep(max(0, rest - took))
+    end = time.perf_counter()
+    said = {"took s": round(took, 1), "window still s": round(ping.worst(begin, end), 2), "another agent waited s": round(beat.worst(begin, end), 2)}
+    return ok, text, said
+
+
+SLOW = 8
+# Its thread waits for an answer of the server from the first second after it came, so it answers no question itself.
+HELD_PAGE = """<!doctype html><title>Page of the check</title><body><h1>Heading of the page</h1><script>
+if (location.pathname === '/busy') setTimeout(() => { const ask = new XMLHttpRequest(); ask.open('GET', '/held', false); ask.send() }, 1000)
+</script>"""
+
+
+@part("A10")
+def calls_beside_a_slow_page():
+    """An agent asks for a page that answers slowly, and for the words of one that is busy; everybody else goes on."""
+    facts = {}
+    with pages(HELD_PAGE, {"/slow": SLOW, "/held": SLOW}) as (address, asked):
+        root = address.removesuffix("/first")
+        with app_with(scenes.many_layers(new_folder() / "one.pen", 9)) as app:
+            system.focus(app)
+            open_card(app)
+            open_page(app, address)
+            reached(until(lambda: named(app, "Page of the check"), 30), "the page did not come")
+            time.sleep(2)
+            agent = Client(app)
+            with Pinger(app) as ping, Beat(app) as beat:
+                facts["control: a 1.5 s hold measures s"] = round(ping.control(), 2)
+                time.sleep(1)
+                ok, text, facts["quick page read"] = waits(ping, beat, lambda: agent.raw("browser", action="read_outline"))
+                reached(ok and "Heading of the page" in text, f"an agent cannot read a quick page: {text[:200]}")
+                ok, text, said = waits(ping, beat, lambda: agent.raw("browser", action="load", url=f"{root}/slow"), SLOW + 3)
+                facts[f"load of a page that comes after {SLOW} s"] = said | {"answer": "ok" if ok else text[:120]}
+                reached("/slow" in asked, f"the slow page was not asked for: {text[:200]}")
+                agent.raw("browser", action="load", url=f"{root}/busy")
+                reached(until(lambda: "/held" in asked, 20), "the page never became busy")
+                ok, text, said = waits(ping, beat, lambda: agent.raw("browser", action="read_outline"))
+                right = ok and "Heading of the page" in text
+                facts[f"read of a page that is busy for {SLOW} s"] = said | {"answer": "the outline" if right else text[:120]}
+                app.check_alive()
+    print(f"-- A10: {facts}", flush=True)
+    slow = [what for what, said in facts.items() if isinstance(said, dict) and max(said["window still s"], said["another agent waited s"]) >= STILL]
+    if facts[f"read of a page that is busy for {SLOW} s"]["took s"] < 2:
+        raise Lost(f"the busy page answered at once: {facts}")
+    # The app gives a page ten seconds, so the words of this one come.
+    return verdict(slow or not right, f"others wait at {slow}; {json.dumps(facts)}")
 
 
 AMBER = (255, 176, 0)

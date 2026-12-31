@@ -9,6 +9,7 @@ on:
     paths:
       - '.github/workflows/native-takeover-update.yml'
       - 'rust/parity/takeover/update-app.py'
+      - 'rust/parity/takeover/old-app.py'
       - 'rust/parity/takeover/beta-app.py'
       - 'rust/desktop/src/shell/takeover.rs'
       - 'rust/shared/takeover/**'

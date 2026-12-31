@@ -81,6 +81,11 @@ pub trait ToolHost: Send + Sync + 'static {
         true
     }
 
+    /// Whether the host keeps the calls of a session in order itself. Every other host gets one call at a time.
+    fn orders_calls(&self) -> bool {
+        false
+    }
+
     /// The questions agents ask the person; `None` when nobody can show them.
     fn questions(&self) -> Option<Arc<crate::ask::Questions>> {
         None

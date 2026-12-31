@@ -105,7 +105,7 @@ thread_local! {
     static RUNNING: RefCell<Option<Running>> = const { RefCell::new(None) };
 }
 
-struct Running {
+pub(crate) struct Running {
     session: String,
     call: u64,
     tool: String,
@@ -187,6 +187,16 @@ fn tool_of(request: &ToolCallRequest) -> (String, Value) {
         action @ ("undo" | "redo") => ("history".to_owned(), json!({ "action": action })),
         other => (other.to_owned(), request.args.clone()),
     }
+}
+
+/// The call that runs waits: another one runs meanwhile.
+pub(crate) fn pause_call() -> Option<Running> {
+    RUNNING.with(|running| running.borrow_mut().take())
+}
+
+/// The call goes on.
+pub(crate) fn resume_call(call: Option<Running>) {
+    RUNNING.with(|running| *running.borrow_mut() = call);
 }
 
 /// `DocAgents` before a call runs: what happened since the last one was not an agent's. The answer

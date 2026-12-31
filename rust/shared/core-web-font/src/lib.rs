@@ -9,6 +9,7 @@
 
 pub mod css;
 mod fetch;
+pub mod later;
 mod provider;
 mod providers;
 mod resolver;

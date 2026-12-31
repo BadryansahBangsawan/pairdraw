@@ -36,6 +36,7 @@ mod alert;
 mod app_menu;
 mod assets_panel;
 mod boards;
+pub(crate) mod calls;
 mod canvas;
 pub mod canvas_input;
 mod code;

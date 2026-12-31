@@ -16,6 +16,7 @@ use app_documents::files::{
 use app_documents::recent::RecentDocument;
 use app_documents::registry::{DocumentCommand, ResolveOptions, SessionDocumentState};
 use core_editor::e4::Recording;
+use core_editor::later;
 use pairdraw_mcp_host::{
     HostCallSession, LiveCallResult, call_names_node, host_app_command_name, request_edits_document,
 };
@@ -28,6 +29,8 @@ use serde_json::{Map, Value, json};
 use tokio::sync::oneshot;
 
 use crate::shell::Shell;
+use crate::shell::agents;
+use crate::shell::calls::Call;
 use crate::shell::services::DiskBeforeSave;
 
 /// Default local MCP HTTP port matching `AUTOMATION_HTTP_PORT` (`packages/core/src/constants.ts`).
@@ -99,6 +102,21 @@ pub struct DesktopToolHost {
     dispatch_fn: UiDispatcher,
 }
 
+/// The answer of a call that is taken back; nobody hears it.
+const WAITS: &str = "The call waits for what it needs";
+
+/// Whether a call that is taken back leaves nothing behind. What asks a service of its own, a browser page or the
+/// comments is not taken back, and a command of the app has no edit to take back.
+fn can_run_again(request: &ToolCallRequest) -> bool {
+    let tool = request.args.get("name").and_then(Value::as_str);
+    match request.command.as_str() {
+        "tool" => tool.is_some_and(|tool| {
+            !matches!(tool, "browser" | "image_ai" | "notes") && !host_app_command_name(tool)
+        }),
+        command => core_rpc::COMMANDS.contains(&command),
+    }
+}
+
 impl DesktopToolHost {
     pub fn new(connected: Arc<AtomicBool>, dispatch_fn: UiDispatcher) -> Self {
         Self {
@@ -121,6 +139,11 @@ impl ToolHost for DesktopToolHost {
 
     fn is_connected(&self) -> bool {
         self.connected.load(Ordering::Acquire)
+    }
+
+    /// A call that waits holds up its own session only (`shell/calls.rs`).
+    fn orders_calls(&self) -> bool {
+        true
     }
 
     fn questions(&self) -> Option<Arc<pairdraw_mcp_server::ask::Questions>> {
@@ -1113,6 +1136,37 @@ impl DesktopMcpBridge {
         reply
     }
 
+    /// [`Self::handle_request`] for a call that may wait: `None` when it lacks something, and is to run again with it.
+    pub(crate) fn run_call(&mut self, shell: &mut Shell, call: &mut Call) -> Option<ToolCallReply> {
+        if call.started {
+            agents::resume_call(call.running.take());
+        } else if !call.request.is_cancelled()
+            && let Some(refused) = shell.agent_calls(&call.request)
+        {
+            return Some(refused);
+        }
+        call.started = true;
+        if call.request.is_cancelled() {
+            shell.agent_call_over();
+            return Some(ToolCallReply::err("Request cancelled"));
+        }
+        let mut reply = if can_run_again(&call.request) {
+            let held = later::hold(std::mem::take(&mut call.later));
+            let reply = self.answer(shell, call.request.clone());
+            call.later = held.end();
+            if call.later.lacks() {
+                call.running = agents::pause_call();
+                return None;
+            }
+            reply
+        } else {
+            self.answer(shell, call.request.clone())
+        };
+        shell.agent_call_over();
+        name_images_page(&mut reply);
+        Some(reply)
+    }
+
     fn answer(&mut self, shell: &mut Shell, req: ToolCallRequest) -> ToolCallReply {
         // The answer depends on the fonts, so an agent's call downloads what it needs itself.
         let _here = core_font_host::download_here();
@@ -1367,7 +1421,26 @@ impl DesktopMcpBridge {
                 session.execute_owned(real_editor, real_graph, &req, page_opt);
             if let Some((label, variables, recording)) = step {
                 let change = recording.finish(&real_graph);
-                real_editor.push_recorded_edit(&mut real_graph, &label, change, variables);
+                if later::lacks() {
+                    if let Err(error) = real_editor.take_back(&mut real_graph, &change, variables) {
+                        eprintln!("A waiting call was not taken back: {error}");
+                    }
+                } else {
+                    real_editor.push_recorded_edit(&mut real_graph, &label, change, variables);
+                }
+            }
+            if later::lacks() {
+                if selected != real_editor.state.selected_ids {
+                    real_editor.set_selected_ids(selected);
+                }
+                real_editor.state.current_page_id.clone_from(&app.page_id);
+                app.editor = real_editor;
+                let _ = app.document.swap_graph(real_graph);
+                drop(app);
+                if opened_for_call {
+                    shell.workspace.borrow_mut().remove_tab(&target_tab_id);
+                }
+                return ToolCallReply::err(WAITS);
             }
             if let Some((label, before)) = note {
                 real_editor.push_comment_edit(&mut real_graph, &label, before);
@@ -1401,6 +1474,12 @@ impl DesktopMcpBridge {
             res
         };
 
+        if later::lacks() {
+            if opened_for_call {
+                shell.workspace.borrow_mut().remove_tab(&target_tab_id);
+            }
+            return ToolCallReply::err(WAITS);
+        }
         if !matches!(req.command.as_str(), "undo" | "redo") {
             let app = &mut *app_rc.borrow_mut();
             app.agents

@@ -584,7 +584,11 @@ pub async fn start_server(config: ServerConfig) -> Result<ServerHandle, String> 
         Some(Some(tok)) => Some(tok),
     };
 
-    let serialized_host: Arc<dyn ToolHost> = Arc::new(SerializedToolHost::new(config.host));
+    let ordered_host: Arc<dyn ToolHost> = if config.host.orders_calls() {
+        config.host
+    } else {
+        Arc::new(SerializedToolHost::new(config.host))
+    };
     let cancel = CancellationToken::new();
     let allowed_origins = admitted_origins(config.cors_origins.as_deref(), auth_token.is_some());
     let mut session_manager = LocalSessionManager::default();
@@ -600,7 +604,7 @@ pub async fn start_server(config: ServerConfig) -> Result<ServerHandle, String> 
         document_rpc_timeout: config.document_rpc_timeout,
         session_evict_idle: config.session_evict_idle,
         version: config.version.clone(),
-        host: Arc::new(crate::ask::QuestionHost::new(serialized_host)),
+        host: Arc::new(crate::ask::QuestionHost::new(ordered_host)),
         cancel: cancel.clone(),
         session_manager: Arc::clone(&session_manager),
     });

@@ -477,41 +477,28 @@ pub(super) struct McpServerState {
     with_tcp: bool,
 }
 
-fn drain_mcp_ui_requests() {
+/// Takes the calls that came in and runs those whose turn it is.
+pub(super) fn drain_mcp_ui_requests() {
     let Some(owner) = mcp_owner() else {
         return;
     };
-    loop {
-        let next = {
-            let shell = owner.borrow();
-            let Some(queue) = shell.services_ui.mcp.incoming_queue.as_ref() else {
-                return;
-            };
-            queue.lock().ok().and_then(|mut q| q.pop_front())
+    {
+        // A timer of a dialog can fire while the window is at work; the calls stay for the next one.
+        let Ok(shell) = owner.try_borrow() else {
+            return super::calls::keep_looking();
         };
-        let Some((req, reply_tx)) = next else {
+        let Some(queue) = shell.services_ui.mcp.incoming_queue.as_ref() else {
             return;
         };
-        // The window in front answers for its own documents; without windows nobody does.
-        let shell_rc = match super::windows::automation_target() {
-            Some(window) => window.shell,
-            None if !super::windows::available() => std::rc::Rc::clone(&owner),
-            None => {
-                let _ = reply_tx.send(pairdraw_mcp_server::ToolCallReply::err(
-                    pairdraw_mcp_server::DISCONNECTED_MESSAGE,
-                ));
-                continue;
-            }
-        };
-        let reply = {
-            let mut shell = shell_rc.borrow_mut();
-            let mut bridge = std::mem::take(&mut shell.services_ui.mcp.bridge);
-            let reply = bridge.handle_request(&mut shell, req);
-            shell.services_ui.mcp.bridge = bridge;
-            reply
-        };
-        let _ = reply_tx.send(reply);
+        for (request, reply) in queue
+            .lock()
+            .map(|mut queue| std::mem::take(&mut *queue))
+            .unwrap_or_default()
+        {
+            super::calls::arrived(request, reply);
+        }
     }
+    super::calls::run(&owner);
 }
 
 impl Shell {
@@ -1601,6 +1588,7 @@ impl Shell {
         self.load_mcp_settings();
         if let Some(mut old) = self.services_ui.mcp.server.take() {
             old.stop();
+            super::calls::forget();
         }
         self.services_ui.mcp.status = McpRuntimeStatus::Starting;
         self.services_ui.mcp.failure = None;
@@ -1714,6 +1702,7 @@ impl Shell {
 
     pub fn stop_local_mcp_server(&mut self) {
         self.services_ui.mcp.incoming_queue = None;
+        super::calls::forget();
         MCP_UI_SHELL.with(|cell| {
             *cell.borrow_mut() = None;
         });

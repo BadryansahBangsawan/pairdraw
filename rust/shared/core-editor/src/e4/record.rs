@@ -601,6 +601,20 @@ impl Editor {
         Self::apply_document_change(g, change, Side::Before)
     }
 
+    /// Puts the document back as it was before an edit that ran outside the editor's own actions and is to run again:
+    /// `change` and `variables` as for [`Editor::push_recorded_edit`]. Nothing is laid out and no history is written.
+    pub fn take_back(&mut self, g: &mut Graph, change: &Change, variables: Tables) -> R<()> {
+        self.revert_document_change(g, change)?;
+        let same = variables.variables() == g.vars().variables()
+            && variables.collections() == g.vars().collections()
+            && variables.active_mode() == g.vars().active_mode();
+        if !same {
+            g.will_change_variables()?;
+            g.restore_variables(variables);
+        }
+        Ok(())
+    }
+
     /// `recordEdit(ctx, { label, rollbackOnThrow, ownStep }, run)`: the edit's changes are one
     /// undo step, also when it throws part way (`rollbackOnThrow` puts them back instead).
     /// `ownStep` records it with `pushStep`: a step of its own, outside the batches being built

@@ -281,7 +281,7 @@ def damaged(program, options):
                     app.tool("list_documents")
                     took = time.perf_counter() - at
                     most = app.memory_mb()
-                    if took > 60 or most > 4000:
+                    if took > 60 or most > 2000:
                         raise Lost(f"{took:.0f} s and {most:.0f} MB")
                     print(f"     {path.name}: {how[:160] or 'opened'}, {took:.1f} s, {most:.0f} MB", flush=True)
                     if not how:
@@ -406,9 +406,15 @@ def hours(program, options):
         return statistics.median(values)
 
     print(f"     {number} rounds in {options.minutes} minutes")
-    for column, what, more in ((1, "memory, MB", 40), (2, "handles", 10), (3, "threads", 4), (4, "seconds a round", 1)):
+    # What may grow from one part to the other: a share of the earlier value and so much more.
+    for column, what, share, more in (
+        (1, "memory, MB", 0.02, 20),
+        (2, "handles", 0.05, 10),
+        (3, "threads", 0.05, 4),
+        (4, "seconds a round", 0.05, 1),
+    ):
         early, late = part(column, 0.25, 0.5), part(column, 0.75, 1)
-        check(f"{what}: {early:.1f} in the second quarter, {late:.1f} in the last", late <= 1.05 * early + more)
+        check(f"{what}: {early:.1f} in the second quarter, {late:.1f} in the last", late <= (1 + share) * early + more)
 
 
 PARTS = {"kill": killed, "damaged": damaged, "hours": hours}

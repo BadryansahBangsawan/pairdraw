@@ -1064,7 +1064,8 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
 ## ADR-066: from the native app on, menus, Settings and shortcuts follow the owner, not the web app
 
 - Status: Accepted, 2026-12-23 (decided by the owner: the drawing `docs/specs/native-settings.fig` and the
-  25 recommendations of slice U20)
+  25 recommendations of slice U20; ADR-079, ADR-080 and ADR-081 change it for File > Open, typed numbers and the
+  downloaded fonts)
 - Context: the web app's menus and Settings hold entries that do nothing here, the same thing in several
   places, and pages grouped by technique. Its shortcuts cannot be changed.
 - Decision:

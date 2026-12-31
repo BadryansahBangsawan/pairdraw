@@ -408,6 +408,8 @@ What happened in the app before the repairs (_before_) and after them (_after_):
 - C7: adding layers in one `render` works out the layout once instead of once a layer: 10,000 layers hold the window for 1.2 s
   instead of 21.2 s (Linux). The layers are equal; two of 1,959 recorded cases of `core-editor-e10-rs` also hold the layouts in
   between, which are fewer now. Renew those two? The lead's advice: yes. The repair waits on the branch of its author.
+- D1: 0.22.5 was offered under "Open with" for draw.io files, beside the program that opens them. Should the native packages
+  offer it again? The lead's advice: yes for draw.io, no for HTML.
 - E6: a damaged file may take 60 s and 4,000 MB, and a long run may grow by 5 % and 40 MB a part. The worst so far: 32 s
   (Windows), 1,366 MB (Linux) and 17 MB. Nobody decided these numbers. The lead's advice: 2 % and 20 MB, and 2,000 MB for a
   damaged file.

@@ -714,14 +714,19 @@ fn many_tabs_scroll_and_the_front_one_shows() {
     let plus = new_file.last().expect("plus").0;
     let (left, _, width, _) = *boxes("Untitled").last().expect("last tab");
     assert!(left + width <= plus, "the last tab shows before the plus");
-    assert!(boxes("many").is_empty(), "the first tab is scrolled away");
+    // A screen reader still finds the first tab; no part of it is in the row.
+    let in_row = || {
+        (boxes("many").iter())
+            .any(|at| at.0 < plus && at.1 < home_top + home_height && at.1 + at.3 > home_top)
+    };
+    assert!(shows("many") && !in_row(), "the first tab is scrolled away");
     // The chevron stands on the side of the hidden tabs, at the start here; every press goes a
     // row back.
     for _ in 0..3 {
         click((home_left + 14.0, home_top + home_height / 2.0));
         wait(400);
     }
-    assert!(shows("many"), "the row moved back");
+    assert!(in_row(), "the row moved back");
 }
 
 fn a_large_file_opens_behind_a_loading_screen() {

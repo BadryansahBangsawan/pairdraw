@@ -212,29 +212,29 @@ fn json_text(value: &js_json::Json, key: &str) -> Option<String> {
     })
 }
 
-/// Renders Design JSX in `sandbox`, keeping a thrown JS error's class beside its message. A
-/// transform error returns its message as [`js_error_text`] reads it; an error thrown while the
-/// component runs is caught in JS and rethrown with its `name` and `message` encoded, because
-/// the sandbox's own error text drops the name and strips class-looking prefixes from the
-/// message. Returns the sandbox's `{"ok": ...}` reply.
-fn script_error(error: js_sandbox::SandboxError) -> String {
+fn script_error(error: js_sandbox::SandboxError, limit: Duration) -> String {
     if error == js_sandbox::SandboxError::Timeout {
         return format!(
             "The script reached its time limit of {} seconds. Nothing was changed. Make fewer layers in one call, and check its loops.",
-            SCRIPT_TIME.as_secs()
+            limit.as_secs()
         );
     }
     js_error_text(&error.to_string())
 }
 
-fn render_design_jsx_reply(
+/// Renders Design JSX in `sandbox`, keeping a thrown JS error's class beside its message. A
+/// transform error returns its message as [`js_error_text`] reads it; an error thrown while the
+/// component runs is caught in JS and rethrown with its `name` and `message` encoded, because
+/// the sandbox's own error text drops the name and strips class-looking prefixes from the
+/// message. Returns the sandbox's `{"ok": ...}` reply.
+pub fn render_design_jsx_reply(
     sandbox: &js_sandbox::Sandbox,
     jsx: &str,
-    timeout: std::time::Duration,
+    timeout: Duration,
 ) -> Result<String, String> {
     let probe = sandbox
         .transform_design_jsx_expression(jsx, Some(timeout))
-        .map_err(script_error)?;
+        .map_err(|error| script_error(error, timeout))?;
     let probe_units: Vec<u16> = probe.encode_utf16().collect();
     let Some(parsed) = js_json::parse(&probe_units) else {
         return Err("Error: invalid engine reply".to_owned());
@@ -253,7 +253,7 @@ fn render_design_jsx_reply(
     );
     let reply = sandbox
         .render_design_jsx(&wrapped, None, Some(timeout))
-        .map_err(script_error)?;
+        .map_err(|error| script_error(error, timeout))?;
     let reply_units: Vec<u16> = reply.encode_utf16().collect();
     let Some(parsed) = js_json::parse(&reply_units) else {
         return Err("Error: invalid engine reply".to_owned());

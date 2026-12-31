@@ -63,7 +63,7 @@ pub use icons::{
     GlyphCommand, GlyphOutline, RenderArtworkHost, create_artwork, icon,
     set_material_symbols_hooks, svg,
 };
-pub use render::script_layers;
+pub use render::{render_design_jsx_reply, script_layers};
 pub(crate) use xpath::query_ids;
 
 use indexmap::IndexMap;

@@ -265,6 +265,10 @@ class Desk:
     def move_window(self, window, x, y, w, h):
         user32.MoveWindow(window, x, y, w, h, True)
 
+    def place_window(self, window, x, y):
+        """Moves the window and keeps its size and its place in front."""
+        user32.SetWindowPos(window, None, x, y, 0, 0, 0x1 | 0x4)
+
     def raise_window(self, window):
         user32.SetForegroundWindow(window)
 

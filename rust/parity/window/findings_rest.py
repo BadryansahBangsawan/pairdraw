@@ -365,6 +365,13 @@ def open_page(app, address):
     return field
 
 
+def press_row(app, name):
+    """A row of the browser's card. The dock can have an entry of the same name on the left."""
+    row = next((one for one in named(app, name) if one.x > app.desk.box(app.window)[0] + 500), None)
+    reached(row, f"no row {name!r} on the card")
+    app.desk.click(row.cx, row.cy)
+
+
 @part("BROWSER")
 def built_in_browser():
     seen = {}
@@ -395,8 +402,7 @@ def built_in_browser():
 
             fresh = brings("import", lambda: app.press("Import page", "button"))
             seen["Import page"] = any(one["type"] == "TEXT" and "Heading" in str(one.get("text")) for one in fresh)
-            view = lambda: next(one for one in named(app, "Screenshot of the view") if one.x > app.desk.box(app.window)[0] + 500)  # noqa: E731
-            fresh = brings("screenshot", lambda: app.desk.click(view().cx, view().cy))
+            fresh = brings("screenshot", lambda: press_row(app, "Screenshot of the view"))
             seen["Screenshot of the view"] = len(fresh) == 1
             picture(app, "brought", (0, 0, 1600, 1000))
             app.press("Reload", "button")
@@ -444,6 +450,15 @@ def a_click_in_the_page():
                 app.desk.click(beside.x + beside.w + 6, beside.y - 12)
                 settle(app)
 
+            def brought(before):
+                """What came, or nothing while the app gives no answer."""
+                try:
+                    return [one for key, one in layers(app).items() if key not in before]
+                except (Lost, OSError) as error:
+                    app.check_alive()
+                    print(f"-- no answer after the click: {str(error)[:160]}", flush=True)
+                    return []
+
             def picks(what, ask):
                 """Asks for an element, sees that the app still answers, and clicks the page as a person would."""
                 before = layers(app)
@@ -461,7 +476,7 @@ def a_click_in_the_page():
                 time.sleep(0.3)
                 begin = time.perf_counter()
                 app.desk.click(*there[len(there) // 2])
-                fresh = until(lambda: [one for key, one in layers(app).items() if key not in before], 40, 0.5) or []
+                fresh = until(lambda: brought(before), 40, 0.5) or []
                 came = time.perf_counter() - begin
                 print(f"-- {what}: {took:.1f} s for an answer meanwhile, {came:.1f} s to {[(one['type'], one['name']) for one in fresh]}", flush=True)
                 seen[f"{what}: the click brings the element"] = bool(fresh) and came < 15
@@ -469,7 +484,7 @@ def a_click_in_the_page():
             to_front()
             picks("Import element", lambda: app.press("Import element", "button"))
             to_front()
-            picks("the element's picture", lambda: app.press("Screenshot of an element", "button"))
+            picks("the element's picture", lambda: press_row(app, "Screenshot of an element"))
             answers = []
 
             def agent():

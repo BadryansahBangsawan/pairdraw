@@ -335,6 +335,8 @@ class Beat:
 LEAF = "<Frame w={10} h={10} />"
 # The most layers an agent may nest (`rust/shared/core-editor/src/nesting.rs`).
 MOST_NESTED = 400
+# The most auto layouts in one another that the layout engine works out (`rust/shared/core-editor/src/layout/build.rs`).
+MOST_LAID_OUT = 128
 # How long the window may stand still while an agent works.
 STILL = 2.0
 
@@ -357,6 +359,10 @@ def one_render(jsx, *words, settle=2.0):
                 said["right"] = refused(ok, text, *words) if words else ok
                 said["answered_s"] = round(time.perf_counter() - at, 2)
                 time.sleep(settle)
+                if not ok:
+                    # What is refused leaves nothing behind.
+                    said["left"] = len(layers(client))
+                    said["right"] = said["right"] and not said["left"]
                 # The canvas and the panels draw what was made after the answer.
                 client.raw("list_documents", timeout=60)
                 time.sleep(0.5)
@@ -373,12 +379,14 @@ def one_render(jsx, *words, settle=2.0):
 
 def a1():
     facts, bad = {}, []
-    deep, long = ("nested",), ("time limit",)
+    deep, long, flow = ("nested",), ("time limit",), ("auto-layout frames deep",)
     stack = ("call stack", "recursion", "nested")
     cases = {
         # The control: what an agent may do is drawn, in the same way.
         f"nested {MOST_NESTED}": (nested(MOST_NESTED), ()),
-        f"nested auto layout {MOST_NESTED}": (nested(MOST_NESTED, ' flex="col"'), ()),
+        "nested auto layout 100": (nested(100, ' flex="col"'), ()),
+        f"nested auto layout {MOST_LAID_OUT + 2}": (nested(MOST_LAID_OUT + 2, ' flex="col"'), flow),
+        f"nested auto layout {MOST_NESTED}": (nested(MOST_NESTED, ' flex="col"'), flow),
         f"nested {MOST_NESTED + 1}": (nested(MOST_NESTED + 1), deep),
         "endless function": ("function f(n) { return f(n + 1) }\nreturn f(0)", stack),
         "endless component": ("const Loop = () => <Frame><Loop /></Frame>\nreturn <Loop />", stack),
@@ -507,7 +515,8 @@ def a2():
                 listener.kill()
             else:
                 subprocess.run(["sudo", "-n", "pkill", "-f", f"blackhole {log}"])
-    asked = [line.split()[1] for line in log.read_text().splitlines()]
+    # The last line may be written while it is read.
+    asked = [words[1] for words in map(str.split, log.read_text().splitlines()) if len(words) == 2]
     facts["connections held, by host"] = {name: asked.count(name) for name in sorted(set(asked))}
     worst = max(facts["first session: window still s"], facts["second session: window still s"])
     drawn = [facts[f"{turn} session: answer"] == "ok" for turn in ("first", "second")]
@@ -653,9 +662,10 @@ def a5_once(way):
         calls, loaded, at = [], None, time.perf_counter()
 
         def work(listed, began):
-            ok, text = client.raw("render", jsx='<Frame name="AgentWork" w={40} h={40} bg="#FF0000" />')
+            name = f"AgentWork{len(calls)}."
+            ok, text = client.raw("render", jsx=f'<Frame name="{name}" w={{40}} h={{40}} bg="#FF0000" />')
             calls.append({"at_s": round(began - at, 2), "waited_s": round(time.perf_counter() - began, 2),
-                          "listed": listed, "render": "ok" if ok else short(text, 120)})  # fmt: skip
+                          "listed": listed, "name": name, "render": "ok" if ok else short(text, 120)})  # fmt: skip
 
         # One call before anything is asked: a repaired app may hold the list back until the file is there.
         work("not asked", at)
@@ -673,20 +683,19 @@ def a5_once(way):
             raise Lost(f"{way}: the file was not there after 120 s")
         time.sleep(8)
         works, _ = client.raw("render", jsx='<Frame name="AgentLater" w={40} h={40} />')
-        ok, found = client.raw("find_nodes", name="AgentWork")
-        kept = found.count('"AgentWork"') if ok else 0
+        there = [one["name"] for one in client.tool("find_nodes", name="AgentWork")["nodes"]]
+        accepted = [call["name"] for call in calls if call["render"] == "ok"]
         drafts = {
             str(one.relative_to(home)): one.stat().st_size
             for one in home.rglob("*")
             if one.is_file() and "draft" in str(one.relative_to(home)).lower() and one != path
         }
-        accepted = sum(call["render"] == "ok" for call in calls)
         facts = {
             "loaded after s": round(time.perf_counter() - at - 8, 2),
             "calls sent before the file was listed": len(calls),
             "calls that met the loading": sum(call["listed"] != "not asked" or call["waited_s"] >= 0.3 for call in calls),
-            "renders answered ok then": accepted,
-            "of them in the loaded document": kept,
+            "renders answered ok then": len(accepted),
+            "work in the loaded document": there,
             "refused without saying that it loads": [call["render"] for call in calls
                                                      if call["render"] != "ok" and "still loading" not in call["render"]][:3],
             "a render once it is there": works,
@@ -694,7 +703,7 @@ def a5_once(way):
             "drafts left": drafts,
         }
         print(f"A5 {way}: {facts}", flush=True)
-        return accepted != kept or not works or bool(drafts) or bool(facts["refused without saying that it loads"]), facts
+        return sorted(accepted) != sorted(there) or not works or bool(drafts) or bool(facts["refused without saying that it loads"]), facts
     finally:
         app.kill()
         if way != "start with the file" and second and second.poll() is None:
@@ -1032,7 +1041,7 @@ def b8():
             if name == "loopback http":
                 # A picture of this computer is refused, and nobody asks for it.
                 inside_kept = refused(ok, text, "does not fetch pictures from this computer") and Pictures.asked == before
-        if f"control: the probe reads public https, bytes" not in facts:
+        if "control: the probe reads public https, bytes" not in facts:
             return "cannot test: the public picture cannot be read from this machine", facts
         facts["a picture of this computer stays unread"] = inside_kept
         return ("happens" if facts["public https"] != "ok" or not inside_kept else "not here"), facts

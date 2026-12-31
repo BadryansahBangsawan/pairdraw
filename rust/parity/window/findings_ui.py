@@ -92,6 +92,9 @@ def app_with(*files, home=None, stored=None, storage=True, steps=False, preferen
     RUNNING.append(app)
     try:
         if app.window:
+            if WINDOWS:
+                # Windows puts each new window further down, in the end under its taskbar, which then gets the clicks.
+                app.desk.place_window(app.window, 60, 20)
             settle(app, 1)
             # The app makes the tree of its controls when it is first asked for it.
             reached(until(lambda: len(app.tree()) > 12, 20), "the app gives no controls")

@@ -1059,6 +1059,15 @@ fn nothing_is_cut_off() {
                     .borrow_mut()
                     .record_diagnostic("error", "mcp", "MCP connection failed");
                 shell().borrow_mut().open_settings_at(page);
+                // With their fields, which make these rows the widest.
+                for id in [
+                    "editing.nudge.small",
+                    "editing.nudge.large",
+                    "files.recentLimit",
+                    "log.keep",
+                ] {
+                    shell().borrow_mut().settings_choose(id, "custom");
+                }
                 wait(50);
                 let edge = (width as f32 + (width as f32 - 48.0).min(960.0)) / 2.0;
                 let window = window();
@@ -1078,7 +1087,8 @@ fn nothing_is_cut_off() {
                         Some(
                             AccessibleRole::Switch
                             | AccessibleRole::Combobox
-                            | AccessibleRole::RadioButton,
+                            | AccessibleRole::RadioButton
+                            | AccessibleRole::TextInput,
                         ) => 24.0,
                         _ => continue,
                     };
@@ -1094,9 +1104,294 @@ fn nothing_is_cut_off() {
     }
 }
 
+// -- typed numbers ---------------------------------------------------------------------------------
+
+const SMALL: &str = "One press moves a layer by: Custom…";
+const BIG: &str = "With Shift held: Custom…";
+const RECENT: &str = "Files shown in Recents: Custom…";
+const KEEP: &str = "Keep the last: Custom…";
+
+fn field(name: &str) -> ElementHandle {
+    control(name, AccessibleRole::TextInput)
+}
+
+fn written(name: &str) -> SharedString {
+    field(name).accessible_value().unwrap_or_default()
+}
+
+/// A click in the field, what it holds marked, and `text` typed over it.
+fn type_in(name: &str, text: &str) {
+    let field = field(name);
+    let (at, size) = (field.absolute_position(), field.size());
+    click(at.x + size.width / 2.0, at.y + size.height / 2.0);
+    let window = window();
+    let held = if cfg!(target_os = "macos") {
+        Key::Meta
+    } else {
+        Key::Control
+    };
+    window
+        .window()
+        .dispatch_event(WindowEvent::KeyPressed { text: held.into() });
+    key("a");
+    window
+        .window()
+        .dispatch_event(WindowEvent::KeyReleased { text: held.into() });
+    if text.is_empty() {
+        key(Key::Backspace);
+    }
+    for letter in text.chars() {
+        key(letter.to_string());
+    }
+}
+
+fn enter(name: &str, text: &str) {
+    type_in(name, text);
+    key(Key::Return);
+}
+
+/// The field takes `good`, and refuses each of `bad` with `message`, the old number staying.
+fn takes(name: &str, id: &str, good: &[(&str, Value)], bad: &[&str], message: &str) {
+    for (text, value) in good {
+        enter(name, text);
+        assert_eq!(&preference(id), value, "{id} {text:?}");
+        assert!(!shows(message), "{id} {text:?} is not refused");
+    }
+    let held = preference(id);
+    for text in bad {
+        enter(name, text);
+        assert_eq!(preference(id), held, "{id} keeps its number at {text:?}");
+        assert_eq!(written(name), *text, "what was typed stays");
+        assert!(shows(message), "{id} says why {text:?} is refused");
+    }
+}
+
+fn typed_nudges() {
+    open(SettingsPage::Canvas);
+    assert!(found(SMALL, AccessibleRole::TextInput).is_empty());
+    pick("One press moves a layer by", "Custom…");
+    assert_eq!(value("One press moves a layer by"), "Custom…");
+    assert_eq!(written(SMALL), "1");
+    // The field has the caret at once, its number marked.
+    key("3");
+    key(Key::Return);
+    assert_eq!(preference("editing.nudge.small"), json!(3));
+    takes(
+        SMALL,
+        "editing.nudge.small",
+        &[
+            ("0.1", json!(0.1)),
+            ("1000", json!(1000)),
+            ("2.5", json!(2.5)),
+        ],
+        &["0.09", "1000.5", "abc", "", "2,5"],
+        "Enter a number from 0.1 to 1000.",
+    );
+
+    // Escape takes back what was typed, and only then closes.
+    type_in(SMALL, "9");
+    key(Key::Escape);
+    assert!(window().get_settings_open());
+    assert_eq!(written(SMALL), "2.5");
+    assert!(!shows("Enter a number from 0.1 to 1000."));
+    assert_eq!(preference("editing.nudge.small"), json!(2.5));
+
+    reset("One press moves a layer by");
+    assert!(found(SMALL, AccessibleRole::TextInput).is_empty());
+    assert_eq!(value("One press moves a layer by"), "1 px");
+
+    pick("With Shift held", "Custom…");
+    takes(
+        BIG,
+        "editing.nudge.large",
+        &[("12", json!(12))],
+        &["0", "1001"],
+        "Enter a number from 0.1 to 1000.",
+    );
+    // A preset chosen in the list takes the field and the refusal away.
+    pick("With Shift held", "8 px");
+    assert!(found(BIG, AccessibleRole::TextInput).is_empty());
+    assert!(!shows("Enter a number from 0.1 to 1000."));
+    assert_eq!(preference("editing.nudge.large"), json!(8));
+}
+
+/// Every way out of a field that is not Enter.
+fn typed_and_left() {
+    open(SettingsPage::Canvas);
+    pick("With Shift held", "Custom…");
+    let large = || preference("editing.nudge.large");
+
+    // A press on nothing: the header of the page, and the ground under its rows.
+    type_in(BIG, "21");
+    click(700.0, 122.0);
+    assert_eq!(large(), json!(21), "a press beside the field");
+    type_in(BIG, "22");
+    click(430.0, 790.0);
+    assert_eq!(large(), json!(22), "a press under the rows");
+
+    // A control that takes no focus of its own.
+    type_in(BIG, "23");
+    turn("Snap to whole pixels");
+    assert_eq!(large(), json!(23), "a switch");
+
+    // Another page, the close button, the ground around the window.
+    type_in(BIG, "24");
+    control("Files and recovery", AccessibleRole::Tab).invoke_accessible_default_action();
+    wait(50);
+    assert_eq!(large(), json!(24), "another page");
+    shell().borrow_mut().open_settings_at(SettingsPage::Canvas);
+    wait(100);
+    type_in(BIG, "25");
+    press("Close");
+    assert!(!window().get_settings_open());
+    assert_eq!(large(), json!(25), "the close button");
+    shell().borrow_mut().open_settings_at(SettingsPage::Canvas);
+    wait(100);
+    type_in(BIG, "26");
+    click(20.0, 450.0);
+    assert!(!window().get_settings_open());
+    assert_eq!(large(), json!(26), "a press around the window");
+
+    // Refused ones are dropped with the window.
+    shell().borrow_mut().open_settings_at(SettingsPage::Canvas);
+    wait(100);
+    type_in(BIG, "5000");
+    press("Close");
+    assert_eq!(large(), json!(26));
+    shell().borrow_mut().open_settings_at(SettingsPage::Canvas);
+    wait(100);
+    assert_eq!(written(BIG), "26");
+    assert!(!shows("Enter a number from 0.1 to 1000."));
+}
+
+fn typed_lengths() {
+    open(SettingsPage::Files);
+    pick("Files shown in Recents", "Custom…");
+    takes(
+        RECENT,
+        "files.recentLimit",
+        &[("1", json!(1)), ("1000", json!(1000)), ("3", json!(3))],
+        &["0", "1001", "2.5", "ten"],
+        "Enter a whole number from 1 to 1000.",
+    );
+    press("Close");
+    let shell = shell();
+    for at in 0..5 {
+        let path = format!("/tmp/typed-{at}.fig");
+        shell.borrow().workspace.borrow_mut().remember_recent(&path);
+    }
+    assert_eq!(
+        shell.borrow().workspace.borrow().recent_documents().len(),
+        3
+    );
+
+    shell.borrow_mut().open_settings_at(SettingsPage::Log);
+    wait(100);
+    pick("Keep the last", "Custom…");
+    let message = "Enter a whole number from 50 to 20000.";
+    for good in ["50", "20000", "60"] {
+        enter(KEEP, good);
+        assert_eq!(
+            stored("pairdraw:diagnostics-retention").as_deref(),
+            Some(good)
+        );
+        assert!(!shows(message), "{good}");
+    }
+    for bad in ["49", "20001", "60.5", ""] {
+        enter(KEEP, bad);
+        assert_eq!(
+            stored("pairdraw:diagnostics-retention").as_deref(),
+            Some("60")
+        );
+        assert!(shows(message), "{bad:?}");
+    }
+    for at in 0..90 {
+        shell
+            .borrow_mut()
+            .record_diagnostic("error", "mcp", &format!("failure {at}"));
+    }
+    let kept = shell
+        .borrow()
+        .workspace
+        .borrow()
+        .diagnostics
+        .borrow()
+        .events
+        .len();
+    assert_eq!(kept, 60);
+}
+
+/// What was typed, and numbers the web app stored that are no choice, after the app starts anew.
+fn typed_after_a_restart() {
+    let file = std::env::temp_dir().join(format!("pairdraw-typed-{}.json", std::process::id()));
+    let _ = std::fs::remove_file(&file);
+    open_with(SettingsPage::Canvas, LocalStorage::file(file.clone()));
+    pick("One press moves a layer by", "Custom…");
+    enter(SMALL, "0.25");
+    shell().borrow_mut().open_settings_at(SettingsPage::Log);
+    wait(100);
+    pick("Keep the last", "Custom…");
+    // Left in the field: closing applies it.
+    type_in(KEEP, "1234");
+    press("Close");
+
+    open_with(SettingsPage::Canvas, LocalStorage::file(file.clone()));
+    assert_eq!(value("One press moves a layer by"), "Custom…");
+    assert_eq!(written(SMALL), "0.25");
+    assert_eq!(shell().borrow().nudge_preferences().small, 0.25);
+    shell().borrow_mut().open_settings_at(SettingsPage::Log);
+    wait(100);
+    assert_eq!(value("Keep the last"), "Custom…");
+    assert_eq!(written(KEEP), "1234");
+
+    // A language with a decimal comma: it is read, shown, and named in the refusal.
+    shell().borrow_mut().set_language("id");
+    shell().borrow_mut().open_settings_at(SettingsPage::Canvas);
+    wait(100);
+    let field = "Sekali tekan menggeser layer sejauh: Kustom…";
+    assert_eq!(written(field), "0,25");
+    enter(field, "2,5");
+    assert_eq!(preference("editing.nudge.small"), json!(2.5));
+    enter(field, "0,05");
+    assert!(shows("Masukkan angka dari 0,1 hingga 1000."));
+    shell().borrow_mut().set_language("en");
+    let _ = std::fs::remove_file(&file);
+}
+
+/// `SETTINGS_SHOTS=<folder>` keeps pictures of the pages with a typed number, light and dark.
+fn pictures(folder: &std::path::Path) {
+    std::fs::create_dir_all(folder).expect("a folder");
+    for (theme, name) in [(AppTheme::Dark, "dark"), (AppTheme::Light, "light")] {
+        let shot = |page: &str| {
+            wait(400);
+            let png = pairdraw_desktop::snapshot_headless(1.0).expect("a picture");
+            std::fs::write(folder.join(format!("{page}-{name}.png")), png).expect("write");
+        };
+        open_headless_session(None, 1280.0, 900.0, theme, LocalStorage::memory()).expect("session");
+        shell().borrow_mut().open_settings_at(SettingsPage::Canvas);
+        wait(100);
+        pick("One press moves a layer by", "Custom…");
+        enter(SMALL, "2.5");
+        pick("With Shift held", "Custom…");
+        enter(BIG, "5000");
+        shot("canvas");
+        shell().borrow_mut().open_settings_at(SettingsPage::Files);
+        wait(100);
+        pick("Files shown in Recents", "Custom…");
+        enter(RECENT, "250");
+        shot("files");
+        shell().borrow_mut().open_settings_at(SettingsPage::Log);
+        wait(100);
+        pick("Keep the last", "Custom…");
+        enter(KEEP, "12");
+        shot("log");
+        shell().borrow_mut().close_settings();
+    }
+}
+
 #[test]
 fn settings_do_what_they_show() {
-    let scenes: [(&str, fn()); 13] = [
+    let scenes: [(&str, fn()); 17] = [
         ("look and language", look_and_language),
         ("canvas", canvas),
         ("toolbar", toolbar_page),
@@ -1110,6 +1405,10 @@ fn settings_do_what_they_show() {
         ("keys", the_keys_reach_everything),
         ("ways in", every_way_in_opens_its_page),
         ("nothing cut off", nothing_is_cut_off),
+        ("typed nudges", typed_nudges),
+        ("typed and left", typed_and_left),
+        ("typed lengths", typed_lengths),
+        ("typed after a restart", typed_after_a_restart),
     ];
     let only = std::env::var("SETTINGS_SCENE").unwrap_or_default();
     let failed: Vec<&str> = scenes
@@ -1122,4 +1421,7 @@ fn settings_do_what_they_show() {
         .map(|(name, _)| *name)
         .collect();
     assert!(failed.is_empty(), "{failed:?}");
+    if let Some(folder) = std::env::var_os("SETTINGS_SHOTS").filter(|folder| !folder.is_empty()) {
+        pictures(std::path::Path::new(&folder));
+    }
 }

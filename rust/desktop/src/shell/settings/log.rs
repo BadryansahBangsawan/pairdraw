@@ -62,7 +62,7 @@ impl Shell {
         Rc::clone(&self.workspace.borrow().diagnostics)
     }
 
-    fn log_keeps(&self) -> usize {
+    pub(super) fn log_keeps(&self) -> usize {
         self.workspace
             .borrow()
             .storage
@@ -94,14 +94,9 @@ impl Shell {
         Some(match id {
             "log.keep" => {
                 let current = self.log_keeps();
-                let mut values = KEEP_OPTIONS.to_vec();
-                if !values.contains(&current) {
-                    values.push(current);
-                    values.sort_unstable();
-                }
                 Choices {
                     label: native("keepLast").to_owned(),
-                    options: values
+                    options: KEEP_OPTIONS
                         .iter()
                         .map(|value| (value.to_string(), value.to_string()))
                         .collect(),

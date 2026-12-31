@@ -1153,6 +1153,8 @@ impl Shell {
     /// Attempts to quit the app. Returns `true` when safe to exit immediately; `false` when a
     /// prompt was opened and the exit will run once the user finishes answering.
     pub fn request_quit(&mut self) -> bool {
+        // Nor is a number still in a field of Settings lost.
+        self.apply_typed();
         self.leave_document();
         // A drag in progress is not saved half done.
         self.canvas_blur();

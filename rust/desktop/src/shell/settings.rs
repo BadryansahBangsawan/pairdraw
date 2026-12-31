@@ -6,6 +6,7 @@ mod assistants;
 mod fonts;
 mod images;
 mod log;
+mod number;
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -168,6 +169,7 @@ pub(super) struct SettingsState {
     /// The groups of actions unfolded on the Allowed actions page.
     unfolded: HashSet<&'static str>,
     form: Option<images::KeyForm>,
+    typed: number::Typed,
     log: log::LogState,
     /// Whether a service has its key: asked from the keychain once for each time the window opens.
     keys: RefCell<HashMap<&'static str, desktop_services::credentials::CredentialStatus>>,
@@ -518,7 +520,7 @@ impl Shell {
         let Some(choices) = self.choices(id) else {
             return SettingsRowData::default();
         };
-        SettingsRowData {
+        let row = SettingsRowData {
             value: choices.shown().into(),
             changed: match id {
                 "language" => false,
@@ -527,16 +529,20 @@ impl Shell {
             },
             narrow: id != "language",
             ..row(id, kind::LIST, icon_name, &choices.label)
-        }
+        };
+        self.with_field(id, &choices, row)
     }
 
     // -- What a list offers ---------------------------------------------------------------------
 
-    /// The numbers offered for a preference, with the one in effect when it is another.
+    /// The numbers offered for a preference. One that takes no typed number lists the one in effect
+    /// when it is another; the others show it in their field.
     fn number_choices(&self, id: &str, label: &str, presets: &[f64], unit: &str) -> Choices {
         let current = self.preference(id).and_then(|value| value.as_f64());
         let mut values = presets.to_vec();
-        values.extend(current.filter(|current| !presets.contains(current)));
+        if id == "navigation.zoomSpeed" {
+            values.extend(current.filter(|current| !presets.contains(current)));
+        }
         values.sort_by(f64::total_cmp);
         Choices {
             label: label.to_owned(),
@@ -554,7 +560,7 @@ impl Shell {
     /// What the select field `id` offers.
     fn choices(&self, id: &str) -> Option<Choices> {
         let px = native("pixels");
-        Some(match id {
+        let choices = match id {
             "language" => Choices {
                 label: native("appLanguage").to_owned(),
                 options: app_documents::preferences::AVAILABLE_LOCALES
@@ -584,7 +590,8 @@ impl Shell {
             id if id.starts_with("log.") => self.log_choices(id)?,
             "form:service" => self.form_choices()?,
             _ => return None,
-        })
+        };
+        Some(self.with_custom(id, choices))
     }
 
     /// Opens the list of the select field `id` over it.
@@ -609,6 +616,10 @@ impl Shell {
 
     /// `value` was chosen in the list, the segments or the colours of `id`.
     pub fn settings_choose(&mut self, id: &str, value: &str) {
+        self.apply_typed();
+        if self.choose_custom(id, value) {
+            return;
+        }
         match id {
             "language" => {
                 if app_documents::preferences::AVAILABLE_LOCALES.contains(&value) {
@@ -1024,6 +1035,7 @@ impl Shell {
     }
 
     pub fn close_settings(&mut self) {
+        self.leave_typed();
         self.settings_open = false;
         self.close_shortcut_page();
         self.drop_key_form();
@@ -1061,6 +1073,7 @@ impl Shell {
     }
 
     pub fn show_settings_page(&mut self, page: SettingsPage) {
+        self.leave_typed();
         self.clear_settings_search();
         self.drop_key_form();
         self.settings.page = page;
@@ -1119,6 +1132,7 @@ impl Shell {
     }
 
     fn settings_searched(&mut self, query: &str) {
+        self.apply_typed();
         self.settings.search = query.to_owned();
         self.drop_key_form();
         if !query.trim().is_empty() {
@@ -1153,6 +1167,7 @@ impl Shell {
 
     /// A switch was turned, or a button or a row pressed.
     pub fn settings_press(&mut self, id: &str) {
+        self.apply_typed();
         match id {
             "toolbar" | "actions" => {
                 if let Some(page) = SettingsPage::from_id(id) {
@@ -1211,6 +1226,9 @@ impl Shell {
 
     /// The arrow of a row: back to its default.
     pub fn settings_reset(&mut self, id: &str) {
+        // What was typed there gives way to the default.
+        self.forget_typed(id);
+        self.apply_typed();
         if id == "theme" {
             if let Some(setting) = AppTheme::from_name(app_documents::preferences::DEFAULT_THEME) {
                 self.set_theme(setting);
@@ -1323,6 +1341,10 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<RefCell<Shell>>) 
         .settings_picked(&id, index.max(0) as usize));
     on!(on_reset, |shell, id| shell.settings_reset(&id));
     on!(on_form_edited, |shell| shell.key_form_edited());
+    on!(on_typed_edited, |shell, id, text| shell
+        .typed_edited(&id, &text));
+    on!(on_typed_done, |shell| shell.apply_typed());
+    on!(on_typed_cancelled, |shell, id| shell.typed_cancelled(&id));
     window
         .global::<SettingsFocus>()
         .on_open_list(move |id, x, y, width| {

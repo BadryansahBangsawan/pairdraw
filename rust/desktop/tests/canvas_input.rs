@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use canvas_input::edit_handles::{connector_screen_ends, edited_gradient_layout};
 use pairdraw_desktop::shell::Shell;
+use pairdraw_desktop::shell::settings::SettingsPage;
 use pairdraw_desktop::{
     App, CanvasUi, ContextMenuUi, MainWindow, Paint, Panels, Vars, headless_app, headless_shell,
     headless_window,
@@ -497,6 +498,40 @@ fn a_blur_drops_the_drag(stage: &Stage) {
     stage.up(600.0, 400.0);
     assert_eq!(stage.place(&shape), (500.0, 300.0));
     assert!(!stage.can_undo());
+}
+
+/// Nudge distances typed in Settings are what the arrow keys move by.
+fn typed_nudge_distances(stage: &Stage) {
+    let type_in = |id: &str, text: &str| {
+        stage.shell.borrow_mut().settings_choose(id, "custom");
+        // The field takes the caret a moment later, its number marked.
+        for _ in 0..5 {
+            i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(10));
+        }
+        for letter in text.chars() {
+            stage.key(letter.to_string());
+        }
+        stage.key(Key::Return);
+    };
+    stage.clear();
+    let shape = stage.add("RECTANGLE", "Shape", [500.0, 300.0, 60.0, 60.0], None);
+    stage
+        .shell
+        .borrow_mut()
+        .open_settings_at(SettingsPage::Canvas);
+    type_in("editing.nudge.small", "7");
+    type_in("editing.nudge.large", "33");
+    stage.shell.borrow_mut().close_settings();
+    stage.select(&[&shape]);
+    stage.key(Key::RightArrow);
+    assert_eq!(stage.place(&shape), (507.0, 300.0));
+    stage.with_key(Key::Shift, || stage.key(Key::DownArrow));
+    assert_eq!(stage.place(&shape), (507.0, 333.0));
+    for id in ["editing.nudge.small", "editing.nudge.large"] {
+        stage.shell.borrow_mut().settings_reset(id);
+    }
+    // The run of nudges becomes its undo step 300 ms later, here and not in the next scenario.
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(400));
 }
 
 fn closing_drops_the_drag(stage: &Stage) {
@@ -1962,6 +1997,7 @@ fn canvas_input() {
         ("alt_measures", alt_measures),
         ("guides", guides),
         ("padding_and_its_value", padding_and_its_value),
+        ("typed_nudge_distances", typed_nudge_distances),
         ("a_gap_and_its_value", a_gap_and_its_value),
         ("corner_radius_handle", corner_radius_handle),
         ("handles_of_the_other_shapes", handles_of_the_other_shapes),

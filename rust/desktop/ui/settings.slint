@@ -5,7 +5,7 @@
 import { Lang } from "language.slint";
 import { DialogKeys } from "dialog-keys.slint";
 import { Panels } from "panels.slint";
-import { Theme, Type, Radius, Shadow, Spinner, TitleText, AgentTile, FieldSurface, Tip, Motion } from "parts/all.slint";
+import { Theme, Type, Radius, Shadow, Spinner, TitleText, AgentTile, FieldSurface, TextField, FieldMessage, Tip, Motion } from "parts/all.slint";
 import { Glyph, KeyCap, Label, Pressable, SearchField, SetButton, SetIcon, SetSelect, SetSwitch, SettingsFocus } from "settings-parts.slint";
 import { ToolbarSettings } from "toolbar.slint";
 import { ShortcutResetAll, ShortcutSettings } from "shortcut-settings.slint";
@@ -49,6 +49,13 @@ export struct SettingsRowData {
     index: int,
     /// The brand of the assistant the row is about (`Agents`); its logo stands for the icon.
     agent: string,
+    /// A list at "Custom…": the number beside it, what that field is called, the stored number, and
+    /// why what was typed was refused.
+    typed: bool,
+    typed-name: string,
+    typed-text: string,
+    typed-stored: string,
+    typed-error: string,
 }
 
 export struct SettingsButtonData {
@@ -128,6 +135,9 @@ export global SettingsUi {
     callback pick(string, int);
     callback reset(string);
     callback form-edited();
+    callback typed-edited(string, string);
+    callback typed-done();
+    callback typed-cancelled(string);
 }
 
 component SetSegments inherits Rectangle {
@@ -324,10 +334,41 @@ component ThemeRow inherits Rectangle {
     }
 }
 
+/// The number beside a list at "Custom…".
+component TypedField inherits TextField {
+    in property <SettingsRowData> entry;
+    property <string> held: root.entry.typed-text;
+    property <int> asked: SettingsFocus.asked;
+    width: 84px;
+    label: root.entry.typed-name;
+    bad: root.entry.typed-error != "";
+    // Escape first takes back what was typed; at the stored number it closes Settings.
+    takes-escape: root.text != root.entry.typed-stored;
+    init => { root.text = root.held; }
+    changed held => { root.text = root.held; }
+    changed asked => {
+        if (SettingsFocus.name == "typed:" + root.entry.id) {
+            root.take-focus();
+            root.select-all();
+        }
+    }
+    changed has-focus => {
+        if (self.has-focus) { SettingsFocus.moved(root.absolute-position.y, root.height); }
+    }
+    edited(text) => { SettingsUi.typed-edited(root.entry.id, text); }
+    accepted => { SettingsUi.typed-done(); }
+    left => { SettingsUi.typed-done(); }
+    cancelled => {
+        root.text = root.entry.typed-stored;
+        SettingsUi.typed-cancelled(root.entry.id);
+    }
+}
+
 /// The choices of a row, the field that lists them, or its button.
 component RowControl inherits HorizontalLayout {
     in property <SettingsRowData> entry;
     horizontal-stretch: 0;
+    spacing: 8px;
     if root.entry.kind == 2: SetSegments {
         name: root.entry.label;
         options: root.entry.options;
@@ -335,11 +376,13 @@ component RowControl inherits HorizontalLayout {
         picked(at) => { SettingsUi.pick(root.entry.id, at); }
     }
     if root.entry.kind == 1: SetSelect {
-        width: root.entry.narrow ? 96px : 190px;
+        // "Custom…" is longer than the numbers, in some languages by much.
+        width: root.entry.narrow && !root.entry.typed ? 96px : 190px;
         name: root.entry.label;
         value: root.entry.value;
         list: root.entry.id;
     }
+    if root.entry.kind == 1 && root.entry.typed: TypedField { entry: root.entry; }
     if root.entry.kind == 5 || root.entry.kind == 6: SetButton {
         text: root.entry.value;
         name: root.entry.name != "" ? root.entry.name : root.entry.value;
@@ -359,7 +402,7 @@ component SettingsRow inherits Rectangle {
     property <bool> opens: root.entry.kind == 4 || root.entry.kind == 9 || (root.entry.kind == 6 && root.entry.on);
     property <bool> has-button: root.entry.kind == 5 || (root.entry.kind == 6 && !root.entry.on && !root.entry.open);
     /// The width of what the row is set with, which goes under the words where both do not fit beside each other.
-    property <length> control: root.entry.kind == 1 ? (root.entry.narrow ? 96px : 190px) : root.entry.kind == 2 ? choices.preferred-width : root.has-button ? face.preferred-width : 0px;
+    property <length> control: root.entry.kind == 1 ? (root.entry.typed ? 282px : root.entry.narrow ? 96px : 190px) : root.entry.kind == 2 ? choices.preferred-width : root.has-button ? face.preferred-width : 0px;
     property <length> beside: 8px + (root.entry.agent != "" ? 46px : 0px) + (root.entry.has-icon ? 28px : 0px) + (root.entry.changed ? 42px : 0px);
     property <bool> under: root.control > 0px && root.beside + max(words.min-width, facts.min-width) + 12px + root.control > root.width;
     min-height: root.entry.detail != "" ? 58px : 50px;
@@ -526,6 +569,10 @@ component SettingsRow inherits Rectangle {
             padding-bottom: 8px;
             alignment: start;
             RowControl { entry: root.entry; }
+        }
+        if root.entry.typed-error != "": FieldMessage {
+            text: root.entry.typed-error;
+            horizontal-alignment: right;
         }
     }
 }
@@ -997,7 +1044,8 @@ export component SettingsDialog inherits Rectangle {
         drop-shadow-offset-y: Shadow.dialog-y;
         accessible-role: groupbox;
         accessible-label: Lang.t("settings", "title", "Settings");
-        TouchArea { }
+        // A press on nothing takes the caret out of a field.
+        TouchArea { clicked => { keys.focus(); } }
         keys := DialogKeys {
             capture-key-pressed(event) => {
                 if (event.text == Key.Tab || event.text == Key.Backtab) { SettingsFocus.keyed = true; }

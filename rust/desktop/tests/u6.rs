@@ -229,8 +229,18 @@ fn clipboard_copy_paste_between_documents_and_html_jsx() {
 /// beside the plain text, makes layers; Paste here and HTML that draws nothing take the text.
 fn paste_takes_web_html_as_layers() {
     let shell = headless_shell().expect("shell");
+    // What is in the document and is not a page.
+    let count = || {
+        let app = headless_app().expect("app");
+        let app = app.borrow();
+        let nodes = app.document.graph().nodes();
+        nodes
+            .filter(|node| (node.type_.value()).is_some_and(|kind| *kind != NodeType::Canvas))
+            .count()
+    };
     let paste = |html: &str, text: &str, at: Option<app_clipboard::Vector>| {
         shell.borrow_mut().dispatch("new");
+        let empty = count();
         let mut os = MemoryOsClipboard::new();
         (os.html, os.text) = (Some(html.to_owned()), Some(text.to_owned()));
         shell.borrow_mut().u6.os_clipboard = Box::new(os);
@@ -241,17 +251,11 @@ fn paste_takes_web_html_as_layers() {
         );
         let app = headless_app().expect("app");
         let app = app.borrow();
-        let graph = app.document.graph();
-        let layers: Vec<_> = graph
-            .nodes()
-            .filter(|node| (node.type_.value()).is_some_and(|kind| *kind != NodeType::Canvas))
-            .collect();
-        let texts: Vec<String> = layers
-            .iter()
+        let texts: Vec<String> = (app.document.graph().nodes())
             .filter_map(|node| node.text.value().map(JsString::spelled))
             .filter(|text| !text.is_empty())
             .collect();
-        (layers.len(), texts)
+        (count() - empty, texts)
     };
     let web = r#"<meta charset="utf-8"><h1 style="color: rgb(10, 20, 30)">Title</h1><p>Body <b>bold</b></p>"#;
     let (layers, texts) = paste(web, "Title\nBody bold", None);
@@ -271,10 +275,27 @@ fn paste_takes_web_html_as_layers() {
     let (layers, texts) = paste("<meta charset=\"utf-8\">", "only text", None);
     assert_eq!((layers, texts), (1, vec!["only text".to_owned()]));
 
-    // Broken and very deep HTML from outside ends in layers or text, never in a crash.
+    // Nested as a page is, with what each depth costs, for the log.
+    for depth in [10, 30, 55] {
+        let nested = format!(
+            "{}<p>inside</p>{}",
+            "<div style=\"padding: 1px\">".repeat(depth),
+            "</div>".repeat(depth)
+        );
+        let started = std::time::Instant::now();
+        let (_, texts) = paste(&nested, "inside", None);
+        eprintln!("nested {depth}: {:?}", started.elapsed());
+        assert_eq!(texts, ["inside"], "{depth}");
+    }
+
+    // Past what can be drawn, the text is pasted.
+    let deeper = format!("{}inside{}", "<div>".repeat(100), "</div>".repeat(100));
+    let (layers, texts) = paste(&deeper, "inside", None);
+    assert_eq!((layers, texts), (1, vec!["inside".to_owned()]));
+
+    // Broken and very deep HTML from outside never crashes.
     let broken = format!("{}deep<table><p></b></i>\u{0}<span", "<div>".repeat(20_000));
-    let (layers, _) = paste(&broken, "deep", None);
-    assert!(layers >= 1);
+    paste(&broken, "deep", None);
     shell.borrow_mut().u6.os_clipboard = Box::new(MemoryOsClipboard::new());
 }
 

@@ -719,8 +719,12 @@ mod tests {
     /// What the catalogue of keys gives an entry is in the menu, on every system, and no other key.
     #[test]
     fn every_entry_of_the_menu_shows_the_key_the_catalogue_has_for_it() {
-        // The same keys in any order of the modifiers.
-        let held = |key: &String| {
+        // The same keys in any order of the modifiers; off the Mac `CmdOrCtrl` is `Ctrl`.
+        let held = |key: &String, platform: ShortcutPlatform| {
+            let key = match platform {
+                ShortcutPlatform::Mac => key.clone(),
+                _ => key.replace("CmdOrCtrl", "Ctrl"),
+            };
             let mut parts: Vec<&str> = key.split('+').collect();
             parts.sort_unstable();
             parts.join("+")
@@ -746,10 +750,10 @@ mod tests {
                     .defaults
                     .iter()
                     .filter_map(|key| key.accelerator())
-                    .map(|key| held(&key))
+                    .map(|key| held(&key, platform))
                     .collect();
                 let right = match &entry.accelerator {
-                    Some(shown) => keys.contains(&held(shown)),
+                    Some(shown) => keys.contains(&held(shown, platform)),
                     None => keys.is_empty(),
                 };
                 if !right {

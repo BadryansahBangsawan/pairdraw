@@ -369,6 +369,14 @@ pub fn configure_process_fetch_made(
     *lock_fetch_config() = FetchConfig::Made(Arc::new(make));
 }
 
+/// Whether this process asks the web itself, not offline and not with recorded answers.
+pub fn process_fetch_reaches_out() -> bool {
+    let config = FETCH_CONFIG
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    matches!(*config, FetchConfig::Live | FetchConfig::Made(_))
+}
+
 /// Whether a fetch is configured, without making one.
 pub fn process_web_fonts_online() -> bool {
     let config = FETCH_CONFIG

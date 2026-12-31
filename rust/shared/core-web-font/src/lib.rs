@@ -10,6 +10,7 @@
 pub mod css;
 mod fetch;
 pub mod later;
+mod picture;
 mod provider;
 mod providers;
 mod resolver;
@@ -22,8 +23,10 @@ pub use fetch::{
     FetchError, FetchInit, FetchResponse, RecordedFontFetch, UreqFetch, WebFontFetch,
     configure_process_fetch_live, configure_process_fetch_live_if_offline,
     configure_process_fetch_made, configure_process_fetch_offline,
-    configure_process_fetch_recorded, process_web_font_fetch, process_web_fonts_online,
+    configure_process_fetch_recorded, process_fetch_reaches_out, process_web_font_fetch,
+    process_web_fonts_online,
 };
+pub use picture::fetch_picture;
 pub use provider::{
     Axis, AxisValue, DEFAULT_PROVIDER_SETTINGS, FaceMeta, FaceWeight, FontFace, FontProperties,
     FontSource, ProviderId, ProviderSet, RemoteSource, ResolveOptions, ResolveResult,

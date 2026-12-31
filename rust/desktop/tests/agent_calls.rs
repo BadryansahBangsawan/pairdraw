@@ -513,11 +513,30 @@ fn a_long_script_does_not_hold_the_window() {
     desk.never_stood_still();
 }
 
+/// An address of this computer or its network is not asked for a picture.
+fn a_picture_is_not_fetched_from_this_computer() {
+    let _net = recorded();
+    let desk = Desk::open("picture");
+    let secret = TcpListener::bind("127.0.0.1:0").expect("a listener");
+    secret.set_nonblocking(true).expect("not blocking");
+    let port = secret.local_addr().expect("an address").port();
+    let made = desk.tool("a", "render", &json!({ "jsx": "<Frame w={10} h={10} />" }));
+    let id = desk.answers(&made)["result"]["id"].clone();
+    for host in ["127.0.0.1", "localhost", "[::1]", "0.0.0.0"] {
+        let url = format!("http://{host}:{port}/a.png");
+        let fill = desk.tool("a", "set_image_fill", &json!({ "id": id, "url": url }));
+        let reply = desk.answers(&fill);
+        assert!(error_of(&reply).contains("image_data"), "{host}: {reply}");
+    }
+    assert!(secret.accept().is_err(), "nobody came");
+    desk.never_stood_still();
+}
+
 const WINDOW: &str = "window";
 
 #[test]
 fn calls_of_agents() {
-    let scenes: [(&str, fn()); 7] = [
+    let scenes: [(&str, fn()); 8] = [
         ("silent", a_silent_network_does_not_hold_the_window),
         ("font", a_call_waits_for_its_font_and_keeps_its_place),
         ("dialog", calls_are_answered_while_a_dialog_is_open),
@@ -525,6 +544,7 @@ fn calls_of_agents() {
         ("scripts", no_script_of_an_agent_ends_or_holds_the_app),
         ("deep", a_design_nested_too_deep_is_refused),
         ("long", a_long_script_does_not_hold_the_window),
+        ("picture", a_picture_is_not_fetched_from_this_computer),
     ];
     let only = std::env::var("CALLS_ONLY").unwrap_or_default();
     let window = std::thread::Builder::new()

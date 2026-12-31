@@ -701,7 +701,14 @@ fn fetch_image(host: &mut Host<'_>, source: &[u16]) -> Result<Vec<u8>, String> {
     let key = JsString(source.to_vec());
     let reply = with_editor(host.script, |e| Ok(e.e10.image_fetch.get(&key).cloned()))?;
     let Some(reply) = reply else {
-        return Err("Unable to fetch image: fetch failed".to_owned());
+        if !core_web_font::process_fetch_reaches_out() {
+            return Err("Unable to fetch image: fetch failed".to_owned());
+        }
+        let address = text.clone();
+        return crate::later::need(format!("picture {text}"), move || {
+            core_web_font::fetch_picture(&address, MAX_IMAGE_FETCH_BYTES as u64)
+        })
+        .unwrap_or_else(|| Err("Unable to fetch image: no answer in time".to_owned()));
     };
     if let Some(error) = &reply.error {
         return Err(format!("Unable to fetch image: {error}"));

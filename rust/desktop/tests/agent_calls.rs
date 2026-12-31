@@ -23,10 +23,13 @@ use pairdraw_desktop::services::DynCredentialBackend;
 use pairdraw_desktop::shell::dialogs::{dialog_open, keeps_out};
 use pairdraw_desktop::shell::{FilePicker, NoFilePicker, Shell};
 use pairdraw_desktop::storage::LocalStorage;
-use pairdraw_desktop::{headless_app, headless_shell, open_headless_session, web_fonts};
+use pairdraw_desktop::{
+    U8, headless_app, headless_shell, headless_window, open_headless_session, web_fonts,
+};
 use pairdraw_mcp_host::HttpClientSource;
 use scene_graph::types::decode_node_patch;
 use serde_json::{Value, json};
+use slint::ComponentHandle as _;
 use slint::winit_030::winit::event::{DeviceId, ElementState, MouseButton, WindowEvent};
 use ui_theme::theme::AppTheme;
 
@@ -538,6 +541,34 @@ fn a_locked_keyring_does_not_hold_the_person() {
     *keyring.0.open.lock().expect("a lock") = true;
     keyring.0.opened.notify_all();
     assert!(!*keyring.0.window_asked.lock().expect("asked"));
+}
+
+/// The photo picker opens at once and asks for the keys beside the window. Until they are known it says it searches.
+fn a_locked_keyring_does_not_hold_the_photo_picker() {
+    let _net = recorded();
+    let desk = Desk::open("photos");
+    let keyring = Keyring::default();
+    let backend = DynCredentialBackend(Box::new(keyring.clone()));
+    let store = Arc::new(Mutex::new(CredentialStore::new(backend)));
+    shell().borrow().workspace.borrow_mut().credential_store = store;
+    let window = headless_window().expect("window");
+    let photos = window.global::<U8>();
+    shell().borrow_mut().open_photo_picker(0.0, 0.0);
+    let asked = || keyring.0.asked.lock().expect("asked").len();
+    desk.until("the store is asked", || asked() > 0);
+    assert!(!*keyring.0.window_asked.lock().expect("asked"));
+    assert!(photos.get_photo_open());
+    assert!(
+        photos.get_photo_loading() && photos.get_photo_has_key(),
+        "it does not say yet that a key is missing"
+    );
+    *keyring.0.open.lock().expect("a lock") = true;
+    keyring.0.opened.notify_all();
+    desk.until("the picker asks for a key", || {
+        !photos.get_photo_has_key() && !photos.get_photo_loading()
+    });
+    assert_eq!(asked(), 2, "one question for each service");
+    photos.invoke_photo_close();
 }
 
 const PICTURE: &str =
@@ -1086,7 +1117,7 @@ const WINDOW: &str = "window";
 
 #[test]
 fn calls_of_agents() {
-    let scenes: [(&str, fn()); 17] = [
+    let scenes: [(&str, fn()); 18] = [
         ("silent", a_silent_network_does_not_hold_the_window),
         ("font", a_call_waits_for_its_font_and_keeps_its_place),
         ("twice", a_call_is_not_done_twice_for_a_font_of_the_document),
@@ -1094,6 +1125,7 @@ fn calls_of_agents() {
         ("holding", a_dialog_that_holds_its_thread_holds_no_call),
         ("keyring", a_locked_keyring_does_not_hold_the_window),
         ("vectorize", a_locked_keyring_does_not_hold_the_person),
+        ("photos", a_locked_keyring_does_not_hold_the_photo_picker),
         ("order", a_picture_is_ordered_once_and_holds_no_window),
         ("row", a_row_of_many_layers_is_laid_out_once),
         ("scripts", no_script_of_an_agent_ends_or_holds_the_app),

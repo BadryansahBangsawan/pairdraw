@@ -45,6 +45,8 @@ type PhotoLoadResult = Result<(Vec<StockPhotoResult>, Vec<(String, Vec<u8>)>), (
 
 /// Completed background worker results pushed onto the UI thread without polling.
 enum MediaWorkerEvent {
+    /// Which stock photo services have a key.
+    PhotoKeys(Vec<(StockPhotoService, bool)>),
     KeyChecked(KeyChecked),
     BgEdit {
         outcome: Result<ImageAiOutcome<Vec<u8>>, desktop_media::MediaError>,
@@ -174,6 +176,8 @@ pub struct U8UiState {
 
     // Stock photo picker
     pub photo_open: bool,
+    /// The store has not said yet which services have a key.
+    photo_keys_asked: bool,
     pub photo_search: PhotoSearchState,
     pub photo_page: i64,
     pub photo_thumbs: HashMap<String, Image>,
@@ -198,6 +202,7 @@ impl Default for U8UiState {
             prompt_orientation: ImageAIOrientation::Square,
             prompt_transparent: false,
             photo_open: false,
+            photo_keys_asked: false,
             photo_search: PhotoSearchState::new(None),
             photo_page: 1,
             photo_thumbs: HashMap::new(),
@@ -1397,14 +1402,8 @@ impl Shell {
     // -- Stock photo picker (`PhotoPicker.vue`) ---------------------------------------------
 
     pub fn open_photo_picker(&mut self, x: f32, y: f32) {
-        let creds = Arc::clone(&self.workspace.borrow().credential_store);
         let stored_service = self.workspace.borrow().storage.get(STOCK_PHOTO_SERVICE_KEY);
-        let pexels_ok = stock_credential_status(&creds, StockPhotoService::Pexels)
-            == CredentialStatus::Configured;
-        let unsplash_ok = stock_credential_status(&creds, StockPhotoService::Unsplash)
-            == CredentialStatus::Configured;
-        let mut should_load = false;
-        {
+        let asked = {
             let mut st = self.u8.borrow_mut();
             st.photo_open = true;
             st.photo_anchor_x = x;
@@ -1413,10 +1412,48 @@ impl Shell {
                 st.photo_search = PhotoSearchState::new(stored_service.as_deref());
                 st.photo_page = 1;
             }
-            st.photo_search
-                .set_service_configured(StockPhotoService::Pexels, pexels_ok);
-            st.photo_search
-                .set_service_configured(StockPhotoService::Unsplash, unsplash_ok);
+            std::mem::replace(&mut st.photo_keys_asked, true)
+        };
+        self.refresh_photo_picker();
+        if !asked {
+            self.ask_photo_keys();
+        }
+    }
+
+    /// The keys may have changed since the picker last opened. The store of the system may be locked, or ask the person
+    /// first, so it is not read here.
+    fn ask_photo_keys(&mut self) {
+        let creds = Arc::clone(&self.workspace.borrow().credential_store);
+        let read = move || {
+            [StockPhotoService::Pexels, StockPhotoService::Unsplash]
+                .map(|service| {
+                    let status = stock_credential_status(&creds, service);
+                    (service, status == CredentialStatus::Configured)
+                })
+                .to_vec()
+        };
+        if self.u8.borrow().sync_io {
+            self.photo_keys_known(&read());
+            return;
+        }
+        let queue = Arc::clone(&self.u8.borrow().events);
+        let Some(window_weak) = self.window().map(|w| w.as_weak()) else {
+            self.u8.borrow_mut().photo_keys_asked = false;
+            return;
+        };
+        std::thread::spawn(move || {
+            send_media_event(&queue, &window_weak, MediaWorkerEvent::PhotoKeys(read()));
+        });
+    }
+
+    fn photo_keys_known(&mut self, keys: &[(StockPhotoService, bool)]) {
+        let should_load = {
+            let mut st = self.u8.borrow_mut();
+            st.photo_keys_asked = false;
+            for (service, configured) in keys {
+                st.photo_search
+                    .set_service_configured(*service, *configured);
+            }
             if !st.photo_search.has_key()
                 && let Some(configured) = PHOTO_SERVICES
                     .iter()
@@ -1424,10 +1461,8 @@ impl Shell {
             {
                 st.photo_search.set_service(configured.id);
             }
-            if st.photo_search.has_key() && st.photo_search.photos.is_empty() {
-                should_load = true;
-            }
-        }
+            st.photo_open && st.photo_search.has_key() && st.photo_search.photos.is_empty()
+        };
         self.refresh_photo_picker();
         if should_load {
             self.photo_picker_load(1);
@@ -1652,6 +1687,7 @@ impl Shell {
         };
         for event in events {
             match event {
+                MediaWorkerEvent::PhotoKeys(keys) => self.photo_keys_known(&keys),
                 MediaWorkerEvent::KeyChecked(checked) => self.key_checked(checked),
                 MediaWorkerEvent::BgEdit {
                     outcome,
@@ -1722,8 +1758,8 @@ impl Shell {
         u8_g.set_photo_anchor_y(st.photo_anchor_y);
         u8_g.set_photo_service(service.as_str().into());
         u8_g.set_photo_service_label(service_name.into());
-        u8_g.set_photo_has_key(st.photo_search.has_key());
-        u8_g.set_photo_loading(st.photo_search.loading);
+        u8_g.set_photo_has_key(st.photo_search.has_key() || st.photo_keys_asked);
+        u8_g.set_photo_loading(st.photo_search.loading || st.photo_keys_asked);
         u8_g.set_photo_failed(st.photo_search.failed);
         u8_g.set_photo_has_more(st.photo_search.has_more);
         u8_g.set_photo_query(st.photo_search.query.as_str().into());
@@ -1754,7 +1790,7 @@ impl Shell {
                 ),
                 &[("service", service_name)],
             )
-        } else if st.photo_search.loading {
+        } else if st.photo_search.loading || st.photo_keys_asked {
             tr("panels", "searchingIcons", "Searching…").to_owned()
         } else if !st.photo_search.query.trim().is_empty() {
             tr("panels", "noPhotosFound", "No photos found").to_owned()

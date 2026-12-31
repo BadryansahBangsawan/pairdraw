@@ -20,8 +20,9 @@ import threading
 import time
 
 import findings_system as system
+import psutil
 import scenes
-from app import MAC, Lost
+from app import MAC, WINDOWS, Lost
 from findings_mcp import MOST_LAID_OUT, STILL, Beat, Client, Pinger, keyring, png
 from findings_ui import (
     HAPPENS, app_with, chosen, command, holds, item, main, named, new_folder, nodes_of, picture, pixels, press_layer, reached, settle, settings,
@@ -646,6 +647,120 @@ def key_form(app):
     return on_page, press
 
 
+@contextlib.contextmanager
+def key_kept(app, address, facts):
+    """A made-up key for the service at `address`, saved in Settings as a person does and taken away again."""
+    system.focus(app)
+    on_page, press = key_form(app)
+    press(r"(add key: )?create and edit images", "button")
+    press("service", "combo")
+    press("openai-compatible")
+    reached(until(lambda: on_page("base url", "field"), 8), "the form does not ask for an address")
+    # A person's own key is not written over.
+    reached(not on_page("remove key", "button"), "this computer keeps a key for such a service already")
+    for name, words in (("key$", f"made-up-{secrets.token_hex(8)}"), ("base url", address)):
+        press(name)
+        app.desk.key("ctrl+a")
+        app.desk.type(words)
+        settle(app)
+    picture(app, "form")
+    press("test (and|&) save", "button")
+    kept = until(lambda: not on_page("base url", "field"), 30)
+    said = [one.name for one in app.tree() if one.role == "text" and re.search("key|store|service", one.name, re.I)]
+    reached(kept, f"the app keeps no key here: {said[-6:]}")
+    try:
+        picture(app, "key-kept")
+        app.desk.key("esc")
+        settle(app)
+        yield
+        app.check_alive()
+    finally:
+        # The store of a real computer outlives the check.
+        with contextlib.suppress(Exception):
+            on_page, press = key_form(app)
+            press(r"(add key: |connected: )?create and edit images", "button")
+            press("remove key", "button")
+            facts["the made-up key is taken away again"] = bool(until(lambda: not on_page("base url", "field"), 8))
+            picture(app, "key-removed")
+
+
+@contextlib.contextmanager
+def held_store(home):
+    """The store of keys, which this check made for itself, gives nothing until this ends. No other store is touched."""
+    if MAC:
+        path = home / "Library/Keychains/login.keychain-db"
+
+        def security(*words):
+            return subprocess.run(["security", *words], capture_output=True, text=True, timeout=30, check=False,
+                                  env=dict(os.environ, HOME=str(home)))  # fmt: skip
+
+        now = security("default-keychain", "-d", "user").stdout
+        reached(path.exists() and str(home) in now, f"the app's keychain is not one of this check: {now.strip()}")
+        said = security("lock-keychain", str(path))
+        reached(said.returncode == 0, f"the keychain is not locked: {said.stderr.strip()}")
+        try:
+            yield
+        finally:
+            security("unlock-keychain", "-p", "test", str(path))
+    else:
+        asked = ["dbus-send", "--session", "--print-reply", "--dest=org.freedesktop.DBus", "/org/freedesktop/DBus",
+                 "org.freedesktop.DBus.GetConnectionUnixProcessID", "string:org.freedesktop.secrets"]  # fmt: skip
+        said = subprocess.run(asked, capture_output=True, text=True, timeout=30, check=False)
+        owner = reached(re.search(r"uint32 (\d+)", said.stdout), f"nobody keeps secrets here: {said.stderr.strip()[:200]}")
+        store = psutil.Process(int(owner.group(1)))
+        # A person's own store is started at their login and not by `keyring`.
+        ours = "gnome-keyring-daemon" in store.name() + " ".join(store.cmdline()) and "--unlock" in store.cmdline()
+        reached(ours, f"the store of secrets is not one of this check: {store.cmdline()}")
+        store.suspend()
+        try:
+            yield
+        finally:
+            store.resume()
+
+
+@part("A8")
+def a_store_of_keys_that_does_not_answer():
+    """An agent's call needs a key, and the system's store is locked on macOS and silent on Linux."""
+    # The functions of `wincred.h` read, write, list and delete the keys of the login, and none locks them.
+    # `calls_of_agents` in `rust/desktop/tests/agent_calls.rs` holds a store there (scene `keyring`).
+    reached(not WINDOWS, "the Credential Manager cannot be locked; rust/desktop/tests/agent_calls.rs (keyring) tests it")
+    facts = {}
+    keyring()
+    home = new_folder()
+    if MAC:
+        keychain(home)
+    with (
+        silent_service() as (address, ordered),
+        app_with(scenes.many_layers(home / "one.pen", 9), home=home) as app,
+        key_kept(app, address, facts),
+        Pinger(app) as ping,
+        Beat(app) as beat,
+    ):
+        facts["control: a 1.5 s hold measures s"] = round(ping.control(), 2)
+        time.sleep(1)
+        said, agent = [], Client(app, "agent-key")
+
+        def ask():
+            said.append(agent.raw("image_ai", timeout=300, action="generate", prompt="a red square"))
+
+        with held_store(home):
+            begin = time.perf_counter()
+            threading.Thread(target=ask, daemon=True).start()
+            until(lambda: said, 15)
+            end = time.perf_counter()
+            picture(app, "store-held")
+            # With an answer, or with its order at the service, the call did not wait for the store.
+            reached(not said and not ordered, f"the call did not wait for the store: {said}, asked at {ordered}")
+        facts["the store unanswered for 15 s"] = waited = {
+            "window still s": round(ping.worst(begin, end), 2), "another agent waited s": round(beat.worst(begin, end), 2),
+        }  # fmt: skip
+        # On macOS the question of the system stays open, whatever becomes of the keychain.
+        facts["the order goes out once the store answers"] = bool(until(lambda: ordered, 30))
+        print(f"-- A8: {facts}", flush=True)
+        reached(MAC or ordered, f"the call never came to the store: {said}")
+    return verdict(max(waited.values()) >= STILL, json.dumps(facts))
+
+
 @part("A9")
 def an_image_service_that_never_answers():
     """An agent orders images from a service that accepts and stays silent; everybody else goes on meanwhile."""
@@ -654,66 +769,39 @@ def an_image_service_that_never_answers():
     home = new_folder()
     if MAC:
         keychain(home)
-    with silent_service() as (address, ordered), app_with(scenes.many_layers(home / "one.pen", 9), home=home) as app:
-        system.focus(app)
-        on_page, press = key_form(app)
-        press(r"(add key: )?create and edit images", "button")
-        press("service", "combo")
-        press("openai-compatible")
-        reached(until(lambda: on_page("base url", "field"), 8), "the form does not ask for an address")
-        # A person's own key is not written over.
-        reached(not on_page("remove key", "button"), "this computer keeps a key for such a service already")
-        for name, words in (("key$", f"made-up-{secrets.token_hex(8)}"), ("base url", address)):
-            press(name)
-            app.desk.key("ctrl+a")
-            app.desk.type(words)
-            settle(app)
-        picture(app, "form")
-        press("test (and|&) save", "button")
-        kept = until(lambda: not on_page("base url", "field"), 30)
-        said = [one.name for one in app.tree() if one.role == "text" and re.search("key|store|service", one.name, re.I)]
-        reached(kept, f"the app keeps no key here: {said[-6:]}")
-        try:
-            picture(app, "key-kept")
-            app.desk.key("esc")
-            settle(app)
-            agent = Client(app)
-            box = agent.tool("render", jsx='<Rectangle name="Photo" w={40} h={40} />')
-            box = re.search(r'"id"\s*:\s*"([^"]+)"', json.dumps(box)).group(1)
-            agent.tool("set_image_fill", id=box, image_data=base64.b64encode(png(8, 8)).decode())
-            with Pinger(app) as ping, Beat(app) as beat:
-                facts["control: a 1.5 s hold measures s"] = round(ping.control(), 2)
-                time.sleep(1)
-                for turn, order in enumerate(({"action": "generate", "prompt": "a red square"}, {"action": "remove_background", "id": box})):
-                    said = []
+    with (
+        silent_service() as (address, ordered),
+        app_with(scenes.many_layers(home / "one.pen", 9), home=home) as app,
+        key_kept(app, address, facts),
+    ):
+        agent = Client(app)
+        box = agent.tool("render", jsx='<Rectangle name="Photo" w={40} h={40} />')
+        box = re.search(r'"id"\s*:\s*"([^"]+)"', json.dumps(box)).group(1)
+        agent.tool("set_image_fill", id=box, image_data=base64.b64encode(png(8, 8)).decode())
+        with Pinger(app) as ping, Beat(app) as beat:
+            facts["control: a 1.5 s hold measures s"] = round(ping.control(), 2)
+            time.sleep(1)
+            for turn, order in enumerate(({"action": "generate", "prompt": "a red square"}, {"action": "remove_background", "id": box})):
+                said = []
 
-                    def ask(other, order, said):
-                        said.append(other.raw("image_ai", timeout=300, **order))
+                def ask(other, order, said):
+                    said.append(other.raw("image_ai", timeout=300, **order))
 
-                    # An agent of its own, as the order before still waits.
-                    other = Client(app, f"agent-{turn}")
-                    begin = time.perf_counter()
-                    asking = threading.Thread(target=ask, args=(other, order, said), daemon=True)
-                    asking.start()
-                    asking.join(20)
-                    end = time.perf_counter()
-                    name = order["action"]
-                    # Without its order at the service, or with an answer, nothing was measured.
-                    reached(len(ordered) > turn, f"{name}: the service was not asked: {said}")
-                    reached(not said, f"{name}: an answer came from a silent service: {said}")
-                    facts[f"{name}, unanswered for 20 s"] = {
-                        "window still s": round(ping.worst(begin, end), 2), "another agent waited s": round(beat.worst(begin, end), 2),
-                    }  # fmt: skip
-                    print(f"-- {name}: {facts}, asked at {ordered}", flush=True)
-            app.check_alive()
-        finally:
-            # The store of a real computer outlives the check.
-            with contextlib.suppress(Exception):
-                on_page, press = key_form(app)
-                press(r"(add key: |connected: )?create and edit images", "button")
-                press("remove key", "button")
-                facts["the made-up key is taken away again"] = bool(until(lambda: not on_page("base url", "field"), 8))
-                picture(app, "key-removed")
+                # An agent of its own, as the order before still waits.
+                other = Client(app, f"agent-{turn}")
+                begin = time.perf_counter()
+                asking = threading.Thread(target=ask, args=(other, order, said), daemon=True)
+                asking.start()
+                asking.join(20)
+                end = time.perf_counter()
+                name = order["action"]
+                # Without its order at the service, or with an answer, nothing was measured.
+                reached(len(ordered) > turn, f"{name}: the service was not asked: {said}")
+                reached(not said, f"{name}: an answer came from a silent service: {said}")
+                facts[f"{name}, unanswered for 20 s"] = {
+                    "window still s": round(ping.worst(begin, end), 2), "another agent waited s": round(beat.worst(begin, end), 2),
+                }  # fmt: skip
+                print(f"-- {name}: {facts}, asked at {ordered}", flush=True)
     slow = [what for what, one in facts.items() if isinstance(one, dict) and max(one.values()) >= STILL]
     return verdict(slow, f"others wait at {slow}; {json.dumps(facts)}")
 

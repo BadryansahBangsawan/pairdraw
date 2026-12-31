@@ -1,27 +1,45 @@
 {
-  "from": 53032588347,
-  "from_macos": 53032588163,
+  "from": 53048004106,
+  "from_macos": 53047921500,
   "linux": [
     {
-      "name": "findings-a5",
-      "run": "findings_mcp.py --items A5",
-      "minutes": 45,
+      "name": "findings-d4",
+      "run": "findings_mcp.py --items D4,D1",
+      "minutes": 30,
+      "files": true
+    },
+    {
+      "name": "findings-b5",
+      "run": "findings_mcp.py --items B5,A5",
+      "minutes": 30,
       "files": true
     }
   ],
   "windows": [
     {
-      "name": "findings-a5",
-      "run": "findings_mcp.py --items A5",
-      "minutes": 45,
+      "name": "findings-d4",
+      "run": "findings_mcp.py --items D4,D1",
+      "minutes": 30,
+      "files": true
+    },
+    {
+      "name": "findings-b5",
+      "run": "findings_mcp.py --items B5,A5",
+      "minutes": 30,
       "files": true
     }
   ],
   "macos": [
     {
-      "name": "findings-a5",
-      "run": "findings_mcp.py --items A5",
-      "minutes": 45,
+      "name": "findings-d4",
+      "run": "findings_mcp.py --items D4,D1",
+      "minutes": 30,
+      "files": true
+    },
+    {
+      "name": "findings-b5",
+      "run": "findings_mcp.py --items B5,A5",
+      "minutes": 30,
       "files": true
     }
   ]

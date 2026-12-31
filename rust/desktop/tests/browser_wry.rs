@@ -58,6 +58,15 @@ const TEST_PAGE: &str = r#"<!doctype html>
 </body>
 </html>"#;
 
+/// A page that has no title yet when it is loaded, and is busy then.
+const UNTITLED_PAGE: &str = r#"<!doctype html>
+<html><body><p>Untitled</p><script>
+  addEventListener('load', () => setTimeout(() => {
+    for (const end = Date.now() + 1700; Date.now() < end; ) {}
+    document.title = 'Late'
+  }))
+</script></body></html>"#;
+
 fn start_server() -> (String, Arc<AtomicBool>, std::thread::JoinHandle<()>) {
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind local page server");
     let addr = listener.local_addr().expect("local addr");
@@ -78,9 +87,14 @@ fn start_server() -> (String, Arc<AtomicBool>, std::thread::JoinHandle<()>) {
                     if buf.starts_with(b"GET /slow") {
                         std::thread::sleep(Duration::from_millis(1500));
                     }
+                    let page = if buf.starts_with(b"GET /untitled") {
+                        UNTITLED_PAGE
+                    } else {
+                        TEST_PAGE
+                    };
                     let resp = format!(
-                        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{TEST_PAGE}",
-                        TEST_PAGE.len()
+                        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{page}",
+                        page.len()
                     );
                     let _ = stream.write_all(resp.as_bytes());
                 }
@@ -228,6 +242,7 @@ fn run_test() {
     a_busy_page_does_not_hold_the_window(&shell);
     a_busy_page_does_not_hold_the_person(&shell);
     a_snapshot_waits_for_its_page(&shell, &url);
+    a_page_without_a_title_does_not_hold_the_window(&shell, &url);
     a_refused_page_is_said(&shell);
 
     let _ = shell.borrow().browser_hub().close();
@@ -560,6 +575,31 @@ fn a_snapshot_waits_for_its_page(shell: &Rc<RefCell<Shell>>, url: &str) {
     assert!(ui.get_node_error().contains("did not finish loading"));
     assert_eq!(steps_and_layers(&app), before);
     shell.borrow_mut().stop_local_mcp_server();
+}
+
+/// A page that reported no title is asked for it, however busy it is, and the window works on meanwhile.
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
+fn a_page_without_a_title_does_not_hold_the_window(shell: &Rc<RefCell<Shell>>, url: &str) {
+    let state = || shell.borrow().browser_hub().state.borrow().clone();
+    shell.borrow_mut().browser_submit_address(url);
+    turn_until("a page with a title", || {
+        !state().loading && state().title == "Wry Local Test"
+    });
+    let address = format!("{url}untitled");
+    let started = Instant::now();
+    shell.borrow_mut().browser_submit_address(&address);
+    let submitted = started.elapsed();
+    let (_, longest) = turns_until("the page is reported with its title", || {
+        !state().loading && state().title != "Wry Local Test"
+    });
+    let (took, longest) = (started.elapsed(), longest.max(submitted));
+    assert!(
+        longest < Duration::from_secs(1),
+        "the title held the window for {longest:?}"
+    );
+    assert!(took > Duration::from_secs(1), "a busy page, {took:?}");
+    assert_eq!(state().title, "Late");
+    assert_eq!(state().url.as_deref(), Some(address.as_str()));
 }
 
 /// The app's own server, for the calls of an agent.

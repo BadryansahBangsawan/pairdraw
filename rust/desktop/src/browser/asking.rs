@@ -11,12 +11,15 @@ use core_editor::later;
 use serde_json::Value;
 
 /// Goes on with the answer as far as it can get now.
-pub fn look<T>(answer: Pin<&mut impl Future<Output = T>>) -> Option<T> {
+pub fn look<T>(answer: Pin<&mut (impl Future<Output = T> + ?Sized)>) -> Option<T> {
     match answer.poll(&mut Context::from_waker(Waker::noop())) {
         Poll::Ready(answer) => Some(answer),
         Poll::Pending => None,
     }
 }
+
+/// An answer that is kept between two looks.
+pub type Answer<T> = Pin<Box<dyn Future<Output = Result<T, String>>>>;
 
 /// Until the next look.
 pub async fn a_moment() {

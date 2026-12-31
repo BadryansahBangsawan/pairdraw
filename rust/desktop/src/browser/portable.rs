@@ -2,6 +2,7 @@
 //! system's webview in `webview_host` (ADR-018).
 
 use std::cell::RefCell;
+use std::collections::VecDeque;
 use std::rc::Rc;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -16,14 +17,15 @@ use wry::{NewWindowResponse, PageLoadEvent, WebContext, WebView as WryWebView, W
 
 use crate::webview_host::{Host, browser_data, pump, snapshot, wait_a_moment};
 
-use super::asking::{a_moment, look};
+use super::asking::{Answer, a_moment, look};
 use super::{
     ACT_WAIT, CAPTURE_RESULT_LIMIT, CAPTURE_WAIT, DEFAULT_BROWSER_HEIGHT, DEFAULT_BROWSER_WIDTH,
     ElementPick, KEY_LIMIT, MARK_WAIT, PAGE_METRICS, PICK_CANCELLED, POLL_PAUSE, PROBE_WAIT,
-    READ_WAIT, ShotArea, ShotKind, ShotRect, TEXT_LIMIT, act_script, browser_navigation_allowed,
-    browser_url, capped_document, capped_element, capture_call, capture_html, delete_slot_script,
-    element_call, in_points, mark_script, page_text_script, read_outcome, read_script,
-    read_slot_script, scroll_ok, selector_ok, shot_kind, slot_name, start_script,
+    READ_WAIT, ShotArea, ShotKind, ShotRect, TEXT_LIMIT, TITLE_WAIT, act_script,
+    browser_navigation_allowed, browser_url, capped_document, capped_element, capture_call,
+    capture_html, delete_slot_script, element_call, in_points, mark_script, page_text_script,
+    read_outcome, read_script, read_slot_script, scroll_ok, selector_ok, shot_kind, slot_name,
+    start_script,
 };
 
 /// How often the browser's own events run while it is open; the app's event loop knows nothing of them.
@@ -64,7 +66,9 @@ struct Inner {
     next_listener_id: u64,
     timers: Vec<TimerEntry>,
     next_timer_id: u64,
-    events: Vec<QueuedEvent>,
+    events: VecDeque<QueuedEvent>,
+    /// The question to a page that reported no title.
+    title: Option<Answer<String>>,
     last_title: String,
 }
 
@@ -83,7 +87,8 @@ impl PortableBrowserWebview {
                 next_listener_id: 1,
                 timers: Vec::new(),
                 next_timer_id: 1,
-                events: Vec::new(),
+                events: VecDeque::new(),
+                title: None,
                 last_title: String::new(),
             })),
             pick: Rc::default(),
@@ -96,37 +101,55 @@ impl PortableBrowserWebview {
         }
     }
 
+    /// The event whose turn it is. A page that reported no title is asked for it, and its report waits for the answer
+    /// while the window works on.
+    fn next_event(&self) -> Option<QueuedEvent> {
+        let untitled = {
+            let inner = self.inner.borrow();
+            let event = inner.events.front()?;
+            let title = event.payload.get("title").and_then(Value::as_str);
+            inner.instance.is_some()
+                && event.channel == WebviewChannel::Page
+                && title.is_none_or(str::is_empty)
+        };
+        let asked = self.inner.borrow_mut().title.take();
+        let mut title = None;
+        if untitled {
+            let mut asked = asked.unwrap_or_else(|| {
+                let page = self.clone();
+                Box::pin(async move { page.eval_text("document.title", TITLE_WAIT, "").await })
+            });
+            let Some(answer) = look(asked.as_mut()) else {
+                self.inner.borrow_mut().title = Some(asked);
+                return None;
+            };
+            title = answer.ok();
+        }
+        let mut event = self.inner.borrow_mut().events.pop_front()?;
+        if let (Some(title), Some(report)) = (title, event.payload.as_object_mut()) {
+            report.insert("title".into(), Value::String(title));
+        }
+        Some(event)
+    }
+
     fn dispatch_events(&self) {
         let mut gone = None;
-        let events = {
+        {
             let mut inner = self.inner.borrow_mut();
             if let Some(inst) = &inner.instance
                 && !inst.host.is_open()
             {
                 gone = inner.instance.take();
                 inner.last_title.clear();
-                inner.events.push(QueuedEvent {
+                inner.events.push_back(QueuedEvent {
                     channel: WebviewChannel::Closed,
                     payload: Value::Null,
                 });
             }
-            std::mem::take(&mut inner.events)
-        };
+        }
         // The window goes while nothing here is borrowed: its last events may still arrive.
         drop(gone);
-        for mut event in events {
-            if event.channel == WebviewChannel::Page
-                && event
-                    .payload
-                    .get("title")
-                    .and_then(Value::as_str)
-                    .is_none_or(str::is_empty)
-                && let Ok(title) =
-                    self.wait_for(self.eval_text("document.title", Duration::from_secs(2), ""))
-                && let Some(obj) = event.payload.as_object_mut()
-            {
-                obj.insert("title".into(), Value::String(title));
-            }
+        while let Some(event) = self.next_event() {
             // Take listeners matching the channel, invoke, then restore any still present.
             let mut to_call = Vec::new();
             {
@@ -611,7 +634,7 @@ impl Webview for PortableBrowserWebview {
                         let _ = inst.webview.zoom(inst.zoom);
                     }
                     let title = inner.last_title.clone();
-                    inner.events.push(QueuedEvent {
+                    inner.events.push_back(QueuedEvent {
                         channel: WebviewChannel::Page,
                         payload: json!({ "url": loaded_url, "title": title }),
                     });
@@ -713,7 +736,7 @@ impl Webview for PortableBrowserWebview {
             .take()
             .ok_or_else(|| "The browser window is not open".to_owned())?;
         inner.last_title.clear();
-        inner.events.push(QueuedEvent {
+        inner.events.push_back(QueuedEvent {
             channel: WebviewChannel::Closed,
             payload: Value::Null,
         });

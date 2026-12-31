@@ -88,16 +88,18 @@ pub fn parse_panel_places(text: Option<&str>) -> PanelPlaces {
 /// The web app kept whether its left panel stood open in the preferences (`workspace.layersOpen`,
 /// closed unless opened); here the layout says so, where nothing means open. A takeover calls this
 /// once it has brought the preferences.
-pub(super) fn keep_left_closed(storage: &mut LocalStorage) {
+///
+/// Whether it closed the panel.
+pub(super) fn keep_left_closed(storage: &mut LocalStorage) -> bool {
     let Some(preferences) = storage.get(app_documents::preferences::STORAGE_KEY) else {
-        return;
+        return false;
     };
     let preferences = app_documents::read_stored_app_preferences(&preferences);
     let open = preferences
         .get("workspace")
         .and_then(|workspace| workspace.get("layersOpen"));
     if open.and_then(Value::as_bool) == Some(true) {
-        return;
+        return false;
     }
     let stored = storage.get(EDITOR_LAYOUT_KEY);
     let mut layout = match stored.as_deref().map(serde_json::from_str::<Value>) {
@@ -115,6 +117,7 @@ pub(super) fn keep_left_closed(storage: &mut LocalStorage) {
     };
     layout.insert("layersOpen".to_owned(), Value::Bool(false));
     storage.set(EDITOR_LAYOUT_KEY, &Value::Object(layout).to_string());
+    true
 }
 
 /// The card's width after a resize to `asked` pixels.

@@ -468,10 +468,8 @@ fn store(
                 when_free(Rc::downgrade(&main.shell), |shell| shell.restore_session());
             }
             if any {
-                if web {
-                    super::side_layout::keep_left_closed(storage);
-                }
-                follow_settings(storage);
+                let closed = web && super::side_layout::keep_left_closed(storage);
+                follow_settings(storage, closed);
             }
         }
     }
@@ -488,11 +486,15 @@ fn store(
 }
 
 /// The settings changed under the open windows.
-fn follow_settings(storage: &LocalStorage) {
+fn follow_settings(storage: &LocalStorage, closed: bool) {
     crate::web_fonts::follow_settings(storage);
     for window in windows::all() {
-        when_free(Rc::downgrade(&window.shell), |shell| {
+        when_free(Rc::downgrade(&window.shell), move |shell| {
             shell.reload_shared_settings();
+            // The preference for a closed panel is often the default, which is no change.
+            if closed {
+                super::commands::follow_layers_open(shell, Some(false));
+            }
             shell.load_mcp_settings();
         });
     }

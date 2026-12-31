@@ -93,6 +93,32 @@ pub fn shutdown_styler() {
     portable::shutdown();
 }
 
+/// How deep an answer may nest and still be read: the 512 elements an HTML parser nests, each an
+/// object in an array, and what stands around them. Code can build deeper trees, and what reads and
+/// walks an answer does so on the stack.
+const MAX_ANSWER_NESTING: usize = 2 * 512 + 16;
+
+/// A styled page nests deeper than `serde_json` reads unasked.
+fn read_response(body: &str) -> Result<Value, String> {
+    let (mut depth, mut quoted, mut escaped) = (0_usize, false, false);
+    for byte in body.bytes() {
+        match byte {
+            _ if escaped => escaped = false,
+            b'\\' => escaped = quoted,
+            b'"' => quoted = !quoted,
+            b'{' | b'[' if !quoted => depth += 1,
+            b'}' | b']' if !quoted => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        if depth > MAX_ANSWER_NESTING {
+            return Err("the layers nest too deep".to_owned());
+        }
+    }
+    let mut reader = serde_json::Deserializer::from_str(body);
+    reader.disable_recursion_limit();
+    serde::Deserialize::deserialize(&mut reader).map_err(|error| error.to_string())
+}
+
 fn run_request(req: Value) -> Result<StylerOutput, StylerError> {
     #[cfg(target_os = "macos")]
     {
@@ -240,7 +266,7 @@ window.cancelAnimationFrame = function(id) {{ clearTimeout(id); }};\
             .with_html(styler_html())
             .with_ipc_handler(move |request| {
                 let body = request.body();
-                if let Ok(parsed) = serde_json::from_str::<Value>(body)
+                if let Ok(parsed) = super::read_response(body)
                     && let Some(id) = parsed.get("id").and_then(Value::as_u64)
                 {
                     ipc_responses.borrow_mut().insert(id, body.clone());
@@ -301,7 +327,7 @@ window.cancelAnimationFrame = function(id) {{ clearTimeout(id); }};\
                     message: format!("Failed to run styler script: {error}"),
                 })?;
             let body = wait_for_response(&instance.responses, id, STYLER_TIMEOUT, "style")?;
-            let parsed: Value = serde_json::from_str(&body).map_err(|error| StylerError {
+            let parsed: Value = super::read_response(&body).map_err(|error| StylerError {
                 too_large: false,
                 message: format!("Invalid styler response JSON: {error}"),
             })?;
@@ -330,5 +356,19 @@ window.cancelAnimationFrame = function(id) {{ clearTimeout(id); }};\
         STYLER.with(|slot| {
             let _ = slot.borrow_mut().take();
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::read_response;
+
+    #[test]
+    fn an_answer_is_read_as_deep_as_a_page_nests_and_no_deeper() {
+        let nested = |depth: usize| format!("{}{}", "[".repeat(depth), "]".repeat(depth));
+        assert!(read_response(&nested(1024)).is_ok());
+        assert!(read_response(&nested(100_000)).is_err());
+        let words = format!(r#"["a \\" {}"]"#, "[".repeat(2000));
+        assert!(read_response(&words).is_ok(), "brackets in a text do not nest");
     }
 }

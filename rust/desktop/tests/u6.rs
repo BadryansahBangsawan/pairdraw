@@ -275,23 +275,31 @@ fn paste_takes_web_html_as_layers() {
     let (layers, texts) = paste("<meta charset=\"utf-8\">", "only text", None);
     assert_eq!((layers, texts), (1, vec!["only text".to_owned()]));
 
-    // Nested as a page is, with what each depth costs, for the log.
-    for depth in [10, 30, 55] {
-        let nested = format!(
+    // A real page nests deep, past what a JSON reader takes unasked.
+    let nested = |depth: usize| {
+        format!(
             "{}<p>inside</p>{}",
             "<div style=\"padding: 1px\">".repeat(depth),
             "</div>".repeat(depth)
-        );
-        let started = std::time::Instant::now();
-        let (_, texts) = paste(&nested, "inside", None);
-        eprintln!("nested {depth}: {:?}", started.elapsed());
-        assert_eq!(texts, ["inside"], "{depth}");
-    }
+        )
+    };
+    let (layers, texts) = paste(&nested(100), "inside", None);
+    assert!(layers > 100, "{layers}");
+    assert_eq!(texts, ["inside"]);
 
-    // Past what can be drawn, the text is pasted.
-    let deeper = format!("{}inside{}", "<div>".repeat(100), "</div>".repeat(100));
-    let (layers, texts) = paste(&deeper, "inside", None);
-    assert_eq!((layers, texts), (1, vec!["inside".to_owned()]));
+    // Past what the layout engine lays out, it says so, as the web app does, and pastes nothing.
+    let (layers, _) = paste(&nested(300), "inside", None);
+    assert_eq!(layers, 0);
+    let toasts = headless_window().expect("window").get_toasts();
+    let said: Vec<String> = toasts
+        .iter()
+        .map(|toast| toast.message.to_string())
+        .collect();
+    assert!(
+        said.iter()
+            .any(|message| message.contains("128 auto-layout frames")),
+        "{said:?}"
+    );
 
     // Broken and very deep HTML from outside never crashes.
     let broken = format!("{}deep<table><p></b></i>\u{0}<span", "<div>".repeat(20_000));

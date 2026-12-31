@@ -1375,8 +1375,7 @@ fn tell_problem(clipboard: &mut DesktopClipboard, notices: &mut CollectingNotice
 
 /// The HTML branch of the app's paste event (`shell/keyboard/clipboard.ts`): a fragment of a web
 /// page or another app becomes styled layers. `None` leaves the paste to the clipboard's text:
-/// there is no such HTML, it draws nothing or cannot be drawn (nested past what the styler's answer
-/// is read to), it holds layers, or the text makes layers itself.
+/// there is no such HTML, it draws nothing, it holds layers, or the text makes layers itself.
 pub fn run_paste_web_html(
     app: &mut App,
     clipboard: &mut DesktopClipboard,
@@ -1395,9 +1394,7 @@ pub fn run_paste_web_html(
     let mut host = DesktopClipboardHost { app, clipboard };
     let drawn =
         app_clipboard::paste_web_clipboard_html(&mut host, &mut web, &mut notices, &html, None);
-    let failed = (notices.notices.iter()).any(|(level, _)| *level == NoticeLevel::Error);
-    // A capture that cannot be read keeps its message.
-    if !drawn || failed && matches!(web.read_capture(&html), Ok(WebCaptureRead::None)) {
+    if !drawn {
         return None;
     }
     tell_problem(clipboard, &mut notices);

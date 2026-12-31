@@ -74,7 +74,7 @@ fn create_instance() -> Result<StylerInstance, StylerError> {
         .with_html(styler_html())
         .with_ipc_handler(move |request| {
             let body = request.body();
-            if let Ok(parsed) = serde_json::from_str::<Value>(body)
+            if let Ok(parsed) = super::read_response(body)
                 && let Some(id) = parsed.get("id").and_then(Value::as_u64)
             {
                 ipc_responses.borrow_mut().insert(id, body.clone());
@@ -131,7 +131,7 @@ pub fn run_request(mut req: Value) -> Result<StylerOutput, StylerError> {
                 message: format!("Failed to run styler script: {error}"),
             })?;
         let body = wait_for_response(&instance.responses, id, STYLER_TIMEOUT, "style")?;
-        let parsed: Value = serde_json::from_str(&body).map_err(|error| StylerError {
+        let parsed: Value = super::read_response(&body).map_err(|error| StylerError {
             too_large: false,
             message: format!("Invalid styler response JSON: {error}"),
         })?;

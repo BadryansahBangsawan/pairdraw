@@ -8,7 +8,7 @@ use core_font_host::{
     EMOJI_METRICS_FAMILY, Faces, ParagraphOptions, font_has_glyph, may_hold_emoji, shown_text,
     text_font_face,
 };
-use core_text::graphemes::next_grapheme_boundary;
+use core_text::graphemes::GraphemeEnds;
 use scene_graph::scene::geometry::text_overflow::text_vertical_offset;
 use scene_graph::types::{DerivedTextGlyph, SceneNode};
 use skia_safe::canvas::SrcRectConstraint;
@@ -161,11 +161,15 @@ pub fn draw_saved_emoji(state: &mut SkiaState, canvas: &Canvas, node: &SceneNode
     });
 }
 
-/// `characterFamily` for one character of `text` (`placed.ts:173-195`): the family the paragraph
+/// `characterFamily` for one character of a text's UTF-16 `units` (`placed.ts:173-195`): the family the paragraph
 /// draws it in, falling back through the node's own family (and its rendered file name), the
 /// default family, the loaded letter and CJK script fallbacks, and the emoji metrics.
-fn character_family(faces: &Faces, node: &SceneNode, text: &str, index: usize) -> Option<String> {
-    let units: Vec<u16> = text.encode_utf16().collect();
+fn character_family(
+    faces: &Faces,
+    node: &SceneNode,
+    units: &[u16],
+    index: usize,
+) -> Option<String> {
     let character = char::decode_utf16(units.get(index..)?.iter().copied())
         .next()?
         .ok()?;
@@ -237,6 +241,7 @@ fn draw_laid_out_emoji(
         // A sequence the font does not join is several glyphs; its image is drawn once, at its
         // first.
         let units: Vec<u16> = text.encode_utf16().collect();
+        let ends = GraphemeEnds::new(&text);
         let mut drawn_until = 0usize;
         for glyph in &glyphs {
             let Some(start) = glyph.first_character else {
@@ -245,11 +250,11 @@ fn draw_laid_out_emoji(
             if start < drawn_until || glyph.font_size <= 0.0 {
                 continue;
             }
-            if character_family(faces, node, &text, start).as_deref() != Some(EMOJI_METRICS_FAMILY)
+            if character_family(faces, node, &units, start).as_deref() != Some(EMOJI_METRICS_FAMILY)
             {
                 continue;
             }
-            drawn_until = next_grapheme_boundary(&text, start);
+            drawn_until = ends.after(start);
             let sequence = String::from_utf16_lossy(&units[start..drawn_until]);
             let Some(image) = emoji_image(state, &sequence) else {
                 continue;

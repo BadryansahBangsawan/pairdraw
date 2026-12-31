@@ -2,6 +2,8 @@
 //! with `Intl.Segmenter`; `unicode-segmentation` implements the same extended grapheme clusters,
 //! so an emoji sequence, a flag, a keycap or a surrogate pair is never split.
 
+use std::cell::OnceCell;
+
 use unicode_segmentation::UnicodeSegmentation;
 
 /// `nextGraphemeBoundary(text, index)`: the boundary after the character at UTF-16 `index`, or
@@ -19,6 +21,40 @@ pub fn next_grapheme_boundary(text: &str, index: usize) -> usize {
         }
     }
     length
+}
+
+/// Where each character of a text ends, for a caller that asks `next_grapheme_boundary` over and
+/// over: the text is read once, at the first question.
+pub struct GraphemeEnds<'a> {
+    text: &'a str,
+    ends: OnceCell<Vec<usize>>,
+}
+
+impl<'a> GraphemeEnds<'a> {
+    pub fn new(text: &'a str) -> Self {
+        Self {
+            text,
+            ends: OnceCell::new(),
+        }
+    }
+
+    /// `next_grapheme_boundary(text, index)`.
+    pub fn after(&self, index: usize) -> usize {
+        let ends = self.ends.get_or_init(|| {
+            let mut offset = 0;
+            self.text
+                .graphemes(true)
+                .map(|grapheme| {
+                    offset += utf16_len(grapheme);
+                    offset
+                })
+                .collect()
+        });
+        ends.get(ends.partition_point(|end| *end <= index))
+            .or(ends.last())
+            .copied()
+            .unwrap_or(0)
+    }
 }
 
 /// `previousGraphemeBoundary(text, index)`: the boundary before the character that ends at
@@ -47,7 +83,7 @@ fn utf16_len(text: &str) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use super::{next_grapheme_boundary, previous_grapheme_boundary};
+    use super::{GraphemeEnds, next_grapheme_boundary, previous_grapheme_boundary};
 
     #[test]
     fn emoji_sequences_are_one_grapheme() {
@@ -77,5 +113,20 @@ mod tests {
         assert_eq!(previous_grapheme_boundary("a👍🏽b", 1), 0);
         assert_eq!(previous_grapheme_boundary("a👍🏽b", 0), 0);
         assert_eq!(previous_grapheme_boundary("", 3), 0);
+    }
+
+    #[test]
+    fn the_ends_of_a_text_are_its_next_boundaries() {
+        for text in ["", "abc", "a👍🏽b", "🇯🇵🇯🇵x", "1️⃣ 👨‍👩‍👧‍👦", "e\u{301}\r\n"]
+        {
+            let ends = GraphemeEnds::new(text);
+            for index in 0..super::utf16_len(text) + 3 {
+                assert_eq!(
+                    ends.after(index),
+                    next_grapheme_boundary(text, index),
+                    "{text:?} at {index}"
+                );
+            }
+        }
     }
 }

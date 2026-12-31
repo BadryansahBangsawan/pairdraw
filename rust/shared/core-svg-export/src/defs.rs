@@ -1,5 +1,7 @@
 //! `packages/core/src/io/formats/svg/defs.ts`.
 
+use std::rc::Rc;
+
 use scene_graph::scene::Graph;
 use scene_graph::types::{Color, Fill, FillType, FontVariation, ImageScaleMode, Matrix, SceneNode};
 use serde_json::json;
@@ -60,11 +62,12 @@ pub struct SvgTextLine {
     pub y: f64,
     pub width: f64,
     /// `characters`: where each character's glyphs stand, by index in the node's text. An empty
-    /// list is a line without edges, as a missing map is in the original.
-    pub characters: Vec<Option<SvgCharacterEdges>>,
+    /// list is a line without edges, as a missing map is in the original. The lines of a text share
+    /// the one list.
+    pub characters: Rc<Vec<Option<SvgCharacterEdges>>>,
     /// `fallbacks`: the face that draws each character another file than its text's own draws,
     /// by index in the node's text.
-    pub fallbacks: Vec<Option<SvgFallbackFace>>,
+    pub fallbacks: Rc<Vec<Option<SvgFallbackFace>>>,
 }
 
 impl SvgTextLine {

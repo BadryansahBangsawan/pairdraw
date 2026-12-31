@@ -11,7 +11,7 @@ use core_font_host::{
     EMOJI_METRICS_FAMILY, Faces, FontHost, OutlineCommand, ParagraphOptions, shown_text,
 };
 use core_text::emoji::is_emoji_presentation;
-use core_text::graphemes::next_grapheme_boundary;
+use core_text::graphemes::GraphemeEnds;
 use fig_graph::export::text::{
     ShapeCommand, ShapedBaseline, ShapedDecoration, ShapedGlyph, ShapedText,
 };
@@ -50,15 +50,15 @@ fn emoji_placeholder(size: f64) -> Vec<ShapeCommand> {
 fn saved_emoji(
     faces: &Faces,
     node: &SceneNode,
-    text: &str,
     units: &[u16],
+    ends: &GraphemeEnds,
     glyph: &LaidOutGlyph,
 ) -> Option<(Vec<f64>, usize)> {
     let start = glyph.first_character?;
-    if character_family(faces, node, text, start).as_deref() != Some(EMOJI_METRICS_FAMILY) {
+    if character_family(faces, node, units, start).as_deref() != Some(EMOJI_METRICS_FAMILY) {
         return None;
     }
-    let end = next_grapheme_boundary(text, start);
+    let end = ends.after(start);
     let emoji = String::from_utf16_lossy(&units[start..end.min(units.len())]);
     let characters: Vec<char> = emoji.chars().collect();
     let mut code_points: Vec<f64> = characters
@@ -207,6 +207,7 @@ pub fn shape_text(faces: &Faces, host: &FontHost, node: &SceneNode) -> Option<Sh
     let offset_y = text_vertical_offset(node, layout.height());
     let placed = laid_out_glyphs(node, faces, &mut layout, &text, offset_y)?;
     let mut character_offsets: Vec<Option<f64>> = vec![None; units.len()];
+    let ends = GraphemeEnds::new(&text);
     let mut emoji_range = (0usize, 0usize);
     let mut glyphs: Vec<ShapedGlyph> = Vec::with_capacity(placed.len());
     for glyph in &placed {
@@ -221,7 +222,7 @@ pub fn shape_text(faces: &Faces, host: &FontHost, node: &SceneNode) -> Option<Sh
         let emoji = if inside_emoji {
             None
         } else {
-            saved_emoji(faces, node, &text, &shown_units, glyph)
+            saved_emoji(faces, node, &shown_units, &ends, glyph)
         };
         if let Some((_, end)) = &emoji
             && let Some(start) = start

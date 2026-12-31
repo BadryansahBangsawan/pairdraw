@@ -448,6 +448,14 @@ pub fn build_blocks(
         utf8_offset += utf8_length(slice) + 1;
     }
 
+    // Each block is the node with its own part of the text; the whole text, its runs and its saved
+    // glyphs, which a layout never reads, are not copied for every one of them.
+    let bare_node = SceneNode {
+        text: Field::Absent,
+        style_runs: Field::Absent,
+        derived_text_glyphs: Field::Absent,
+        ..node.clone()
+    };
     let mut blocks: Vec<TextLayoutBlock> = Vec::with_capacity(sources.len());
     for (index, range) in sources.iter().enumerate() {
         let shown_range = shown_ranges.get(index).copied().ok_or_else(|| {
@@ -456,7 +464,7 @@ pub fn build_blocks(
         let item = items.iter().find(|item| item.paragraph == index);
         let paragraph_style = paragraph_style_at(paragraphs, index);
         let empty = range.end == range.start;
-        let mut block_node = node.clone();
+        let mut block_node = bare_node.clone();
         block_node.text = Field::Value(JsString(if empty {
             vec![u16::from(b' ')]
         } else {

@@ -211,8 +211,9 @@ pub fn resolve_node_text_direction(node: &SceneNode) -> &'static str {
 /// Scripts written right to left, then left to right, as `direction.ts` tests them character by
 /// character.
 fn detect_text_direction(units: &[u16]) -> &'static str {
-    for character in String::from_utf16_lossy(units).chars() {
-        let code = u32::from(character);
+    // Read only as far as the first character that decides, not the whole text.
+    for character in char::decode_utf16(units.iter().copied()) {
+        let code = u32::from(character.unwrap_or(char::REPLACEMENT_CHARACTER));
         if is_rtl_script(code) {
             return "RTL";
         }
@@ -367,17 +368,32 @@ fn text_case_segments(node: &SceneNode) -> Vec<(usize, usize, String)> {
 
 /// `shownTextSlice(node, start, end)` (text/case.ts:100): the text as it is shown.
 pub fn shown_text_slice(node: &SceneNode, start: usize, end: usize) -> String {
-    let units = text_units(node);
+    shown_slice_of(text_units(node), &text_case_segments(node), start, end)
+}
+
+/// `shown_text_slice` with the text's case `segments` at hand, for a caller that cuts a text into
+/// its runs: reading every run again for each run took the square of their number.
+fn shown_slice_of(
+    units: &[u16],
+    segments: &[(usize, usize, String)],
+    start: usize,
+    end: usize,
+) -> String {
     let mut shown = String::new();
-    for (from_segment, to_segment, case) in text_case_segments(node) {
-        let from = start.max(from_segment);
-        let to = end.min(to_segment);
+    // The segments follow one another, so the ones before `start` are passed over in one step.
+    let first = segments.partition_point(|segment| segment.1 <= start);
+    for (from_segment, to_segment, case) in &segments[first..] {
+        if *from_segment >= end {
+            break;
+        }
+        let from = start.max(*from_segment);
+        let to = end.min(*to_segment);
         if to <= from {
             continue;
         }
         shown.push_str(&transform_text_case(
             &units[from..to],
-            &case,
+            case,
             continues_word(units, from),
         ));
     }
@@ -980,6 +996,7 @@ pub fn build(
         .style_runs
         .value()
         .map_or(Vec::new(), |runs| runs.clone());
+    let segments = text_case_segments(node);
     let add = |builder: &mut ParagraphBuilder,
                start: usize,
                end: usize,
@@ -993,7 +1010,7 @@ pub fn build(
             options.foreground.as_ref(),
         );
         builder.push_style(&style);
-        builder.add_text(laid_out_text(shown_text_slice(node, start, end)));
+        builder.add_text(laid_out_text(shown_slice_of(units, &segments, start, end)));
     };
     let mut pos = 0usize;
     for run in &runs {

@@ -10,6 +10,7 @@
 
 use std::cell::{OnceCell, RefCell, RefMut};
 use std::collections::HashSet;
+use std::rc::Rc;
 
 use core_font_host::{
     DEFAULT_FONT_FAMILY, EMOJI_METRICS_FAMILY, Faces, FontHost, ParagraphOptions, glyph_index_data,
@@ -281,7 +282,8 @@ pub fn text_layout(host: &FontHost, node: &SceneNode) -> Option<Vec<SvgTextLine>
             None => edges,
         });
     }
-    let fallbacks = fallback_faces(host, node, &shown, &characters);
+    let fallbacks = Rc::new(fallback_faces(host, node, &shown, &characters));
+    let characters = Rc::new(characters);
     Some(
         metrics
             .iter()
@@ -291,8 +293,8 @@ pub fn text_layout(host: &FontHost, node: &SceneNode) -> Option<Vec<SvgTextLine>
                 x: line.left,
                 y: line.baseline + offset_y,
                 width: line.width,
-                characters: characters.clone(),
-                fallbacks: fallbacks.clone(),
+                characters: Rc::clone(&characters),
+                fallbacks: Rc::clone(&fallbacks),
             })
             .collect(),
     )

@@ -494,13 +494,22 @@ fn same_style(left: Option<&StyleRun>, right: Option<&StyleRun>) -> bool {
     }
 }
 
+/// The text a paragraph laid out, read once for all of its runs.
+struct LaidOutUnits {
+    /// Its UTF-16 units.
+    units: Vec<u16>,
+    /// Whether the text as a whole reads right to left.
+    rtl: bool,
+}
+
 /// `runShaping`: how the paragraph shaped a run: the features of each style run in it, its
-/// direction, and its style's language.
+/// direction, the whole text's `text_rtl` where its glyphs do not tell, and its style's language.
 fn run_shaping(
     node: &SceneNode,
     run: &ShapedRun,
     offsets: &[usize],
     styles: &[Option<&StyleRun>],
+    text_rtl: bool,
 ) -> ShapingOptions {
     let glyph_count = run.glyphs.len();
     let mut ranges: Vec<(usize, Vec<ShapingFeature>)> = Vec::new();
@@ -540,7 +549,7 @@ fn run_shaping(
     let rtl = if glyph_count > 1 && first != last {
         first > last
     } else {
-        resolve_node_text_direction(node) == "RTL"
+        text_rtl
     };
     let style = styles.first().copied().flatten().map(|run| &run.style);
     let language = match style.map(|style| &style.text_language) {
@@ -560,7 +569,7 @@ fn run_shaping(
 fn run_outline(
     faces: &Faces,
     node: &SceneNode,
-    shaped_units: &[u16],
+    shaped: &LaidOutUnits,
     run: &ShapedRun,
     character_at: &impl Fn(usize) -> usize,
     source_at: &impl Fn(usize) -> usize,
@@ -583,11 +592,11 @@ fn run_outline(
     for (index, boundary) in boundaries.iter().enumerate() {
         next_boundary.insert(*boundary, boundaries.get(index + 1).copied().unwrap_or(end));
     }
-    let run_text = String::from_utf16_lossy(shaped_units.get(start..end).unwrap_or(&[]));
+    let run_text = String::from_utf16_lossy(shaped.units.get(start..end).unwrap_or(&[]));
     let styles = style_runs_over(node, start, end, source_at);
-    let shaping = run_shaping(node, run, &offsets, &styles);
+    let shaping = run_shaping(node, run, &offsets, &styles, shaped.rtl);
     let shape = RunShape {
-        text: shaped_units,
+        text: &shaped.units,
         run_text,
         offsets: offsets.clone(),
         next_boundary,
@@ -649,7 +658,7 @@ struct LineOutline {
 fn line_run_outline(
     faces: &Faces,
     node: &SceneNode,
-    shaped_units: &[u16],
+    shaped: &LaidOutUnits,
     run: &ShapedRun,
     ends_truncated: bool,
     character_at: &impl Fn(usize) -> usize,
@@ -663,7 +672,7 @@ fn line_run_outline(
             ellipsis: true,
         };
     }
-    let outline = run_outline(faces, node, shaped_units, run, character_at, source_at);
+    let outline = run_outline(faces, node, shaped, run, character_at, source_at);
     let drop = ends_truncated && matches!(outline, Some(RunOutline::Reshaped(_)));
     LineOutline {
         outline: if drop { None } else { outline },
@@ -766,15 +775,15 @@ fn marker_glyphs(
 }
 
 /// `characterFace(node, text, index)`: the loaded face the paragraph draws the character at
-/// `index` in, of the families it lists in order, the first that maps the character.
+/// `index` of the text's UTF-16 `units` in, of the families it lists in order, the first that
+/// maps the character.
 fn character_face_at(
     faces: &Faces,
     node: &SceneNode,
-    text: &str,
+    units: &[u16],
     index: usize,
 ) -> Option<(String, String)> {
-    let units: Vec<u16> = text.encode_utf16().collect();
-    let (character, _) = code_point_at(&units, index)?;
+    let (character, _) = code_point_at(units, index)?;
     let font = font_at(faces, node, index);
     for family in source_families(faces, &font.family) {
         let Some(style) = source_style(faces, &family, &font) else {
@@ -804,14 +813,15 @@ fn character_face_at(
     None
 }
 
-/// `characterFamily(node, text, index)`: the family the paragraph draws the character in.
+/// `characterFamily(node, text, index)`: the family the paragraph draws the character in. Callers
+/// ask for each glyph of a text, so they hand over its UTF-16 `units`, which are made once.
 pub fn character_family(
     faces: &Faces,
     node: &SceneNode,
-    text: &str,
+    units: &[u16],
     index: usize,
 ) -> Option<String> {
-    character_face_at(faces, node, text, index).map(|(family, _)| family)
+    character_face_at(faces, node, units, index).map(|(family, _)| family)
 }
 
 /// `laidOutGlyphs(node, layout, text, offsetY)`: every glyph of laid-out `text`, `offsetY` below
@@ -834,7 +844,10 @@ pub fn laid_out_glyphs(
         return None;
     }
     let truncated = layout.did_exceed_max_lines();
-    let shaped_units: Vec<u16> = laid_out_text(text).encode_utf16().collect();
+    let laid_out = LaidOutUnits {
+        units: laid_out_text(text).encode_utf16().collect(),
+        rtl: resolve_node_text_direction(node) == "RTL",
+    };
     let mut markers: BTreeMap<usize, Vec<LaidOutGlyph>> = BTreeMap::new();
     for (line_number, block_index) in layout.marker_indices() {
         if let Some(marker) = layout.marker_mut(block_index) {
@@ -861,7 +874,7 @@ pub fn laid_out_glyphs(
             let LineOutline { outline, ellipsis } = line_run_outline(
                 faces,
                 node,
-                &shaped_units,
+                &laid_out,
                 run,
                 ends_truncated,
                 &character_at,
@@ -1059,7 +1072,7 @@ mod tests {
         };
         let offsets = vec![2, 1, 0];
         let run_styles = super::style_runs_over(&node, 0, 3, &|index| index);
-        let shaping = super::run_shaping(&node, &run, &offsets, &run_styles);
+        let shaping = super::run_shaping(&node, &run, &offsets, &run_styles, true);
         assert_eq!(shaping.rtl, Some(true));
         // The first style run's language and the first range's features apply.
         assert_eq!(shaping.language.as_deref(), Some("tr"));
@@ -1075,7 +1088,7 @@ mod tests {
         let mut single = text_node("abc", "Inter");
         single.text_direction = Field::Value(TextDirection::Rtl);
         let run_styles = super::style_runs_over(&single, 0, 3, &|index| index);
-        let shaping = super::run_shaping(&single, &run, &[0, 0, 0], &run_styles);
+        let shaping = super::run_shaping(&single, &run, &[0, 0, 0], &run_styles, true);
         assert!(shaping.features.is_empty());
         assert_eq!(shaping.rtl, Some(true));
     }
@@ -1089,8 +1102,9 @@ mod tests {
         faces.set_fallback_families(vec!["Noto Naskh Arabic".to_owned()], Vec::new());
         let host = FontHost::from_faces(faces);
         let node = text_node("مرحبا", "Inter");
+        let units: Vec<u16> = "مرحبا".encode_utf16().collect();
         assert_eq!(
-            character_family(host.faces(), &node, "مرحبا", 0).as_deref(),
+            character_family(host.faces(), &node, &units, 0).as_deref(),
             Some("Noto Naskh Arabic")
         );
         let options = ParagraphOptions {
@@ -1188,7 +1202,7 @@ mod tests {
         let host = FontHost::from_faces(faces);
         let node = text_node("مرحبا", "Shard Family");
         assert_eq!(
-            character_family(host.faces(), &node, "مرحبا", 0).as_deref(),
+            character_family(host.faces(), &node, &units, 0).as_deref(),
             Some("Shard Family")
         );
         let options = ParagraphOptions {

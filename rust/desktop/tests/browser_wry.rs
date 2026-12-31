@@ -20,6 +20,7 @@ use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{headless_shell, headless_window, open_headless_session};
 use pairdraw_mcp_server::ToolCallRequest;
 use serde_json::json;
+use slint::ComponentHandle as _;
 use ui_theme::theme::AppTheme;
 
 const TEST_PAGE: &str = r#"<!doctype html>
@@ -35,6 +36,14 @@ const TEST_PAGE: &str = r#"<!doctype html>
 <body>
   <h1 id="heading">Hello Pairdraw</h1>
   <button id="go">Action</button>
+  <script>
+    // A key on the button stands for a person who clicks the heading.
+    document.getElementById('go').addEventListener('keydown', (event) => {
+      if (event.key !== 'c') return
+      const box = document.getElementById('heading').getBoundingClientRect()
+      window.dispatchEvent(new MouseEvent('click', { clientX: box.x + 8, clientY: box.y + 8, cancelable: true }))
+    })
+  </script>
 </body>
 </html>"#;
 
@@ -196,12 +205,179 @@ fn run_test() {
         "expected blue #1e88e5 background pixel, got rgb({r},{g},{b})"
     );
 
+    the_person_picks_an_element(&shell);
     a_refused_page_is_said(&shell);
 
     let _ = shell.borrow().browser_hub().close();
     stop.store(true, Ordering::Release);
     let _ = thread.join();
     println!("test browser_wry_real_webview ... ok ({w}x{h}, rgb=({r},{g},{b}))");
+}
+
+/// One turn of the app: its page, its timers, its event loop and the agents' calls.
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
+fn turn() {
+    tick_services(Instant::now());
+    slint::quit_event_loop().expect("an event loop");
+    slint::run_event_loop_until_quit().expect("the event loop turns");
+    i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(20));
+    std::thread::sleep(Duration::from_millis(10));
+}
+
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
+fn turn_until(what: &str, mut done: impl FnMut() -> bool) {
+    let started = Instant::now();
+    while !done() {
+        assert!(started.elapsed() < Duration::from_secs(20), "{what}");
+        turn();
+    }
+}
+
+/// Import element, an element's picture and an agent's call wait for the person's click. The click comes through the
+/// app's event loop, so none of them may hold the window until then.
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
+fn the_person_picks_an_element(shell: &Rc<RefCell<Shell>>) {
+    let page = shell.borrow().browser_hub().webview();
+    let waits_for_click = || {
+        page.evaluate(&ScriptRequest::ReadElement {
+            selector: "[data-pairdraw-pick]".to_owned(),
+        })
+        .is_ok_and(|element| element.to_string().contains("div"))
+    };
+    let click = || {
+        turn_until("the page lets the person pick", waits_for_click);
+        page.evaluate(&ScriptRequest::Act(app_browser::act::BrowserActInput {
+            kind: "key".to_owned(),
+            selector: "#go".to_owned(),
+            text: String::new(),
+            key: "c".to_owned(),
+            dx: 0.0,
+            dy: 0.0,
+        }))
+        .expect("a click");
+    };
+    let layers = || {
+        let app = pairdraw_desktop::headless_app().expect("app");
+        app.borrow().document.graph().nodes().len()
+    };
+    let window = headless_window().expect("window");
+    let ui = window.global::<pairdraw_desktop::U7>();
+    let presses: [(&str, &dyn Fn()); 2] = [
+        ("Import element", &|| ui.invoke_import_element()),
+        ("the picture", &|| ui.invoke_place_shot("element".into())),
+    ];
+    for (name, press) in presses {
+        let before = layers();
+        let started = Instant::now();
+        press();
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "{name} held the window for {:?}",
+            started.elapsed()
+        );
+        click();
+        turn_until(name, || layers() > before);
+        assert!(!waits_for_click(), "{name}: the page is free again");
+    }
+
+    // Pressed twice, the person still picks once.
+    let before = layers();
+    ui.invoke_place_shot("element".into());
+    ui.invoke_place_shot("element".into());
+    click();
+    turn_until("one picture", || layers() > before);
+    let after = layers();
+    (0..20).for_each(|_| turn());
+    assert_eq!(layers(), after);
+    assert!(!waits_for_click());
+
+    let desk = AgentDesk::open(shell);
+    let before = layers();
+    let picture = desk.browser(json!({ "action": "screenshot_to_canvas", "kind": "element" }));
+    turn_until("the page lets the person pick", waits_for_click);
+    let documents = desk.send(&json!({ "command": "list_documents", "args": {} }));
+    let mut listed = None;
+    turn_until("another call is answered meanwhile", || {
+        listed = documents.try_recv().ok();
+        listed.is_some()
+    });
+    assert!(picture.try_recv().is_err(), "the person has not clicked");
+    click();
+    let mut placed = None;
+    turn_until("the agent's picture", || {
+        placed = picture.try_recv().ok();
+        placed.is_some()
+    });
+    let placed = placed.unwrap_or_default();
+    assert!(placed.contains(r#""ok":true"#), "{placed}");
+    assert_eq!(
+        layers(),
+        before + 1,
+        "one picture, though the call ran twice"
+    );
+    shell.borrow_mut().stop_local_mcp_server();
+}
+
+/// The app's own server, for the calls of an agent.
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
+struct AgentDesk {
+    port: u16,
+    token: String,
+}
+
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
+impl AgentDesk {
+    fn open(shell: &Rc<RefCell<Shell>>) -> Self {
+        let port = TcpListener::bind("127.0.0.1:0")
+            .and_then(|listener| listener.local_addr())
+            .expect("a free port")
+            .port();
+        let folder = if cfg!(unix) {
+            std::path::PathBuf::from(format!("/tmp/pd-pick-{}", std::process::id()))
+        } else {
+            std::env::temp_dir().join("pd-pick")
+        };
+        std::fs::create_dir_all(&folder).expect("a folder");
+        let mut shell = shell.borrow_mut();
+        let mcp = &mut shell.services_ui.mcp;
+        mcp.port_override = Some(port);
+        mcp.socket_override = Some(folder.join("mcp.sock"));
+        mcp.discovery_override = Some(folder.join("mcp.json"));
+        mcp.with_tcp = true;
+        shell.start_local_mcp_server().expect("the server");
+        let server = shell.services_ui.mcp.server.as_ref();
+        let token = server.and_then(|server| server.auth_token.clone());
+        Self {
+            port,
+            token: token.expect("a token"),
+        }
+    }
+
+    fn browser(&self, args: serde_json::Value) -> std::sync::mpsc::Receiver<String> {
+        self.send(&json!({ "command": "tool", "args": {
+            "name": "browser",
+            "args": args,
+            "agent": { "session": "one", "kind": "mcp", "client": "a-client" },
+        } }))
+    }
+
+    fn send(&self, body: &serde_json::Value) -> std::sync::mpsc::Receiver<String> {
+        let (body, port, token) = (body.to_string(), self.port, self.token.clone());
+        let (sender, reply) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let mut stream = std::net::TcpStream::connect(("127.0.0.1", port)).expect("the server");
+            write!(
+                stream,
+                "POST /rpc HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\nContent-Type: application/json\r\nAuthorization: Bearer {token}\r\nContent-Length: {}\r\n\r\n{body}",
+                body.len()
+            )
+            .expect("a request");
+            let mut answer = String::new();
+            stream.read_to_string(&mut answer).expect("a response");
+            let _ = sender.send(answer);
+        });
+        reply
+    }
 }
 
 /// An address nothing listens on. A `WKWebView` reports nothing and stays blank, so the bar says it; WebKitGTK and

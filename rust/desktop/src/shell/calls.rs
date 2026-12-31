@@ -22,7 +22,7 @@ const LOOK_AGAIN: Duration = Duration::from_millis(30);
 /// How long a call waits for one thing before it makes do without it; an app call has 20 seconds in all.
 const PATIENCE: Duration = Duration::from_secs(15);
 
-/// How long it waits when the person may have to answer the system first.
+/// How long it waits when the person may have to answer first: the system, or with a click in the browser's page.
 const PATIENCE_FOR_A_PERSON: Duration = Duration::from_secs(60);
 
 /// How long it waits for an image service. A request ends after 180 seconds by itself and says so, which comes first
@@ -153,7 +153,9 @@ impl Call {
         }
         let patience = if self.later.is_running(IMAGE_ORDER) {
             PATIENCE_FOR_AN_IMAGE
-        } else if crate::mcp::asks_for_a_key(&self.request) {
+        } else if crate::mcp::asks_for_a_key(&self.request)
+            || crate::mcp::asks_for_an_element(&self.request)
+        {
             PATIENCE_FOR_A_PERSON
         } else {
             PATIENCE

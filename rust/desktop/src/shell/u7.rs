@@ -4,7 +4,8 @@
 
 use crate::shell::language::{fill as fill_slots, tr};
 use std::cell::RefCell;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
+use std::time::Duration;
 
 use app_browser::browser_node::read_browser_node;
 use app_browser::import::import_browser_capture;
@@ -31,6 +32,7 @@ use app_browser::window::{
 };
 use slint::{ComponentHandle as _, SharedString};
 
+use super::windows::when_free;
 use super::{Shell, text_or};
 use crate::browser::{AppBrowserCanvas, AppBrowserEditor, BrowserHub, to_app_plugin_data};
 use crate::{MainWindow, U7};
@@ -156,6 +158,31 @@ pub struct U7UiState {
     pub node_error: String,
     pub node_error_tone: i32,
     pub node_refreshing: bool,
+    /// What the element is for that the person picks in the page now.
+    picks_for: Option<PickFor>,
+}
+
+#[derive(Clone, Copy)]
+enum PickFor {
+    Import,
+    Picture,
+}
+
+/// How often the page is asked whether the person picked something.
+const LOOK_AGAIN: Duration = Duration::from_millis(50);
+
+/// Goes on once the person picked an element. Meanwhile the window works on: their click comes through its event loop.
+fn when_picked(shell: Weak<RefCell<Shell>>, hub: Weak<BrowserHub>) {
+    slint::Timer::single_shot(LOOK_AGAIN, move || {
+        let Some(page) = hub.upgrade().map(|hub| hub.webview()) else {
+            return;
+        };
+        if page.pick() {
+            when_free(shell, Shell::browser_picked);
+        } else {
+            when_picked(shell, hub);
+        }
+    });
 }
 
 /// Installs U7 `BrowserToolbar` and `BrowserNodeSection` callbacks.
@@ -493,6 +520,31 @@ impl Shell {
         if !self.browser.state.borrow().open {
             return;
         }
+        if pick_element {
+            self.browser_pick(PickFor::Import);
+        } else {
+            self.import_from_browser(false);
+        }
+    }
+
+    /// The person picks an element. What they pressed last is what it is for.
+    fn browser_pick(&mut self, picks_for: PickFor) {
+        let waits = self.u7.borrow_mut().picks_for.replace(picks_for).is_some();
+        if !waits {
+            when_picked(Weak::clone(&self.self_ref), Rc::downgrade(&self.browser));
+        }
+    }
+
+    fn browser_picked(&mut self) {
+        let picks_for = self.u7.borrow_mut().picks_for.take();
+        match picks_for {
+            Some(PickFor::Import) => self.import_from_browser(true),
+            Some(PickFor::Picture) => self.place_browser_shot("element"),
+            None => {}
+        }
+    }
+
+    fn import_from_browser(&mut self, pick_element: bool) {
         let webview = self.browser.webview();
         let html = if pick_element {
             capture_browser_element(webview.as_ref())
@@ -540,6 +592,14 @@ impl Shell {
         if !self.browser.state.borrow().open {
             return;
         }
+        if kind == "element" {
+            self.browser_pick(PickFor::Picture);
+        } else {
+            self.place_browser_shot(kind);
+        }
+    }
+
+    fn place_browser_shot(&mut self, kind: &str) {
         let webview = self.browser.webview();
         let png = match screenshot_browser(webview.as_ref(), kind) {
             Ok(bytes) => bytes,

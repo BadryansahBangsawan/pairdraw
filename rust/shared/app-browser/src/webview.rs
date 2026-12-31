@@ -60,6 +60,14 @@ pub trait Webview {
     fn close(&self) -> Result<(), String>;
     /// Runs one page script and returns the command's reply.
     fn evaluate(&self, request: &ScriptRequest) -> Result<Value, String>;
+    /// Lets the person pick an element of the page, and says whether they are done. It does not wait for them, so it is
+    /// asked again until they are; then `CaptureElement` and a screenshot of an element take what they picked. A webview
+    /// with scripted replies is done at once.
+    fn pick(&self) -> bool {
+        true
+    }
+    /// Nobody waits for what the person picks any more.
+    fn end_pick(&self) {}
     /// Captures PNG bytes as base64 text (`browser_screenshot`).
     fn screenshot(&self, kind: &str) -> Result<Value, String>;
     /// Subscribes to one window event; returns the unsubscribe function.

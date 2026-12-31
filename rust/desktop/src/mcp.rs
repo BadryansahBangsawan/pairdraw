@@ -132,6 +132,15 @@ fn stay_with(request: &mut ToolCallRequest, document: &str, page: &str) {
     }
 }
 
+/// Whether a call may ask the person to click an element of the built-in browser's page.
+pub(crate) fn asks_for_an_element(request: &ToolCallRequest) -> bool {
+    let args = request.args.get("args");
+    let says = |key: &str| args.and_then(|args| args.get(key)).and_then(Value::as_str);
+    request.command == "tool"
+        && request.args.get("name").and_then(Value::as_str) == Some("browser")
+        && (says("action") == Some("element") || says("kind") == Some("element"))
+}
+
 /// Whether a call that is taken back leaves nothing behind. What asks a service of its own, a browser page or the
 /// comments is not taken back, and a command of the app has no edit to take back.
 fn can_run_again(request: &ToolCallRequest) -> bool {
@@ -1357,6 +1366,9 @@ impl DesktopMcpBridge {
         }
         call.started = true;
         if call.request.is_cancelled() {
+            if asks_for_an_element(&call.request) {
+                shell.browser_hub().webview().end_pick();
+            }
             shell.agent_call_over();
             return Some(ToolCallReply::err("Request cancelled"));
         }
@@ -1365,6 +1377,7 @@ impl DesktopMcpBridge {
         } else if can_run_again(&call.request)
             || asks_for_a_key(&call.request)
             || opens_a_file(&call.request)
+            || asks_for_an_element(&call.request)
         {
             self.went_to = None;
             let held = later::hold(std::mem::take(&mut call.later));

@@ -18,12 +18,11 @@ use crate::webview_host::{Host, browser_data, pump, snapshot, wait_a_moment};
 
 use super::{
     ACT_WAIT, CAPTURE_RESULT_LIMIT, CAPTURE_WAIT, DEFAULT_BROWSER_HEIGHT, DEFAULT_BROWSER_WIDTH,
-    KEY_LIMIT, MARK_WAIT, PAGE_METRICS, PICK_ELEMENT, PICK_RESULT_LIMIT, PICK_WAIT, POLL_PAUSE,
-    PROBE_WAIT, READ_WAIT, ShotArea, ShotKind, ShotRect, TEXT_LIMIT, act_script,
-    browser_navigation_allowed, browser_url, capped_document, capped_element, capture_call,
-    capture_html, delete_slot_script, element_call, in_points, mark_script, page_text_script,
-    picked_selector, read_outcome, read_script, read_slot_script, scroll_ok, selector_ok,
-    shot_kind, slot_name, start_script,
+    ElementPick, KEY_LIMIT, MARK_WAIT, PAGE_METRICS, PICK_CANCELLED, POLL_PAUSE, PROBE_WAIT,
+    READ_WAIT, ShotArea, ShotKind, ShotRect, TEXT_LIMIT, act_script, browser_navigation_allowed,
+    browser_url, capped_document, capped_element, capture_call, capture_html, delete_slot_script,
+    element_call, in_points, mark_script, page_text_script, read_outcome, read_script,
+    read_slot_script, scroll_ok, selector_ok, shot_kind, slot_name, start_script,
 };
 
 /// How often the browser's own events run while it is open; the app's event loop knows nothing of them.
@@ -70,6 +69,7 @@ struct Inner {
 
 pub struct PortableBrowserWebview {
     inner: Rc<RefCell<Inner>>,
+    pick: RefCell<Option<ElementPick>>,
 }
 
 impl PortableBrowserWebview {
@@ -84,6 +84,7 @@ impl PortableBrowserWebview {
                 events: Vec::new(),
                 last_title: String::new(),
             })),
+            pick: RefCell::new(None),
         }
     }
 
@@ -167,25 +168,29 @@ impl PortableBrowserWebview {
         }
     }
 
+    /// Asks the page something and does not wait for the answer.
+    fn ask(&self, script: &str) -> Result<mpsc::Receiver<String>, String> {
+        let (tx, rx) = mpsc::channel::<String>();
+        let inner = self.inner.borrow();
+        let inst = inner
+            .instance
+            .as_ref()
+            .ok_or_else(|| "The browser window is not open".to_owned())?;
+        inst.webview
+            .evaluate_script_with_callback(script, move |value| {
+                let _ = tx.send(value);
+            })
+            .map_err(|error| error.to_string())?;
+        Ok(rx)
+    }
+
     fn eval_text_sync(
         &self,
         script: &str,
         timeout: Duration,
         expired: &str,
     ) -> Result<String, String> {
-        let (tx, rx) = mpsc::channel::<String>();
-        {
-            let inner = self.inner.borrow();
-            let inst = inner
-                .instance
-                .as_ref()
-                .ok_or_else(|| "The browser window is not open".to_owned())?;
-            inst.webview
-                .evaluate_script_with_callback(script, move |value| {
-                    let _ = tx.send(value);
-                })
-                .map_err(|error| error.to_string())?;
-        }
+        let rx = self.ask(script)?;
         let deadline = Instant::now() + timeout;
         loop {
             match rx.try_recv() {
@@ -246,13 +251,11 @@ impl PortableBrowserWebview {
         outcome
     }
 
-    fn eval_pick(&self) -> Result<String, String> {
-        self.eval_awaited_sync(
-            &format!("{PICK_ELEMENT}\nreturn pickElement();"),
-            PICK_WAIT,
-            "The pick timed out",
-            PICK_RESULT_LIMIT,
-        )
+    /// What the person picked, which is then used up.
+    fn picked(&self) -> Result<String, String> {
+        let pick = self.pick.borrow_mut().take();
+        pick.ok_or_else(|| PICK_CANCELLED.to_owned())?
+            .selector(&|script| self.ask(script))
     }
 
     fn page_area(&self, kind: ShotKind, zoom: f64) -> Result<ShotArea, String> {
@@ -290,8 +293,7 @@ impl PortableBrowserWebview {
     }
 
     fn element_rect(&self, zoom: f64) -> Result<ShotRect, String> {
-        let picked = self.eval_pick()?;
-        let selector = picked_selector(&picked)?.to_owned();
+        let selector = self.picked()?;
         let quoted = serde_json::to_string(&selector).map_err(|error| error.to_string())?;
         let script = format!(
             "(() => {{ const el = document.querySelector({quoted}); if (!el) return \"\"; el.scrollIntoView({{block:\"nearest\",inline:\"nearest\"}}); const r = el.getBoundingClientRect(); return JSON.stringify({{x:r.x,y:r.y,width:r.width,height:r.height,viewWidth:innerWidth}}); }})()"
@@ -628,10 +630,9 @@ impl Webview for PortableBrowserWebview {
                 CAPTURE_RESULT_LIMIT,
             )?)?,
             ScriptRequest::CaptureElement => {
-                let picked = self.eval_pick()?;
-                let selector = picked_selector(&picked)?;
+                let selector = self.picked()?;
                 capture_html(self.eval_awaited_sync(
-                    &capture_call(&element_call(selector)?),
+                    &capture_call(&element_call(&selector)?),
                     CAPTURE_WAIT,
                     "The capture timed out",
                     CAPTURE_RESULT_LIMIT,
@@ -644,6 +645,19 @@ impl Webview for PortableBrowserWebview {
             )?,
         };
         Ok(Value::String(text))
+    }
+
+    fn pick(&self) -> bool {
+        let ask = |script: &str| self.ask(script);
+        let mut pick = self.pick.borrow_mut();
+        pick.get_or_insert_with(|| ElementPick::begin(&ask))
+            .look(&ask)
+    }
+
+    fn end_pick(&self) {
+        if let Some(mut pick) = self.pick.borrow_mut().take() {
+            pick.stop(&|script| self.ask(script));
+        }
     }
 
     fn screenshot(&self, kind: &str) -> Result<Value, String> {

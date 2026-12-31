@@ -12,8 +12,8 @@ mod portable;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
 use app_browser::browser_node::PluginDataEntry as AppPluginDataEntry;
@@ -25,6 +25,7 @@ use app_browser::shot::{BrowserCanvas, BrowserImageFile};
 use app_browser::state::{BrowserSessionState, mark_closed, mark_load_failed, mark_page_loaded};
 use app_browser::webview::{Webview, WebviewChannel};
 use app_editor_extras::place::files::PlacedFile;
+use core_editor::later;
 use pairdraw_mcp_host::{BrowserApp, BrowserReply, run_window_command};
 use scene_graph::types::{
     Fill, JsString, NodeField, NodePatch, PluginDataEntry, SceneNode, Slot, decode_node_patch,
@@ -68,6 +69,108 @@ const TEXT_LIMIT: usize = 2000;
 const KEY_LIMIT: usize = 40;
 const SCROLL_LIMIT: f64 = 10_000.0;
 const PAGE_METRICS: &str = "JSON.stringify({width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight,viewWidth:innerWidth,viewHeight:innerHeight})";
+
+/// Asks the page something; the answer comes later.
+type AskPage<'a> = &'a dyn Fn(&str) -> Result<mpsc::Receiver<String>, String>;
+
+/// The person picks an element of the page, for which they have [`PICK_WAIT`]. Nothing here waits for them: their click
+/// reaches the page only while the app's event loop runs, so every look asks the page once more and comes back.
+struct ElementPick {
+    read: String,
+    end: String,
+    until: Instant,
+    /// The page took the script that lets the person pick.
+    begun: bool,
+    asked: Option<mpsc::Receiver<String>>,
+    ask_again: Instant,
+    over: Option<Result<String, String>>,
+}
+
+impl ElementPick {
+    fn begin(ask: AskPage<'_>) -> Self {
+        let now = Instant::now();
+        let mut pick = Self {
+            read: String::new(),
+            end: String::new(),
+            until: now + PICK_WAIT,
+            begun: false,
+            asked: None,
+            ask_again: now,
+            over: None,
+        };
+        if let Err(error) = pick.put(ask) {
+            pick.over = Some(Err(error));
+        }
+        pick
+    }
+
+    fn put(&mut self, ask: AskPage<'_>) -> Result<(), String> {
+        let slot = slot_name()?;
+        self.read = read_slot_script(&slot)?;
+        self.end = end_pick_script(&slot)?;
+        let script = start_script(&slot, &format!("{PICK_ELEMENT}\nreturn pickElement();"))?;
+        self.asked = Some(ask(&script)?);
+        Ok(())
+    }
+
+    /// Whether the pick is over.
+    fn look(&mut self, ask: AskPage<'_>) -> bool {
+        if self.over.is_none() {
+            match self.chosen(ask) {
+                Ok(Some(picked)) => self.over = Some(Ok(picked)),
+                Ok(None) if Instant::now() < self.until => {}
+                Ok(None) => self.stop(ask),
+                Err(error) => {
+                    self.stop(ask);
+                    self.over = Some(Err(error));
+                }
+            }
+        }
+        self.over.is_some()
+    }
+
+    fn chosen(&mut self, ask: AskPage<'_>) -> Result<Option<String>, String> {
+        let Some(asked) = &self.asked else {
+            if Instant::now() >= self.ask_again {
+                self.asked = Some(ask(&self.read)?);
+            }
+            return Ok(None);
+        };
+        let answer = match asked.try_recv() {
+            Ok(answer) => answer,
+            Err(mpsc::TryRecvError::Empty) => return Ok(None),
+            Err(mpsc::TryRecvError::Disconnected) => {
+                return Err("The page did not answer".to_owned());
+            }
+        };
+        self.asked = None;
+        let answer = serde_json::from_str::<String>(&answer)
+            .map_err(|_| "The page returned nothing".to_owned())?;
+        if !self.begun {
+            self.begun = true;
+            return Ok(None);
+        }
+        self.ask_again = Instant::now() + POLL_PAUSE;
+        read_outcome(&answer, PICK_RESULT_LIMIT)
+    }
+
+    /// Ends a pick nobody made.
+    fn stop(&mut self, ask: AskPage<'_>) {
+        if self.over.is_none() {
+            let _ = ask(&self.end);
+            self.over = Some(Err("The pick timed out".to_owned()));
+        }
+    }
+
+    /// The selector of what the person picked.
+    fn selector(mut self, ask: AskPage<'_>) -> Result<String, String> {
+        self.stop(ask);
+        let picked = self
+            .over
+            .unwrap_or_else(|| Err(PICK_CANCELLED.to_owned()))?;
+        picked_selector(&picked).map(str::to_owned)
+    }
+}
 
 /// Whether a navigation may proceed (`http:`/`https:` with a non-empty host).
 pub fn browser_navigation_allowed(url: &Url) -> bool {
@@ -288,6 +391,21 @@ fn delete_slot_script(slot: &str) -> Result<String, String> {
         r#"(() => {{
 const slot = {slot};
 delete window[slot];
+return "";
+}})()"#
+    ))
+}
+
+/// Escape takes the overlay off the page, which would swallow the person's next click. A page that came since has none.
+fn end_pick_script(slot: &str) -> Result<String, String> {
+    let slot = serde_json::to_string(slot).map_err(|error| error.to_string())?;
+    Ok(format!(
+        r#"(() => {{
+const slot = {slot};
+if (Object.prototype.hasOwnProperty.call(window, slot)) {{
+  window.dispatchEvent(new KeyboardEvent("keydown", {{ key: "Escape" }}));
+  delete window[slot];
+}}
 return "";
 }})()"#
     ))
@@ -840,6 +958,15 @@ impl BrowserApp for DesktopBrowserApp {
     }
 }
 
+/// Whether a command waits for the person to click an element of the page.
+fn picks_an_element(command: &str, args: &Value) -> bool {
+    command == "browser_element"
+        || matches!(
+            command,
+            "browser_screenshot" | "browser_screenshot_to_canvas"
+        ) && args.get("kind").and_then(Value::as_str) == Some("element")
+}
+
 fn run_desktop_browser_command(
     ctx: &ActiveBrowserDispatch,
     command: &str,
@@ -881,6 +1008,20 @@ fn run_desktop_browser_command(
                 &app_browser::node::failure::browser_node_failure_english(),
             )),
         };
+    }
+
+    if picks_an_element(command, args) && ctx.browser.state.borrow().open {
+        if !webview.pick() {
+            let hub = Rc::clone(&ctx.browser);
+            later::wait_for("an element of the page".to_owned(), move || {
+                hub.webview().pick()
+            });
+            if later::lacks() {
+                return Err("The person has not picked an element yet".to_owned());
+            }
+        }
+        // What was picked is used up now.
+        later::go_through();
     }
 
     let edits = matches!(command, "browser_element" | "browser_screenshot_to_canvas");
@@ -943,12 +1084,12 @@ mod macos {
 
     use super::{
         ACT_WAIT, BROWSER_DATA_STORE, CAPTURE_RESULT_LIMIT, CAPTURE_WAIT, DEFAULT_BROWSER_HEIGHT,
-        DEFAULT_BROWSER_WIDTH, KEY_LIMIT, MARK_WAIT, PAGE_METRICS, PICK_ELEMENT, PICK_RESULT_LIMIT,
-        PICK_WAIT, POLL_PAUSE, PROBE_WAIT, READ_WAIT, ShotArea, ShotKind, ShotRect, TEXT_LIMIT,
-        act_script, browser_navigation_allowed, browser_url, capped_document, capped_element,
-        capture_call, capture_html, delete_slot_script, element_call, grown_frame, in_points,
-        mark_script, page_text_script, picked_selector, read_outcome, read_script,
-        read_slot_script, scroll_ok, selector_ok, shot_kind, slot_name, start_script,
+        DEFAULT_BROWSER_WIDTH, ElementPick, KEY_LIMIT, MARK_WAIT, PAGE_METRICS, PICK_CANCELLED,
+        POLL_PAUSE, PROBE_WAIT, READ_WAIT, ShotArea, ShotKind, ShotRect, TEXT_LIMIT, act_script,
+        browser_navigation_allowed, browser_url, capped_document, capped_element, capture_call,
+        capture_html, delete_slot_script, element_call, grown_frame, in_points, mark_script,
+        page_text_script, read_outcome, read_script, read_slot_script, scroll_ok, selector_ok,
+        shot_kind, slot_name, start_script,
     };
     use crate::run_loop;
 
@@ -1011,6 +1152,7 @@ mod macos {
 
     pub struct WryBrowserWebview {
         inner: Rc<RefCell<Inner>>,
+        pick: RefCell<Option<ElementPick>>,
     }
 
     impl WryBrowserWebview {
@@ -1025,6 +1167,7 @@ mod macos {
                     events: Vec::new(),
                     last_title: String::new(),
                 })),
+                pick: RefCell::new(None),
             }
         }
 
@@ -1116,25 +1259,29 @@ mod macos {
             }
         }
 
+        /// Asks the page something and does not wait for the answer.
+        fn ask(&self, script: &str) -> Result<mpsc::Receiver<String>, String> {
+            let (tx, rx) = mpsc::channel::<String>();
+            let inner = self.inner.borrow();
+            let inst = inner
+                .instance
+                .as_ref()
+                .ok_or_else(|| "The browser window is not open".to_owned())?;
+            inst.webview
+                .evaluate_script_with_callback(script, move |value| {
+                    let _ = tx.send(value);
+                })
+                .map_err(|error| error.to_string())?;
+            Ok(rx)
+        }
+
         fn eval_text_sync(
             &self,
             script: &str,
             timeout: Duration,
             expired: &str,
         ) -> Result<String, String> {
-            let (tx, rx) = mpsc::channel::<String>();
-            {
-                let inner = self.inner.borrow();
-                let inst = inner
-                    .instance
-                    .as_ref()
-                    .ok_or_else(|| "The browser window is not open".to_owned())?;
-                inst.webview
-                    .evaluate_script_with_callback(script, move |value| {
-                        let _ = tx.send(value);
-                    })
-                    .map_err(|error| error.to_string())?;
-            }
+            let rx = self.ask(script)?;
             let deadline = Instant::now() + timeout;
             loop {
                 match rx.try_recv() {
@@ -1195,13 +1342,11 @@ mod macos {
             outcome
         }
 
-        fn eval_pick(&self) -> Result<String, String> {
-            self.eval_awaited_sync(
-                &format!("{PICK_ELEMENT}\nreturn pickElement();"),
-                PICK_WAIT,
-                "The pick timed out",
-                PICK_RESULT_LIMIT,
-            )
+        /// What the person picked, which is then used up.
+        fn picked(&self) -> Result<String, String> {
+            let pick = self.pick.borrow_mut().take();
+            pick.ok_or_else(|| PICK_CANCELLED.to_owned())?
+                .selector(&|script| self.ask(script))
         }
 
         fn page_area(&self, kind: ShotKind, zoom: f64) -> Result<ShotArea, String> {
@@ -1239,8 +1384,7 @@ mod macos {
         }
 
         fn element_rect(&self, zoom: f64) -> Result<ShotRect, String> {
-            let picked = self.eval_pick()?;
-            let selector = picked_selector(&picked)?.to_owned();
+            let selector = self.picked()?;
             let quoted = serde_json::to_string(&selector).map_err(|error| error.to_string())?;
             let script = format!(
                 "(() => {{ const el = document.querySelector({quoted}); if (!el) return \"\"; el.scrollIntoView({{block:\"nearest\",inline:\"nearest\"}}); const r = el.getBoundingClientRect(); return JSON.stringify({{x:r.x,y:r.y,width:r.width,height:r.height,viewWidth:innerWidth}}); }})()"
@@ -1684,10 +1828,9 @@ mod macos {
                     CAPTURE_RESULT_LIMIT,
                 )?)?,
                 ScriptRequest::CaptureElement => {
-                    let picked = self.eval_pick()?;
-                    let selector = picked_selector(&picked)?;
+                    let selector = self.picked()?;
                     capture_html(self.eval_awaited_sync(
-                        &capture_call(&element_call(selector)?),
+                        &capture_call(&element_call(&selector)?),
                         CAPTURE_WAIT,
                         "The capture timed out",
                         CAPTURE_RESULT_LIMIT,
@@ -1700,6 +1843,19 @@ mod macos {
                 )?,
             };
             Ok(Value::String(text))
+        }
+
+        fn pick(&self) -> bool {
+            let ask = |script: &str| self.ask(script);
+            let mut pick = self.pick.borrow_mut();
+            pick.get_or_insert_with(|| ElementPick::begin(&ask))
+                .look(&ask)
+        }
+
+        fn end_pick(&self) {
+            if let Some(mut pick) = self.pick.borrow_mut().take() {
+                pick.stop(&|script| self.ask(script));
+            }
         }
 
         fn screenshot(&self, kind: &str) -> Result<Value, String> {

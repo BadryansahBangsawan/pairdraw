@@ -10,7 +10,7 @@
 
 use ui_commands::{
     KeyPlatform, MenuEntry, MenuGroup, ShortcutPlatform, app_menu_schema, editor_command_metadata,
-    gives_up_its_key, shortcut_token_to_accelerator,
+    gives_up_its_key, key_commands, shortcut_token_to_accelerator,
 };
 
 /// Schema items the macOS application menu holds instead (`MACOS_APP_MENU_IDS`).
@@ -90,6 +90,11 @@ pub fn entry_accelerator(entry: &MenuEntry, platform: ShortcutPlatform) -> Optio
             .and_then(|metadata| metadata.shortcut.map(str::to_owned))
     });
     shortcut_token_to_accelerator(shortcut.as_deref())
+}
+
+fn catalogue_accelerator(id: &str, platform: KeyPlatform) -> Option<String> {
+    let command = key_commands(platform).iter().find(|known| known.id == id)?;
+    command.defaults.first()?.accelerator()
 }
 
 fn keys_of(platform: ShortcutPlatform) -> KeyPlatform {
@@ -214,7 +219,9 @@ pub fn native_entries(platform: ShortcutPlatform, features: &[&str]) -> Vec<Nati
             accelerator: if matches!(kind, NativeKind::Item | NativeKind::Checkbox)
                 && !gives_up_its_key(entry.id.as_deref().unwrap_or_default(), keys_of(platform))
             {
+                // Some keys are only in the catalogue: the panels of this app, and `?`.
                 entry_accelerator(entry, platform)
+                    .or_else(|| catalogue_accelerator(entry.id.as_deref()?, keys_of(platform)))
             } else {
                 None
             },
@@ -706,6 +713,50 @@ mod tests {
                 expected.get("label").and_then(|v| v.as_str())
             );
             same(items, &expected["items"], platform);
+        }
+    }
+
+    /// What the catalogue of keys gives an entry is in the menu, on every system, and no other key.
+    #[test]
+    fn every_entry_of_the_menu_shows_the_key_the_catalogue_has_for_it() {
+        // The same keys in any order of the modifiers.
+        let held = |key: &String| {
+            let mut parts: Vec<&str> = key.split('+').collect();
+            parts.sort_unstable();
+            parts.join("+")
+        };
+        for platform in [
+            ShortcutPlatform::Mac,
+            ShortcutPlatform::Windows,
+            ShortcutPlatform::Linux,
+        ] {
+            let mut wrong = Vec::new();
+            // A submenu has no key in a bar (Export Selection's is its PNG's).
+            for entry in native_entries(platform, &NATIVE_FEATURES)
+                .into_iter()
+                .filter(|entry| matches!(entry.kind, NativeKind::Item | NativeKind::Checkbox))
+            {
+                let Some(command) = key_commands(keys_of(platform))
+                    .iter()
+                    .find(|command| command.id == entry.id)
+                else {
+                    continue;
+                };
+                let keys: Vec<String> = command
+                    .defaults
+                    .iter()
+                    .filter_map(|key| key.accelerator())
+                    .map(|key| held(&key))
+                    .collect();
+                let right = match &entry.accelerator {
+                    Some(shown) => keys.contains(&held(shown)),
+                    None => keys.is_empty(),
+                };
+                if !right {
+                    wrong.push((entry.id, entry.accelerator, keys));
+                }
+            }
+            assert!(wrong.is_empty(), "{platform:?}: {wrong:?}");
         }
     }
 

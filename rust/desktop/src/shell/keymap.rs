@@ -53,7 +53,10 @@ pub(super) fn label(id: &str, default: Option<String>) -> Option<String> {
         if gives_up_its_key(id, key_platform()) {
             return None;
         }
-        return default.map(|keys| in_system_words(&keys, shortcut_platform()));
+        // Some keys are only in the catalogue, such as those of the panels and `?`.
+        return default
+            .map(|keys| in_system_words(&keys, shortcut_platform()))
+            .or_else(|| map.default_keys(id).first().map(printed));
     }
     map.keys(id).first().map(printed)
 }

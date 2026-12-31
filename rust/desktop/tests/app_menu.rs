@@ -75,6 +75,21 @@ fn the_app_menu_has_every_item_of_the_bar() {
         items.iter().filter(|item| !item.is_separator()).count(),
         count(&[NativeKind::Item, NativeKind::Checkbox])
     );
+    // The keys the catalogue alone has are written here too, as in the bar.
+    for id in [
+        "view-layers-panel",
+        "view-properties-panel",
+        "keyboard-shortcuts",
+    ] {
+        let index = bar.iter().position(|entry| entry.id == id).expect(id);
+        let at = bar[..index]
+            .iter()
+            .filter(|e| matches!(e.kind, NativeKind::Item | NativeKind::Checkbox))
+            .count();
+        let shown = items.iter().filter(|item| !item.is_separator()).nth(at);
+        let shown = shown.expect(id);
+        assert!(!shown.shortcut.is_empty(), "{id}: {}", shown.label);
+    }
     for menu in &menus {
         assert!(!menu.sub[0].is_separator(), "{}", menu.label);
         assert!(

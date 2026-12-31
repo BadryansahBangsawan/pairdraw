@@ -160,22 +160,28 @@ fn measures_a_right_to_left_text() {
 }
 
 /// No font is asked for a character of no script that has a fallback, so its box stays and the text
-/// has a size. A character that waits for the font of its script leaves the text unmeasured.
+/// takes the height of its lines, not the one its layer had before. A character that waits for the
+/// font of its script leaves the text unmeasured, and the layer keeps what it has.
 #[test]
 fn measures_a_text_with_a_character_no_font_has() {
     let host = host();
-    for text in ["a\u{FFFD}b", "a\u{13000}b", "a\u{FFFF}\nb"] {
-        assert!(
-            host.measure_text(&text_node(text, 14.0), None).is_some(),
-            "{text:?}"
-        );
-    }
-    let thai = text_node("a\u{FFFD}\u{0E01}", 14.0);
-    assert!(host.measure_text(&thai, None).is_none());
+    let height = |text: &str| {
+        let mut node = text_node(text, 14.0);
+        node.height = Field::Value(40.0);
+        node.text_auto_resize = Field::Value(TextAutoResize::Height);
+        host.measure_text(&node, None).map(|size| size.height)
+    };
+    let line = height("ab").expect("measures");
+    assert_eq!(line, 17.0, "Inter at 14");
+    assert_eq!(height("a\u{FFFD}b"), Some(line));
+    assert_eq!(height("a\u{13000}b"), Some(line));
+    assert_eq!(height("a\u{FFFF}\nb"), Some(line * 2.0));
+    let thai = "a\u{FFFD}\u{0E01}";
+    assert_eq!(height(thai), None);
     crate::know_lost_fonts(|family| family == "Noto Sans Hebrew");
-    assert!(host.measure_text(&thai, None).is_none());
+    assert_eq!(height(thai), None);
     crate::know_lost_fonts(|family| family == "Noto Sans Thai");
-    assert!(host.measure_text(&thai, None).is_some());
+    assert_eq!(height(thai), Some(line));
 }
 
 #[test]

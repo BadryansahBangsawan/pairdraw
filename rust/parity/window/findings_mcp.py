@@ -4,7 +4,7 @@ few keys reach. Before the repairs it says where each happens; after them a gree
     python findings_mcp.py [--items A1,B2,...] <program or folder with the app>
 
 Each item says `happens`, `not here` (with the control that shows the probe reached the place) or
-`cannot test: why`, with what was measured. The exit status is 1 when one happens or the probe itself failed.
+`cannot test: why`, with what was measured. The exit status is 0 only when every item asked for is `not here`.
 
 A window "stands still" when what only its own thread answers gets no answer: `_NET_WM_PING` on X11, `WM_NULL`
 on Windows, the window's title through the accessibility API on macOS. It is asked every 50 ms, apart from the
@@ -639,6 +639,14 @@ def a5_once(way):
         if way != "start with the file":
             second = open_again(app, path)
         calls, loaded, at = [], None, time.perf_counter()
+
+        def work(listed, began):
+            ok, text = client.raw("render", jsx='<Frame name="AgentWork" w={40} h={40} bg="#FF0000" />')
+            calls.append({"at_s": round(began - at, 2), "waited_s": round(time.perf_counter() - began, 2),
+                          "listed": listed, "render": "ok" if ok else short(text, 120)})  # fmt: skip
+
+        # One call before anything is asked: a repaired app may hold the list back until the file is there.
+        work("not asked", at)
         while time.perf_counter() - at < 120:
             began = time.perf_counter()
             one = document_of(client, "material3")
@@ -647,10 +655,7 @@ def a5_once(way):
                 loaded = one
                 break
             if one:
-                ok, text = client.raw("render", jsx='<Frame name="AgentWork" w={40} h={40} bg="#FF0000" />')
-                calls.append({"at_s": round(began - at, 2), "waited_s": round(time.perf_counter() - began, 2),
-                              "listed": f"{pages} page(s), path {one.get('path')!r}",
-                              "render": "ok" if ok else short(text, 120)})  # fmt: skip
+                work(f"{pages} page(s), path {one.get('path')!r}", began)
             time.sleep(0.005)
         if not loaded:
             raise Lost(f"{way}: the file was not there after 120 s")
@@ -665,7 +670,8 @@ def a5_once(way):
         accepted = sum(call["render"] == "ok" for call in calls)
         facts = {
             "loaded after s": round(time.perf_counter() - at - 8, 2),
-            "calls while the tab was not loaded": len(calls),
+            "calls sent before the file was listed": len(calls),
+            "calls that met the loading": sum(call["listed"] != "not asked" or call["waited_s"] >= 0.3 for call in calls),
             "renders answered ok then": accepted,
             "of them in the loaded document": kept,
             "first such calls": calls[:3],
@@ -690,7 +696,7 @@ def a5():
                 continue
             facts[f"{way} {turn + 1}"] = said
             bad = bad or lost
-            reached = reached or said["calls while the tab was not loaded"] > 0
+            reached = reached or said["calls that met the loading"] > 0
     if bad:
         return "happens", facts
     if not reached:
@@ -1191,14 +1197,14 @@ def main():
         from desk_linux import screen_reader_on
 
         screen_reader_on()
-    results, broken = {}, False
+    results = {}
     for name in options.items.split(","):
         began = time.perf_counter()
         try:
             verdict, facts = ITEMS[name]()
         except Exception as error:  # One item must not stop the others.
             traceback.print_exc(file=sys.stdout)
-            verdict, facts, broken = f"cannot test: the probe failed: {short(error, 400)}", "", True
+            verdict, facts = f"cannot test: the probe failed: {short(error, 400)}", ""
         results[name] = {"verdict": verdict, "facts": facts, "seconds": round(time.perf_counter() - began, 1)}
         print(f"RESULT {name} {SYSTEM} {verdict} {json.dumps(facts, default=str)}", flush=True)
     print()
@@ -1206,7 +1212,8 @@ def main():
         print(f"SUMMARY {name} {SYSTEM} {said['verdict']} ({said['seconds']} s)")
     out = Path(os.environ.get("SAID", ".")) / f"findings-{'-'.join(results)}.json"
     out.write_text(json.dumps({"system": SYSTEM, "results": results}, indent=1, default=str), encoding="utf-8")
-    raise SystemExit(1 if broken or any(said["verdict"] == "happens" for said in results.values()) else 0)
+    # A green run is a proof only when every item was reached and did not happen.
+    raise SystemExit(0 if all(said["verdict"] == "not here" for said in results.values()) else 1)
 
 
 if __name__ == "__main__":

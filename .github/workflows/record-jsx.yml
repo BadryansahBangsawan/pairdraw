@@ -1,0 +1,177 @@
+# Temporary: records `design-jsx-graph-rs` again on a Mac, with inputs whose colours are r, g, b, a, and prints what
+# changed. Nothing is written to the repository. Remove this file once the recording is committed.
+name: Record design JSX
+
+on:
+  push:
+    branches: [native/linux-windows]
+    paths: ['.github/workflows/record-jsx.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    name: record design-jsx-graph-rs (macos)
+    runs-on: macos-15
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    env:
+      CRATE: rust/design-jsx-graph-rs
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-bun
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.x
+
+      - name: The recorder that made the committed cases, and the comparison
+        run: |
+          mkdir -p "$RUNNER_TEMP/ra" && cd "$RUNNER_TEMP/ra"
+          printf '{"private":true}\n' > package.json
+          npm install --no-audit --no-fund --ignore-scripts rust-anything@5.2.0
+          grep -qF 'sha512-ymRJjsQ/AxOYL6NrWxgnzCuBZGbx57eO71H8YNiZiiiFSNqB4SfuVy26LZ1n2Z1c0Byf/igzGUPRobKRnsGAhg==' package-lock.json
+          grep -qF 'sha512-0TtsDQjD7AVCUi9e2GFzgvzy7926p5UyIklB8s6zifv366DoDBM+XP8RLmd4OSajEdz5bwJAL1az8vkBeRw85g==' package-lock.json
+          node_modules/.bin/rust-anything --version
+          cat > "$RUNNER_TEMP/compare.py" <<'PY'
+          import base64, gzip, hashlib, io, json, sys
+
+          def read(path):
+              opener = gzip.open if path.endswith('.gz') else open
+              with opener(path, 'rb') as stream:
+                  return [line for line in stream.read().split(b'\n') if line.strip()]
+
+          def args(line):
+              return json.dumps(json.loads(line)['args'])
+
+          # The committed recording is the given inputs, each once, then the generated cases. This recorder
+          # writes the generated cases first, then the inputs, then mutated ones that were not recorded before.
+          def chosen(recorded, inputs):
+              given = {args(line) for line in inputs}
+              keys = [args(line) for line in recorded]
+              first = next(at for at, key in enumerate(keys) if key in given)
+              seen, section = set(), []
+              for line, key in zip(recorded[first:first + len(inputs)], keys[first:first + len(inputs)]):
+                  assert key in given, 'the inputs section is shorter than the inputs'
+                  if key not in seen:
+                      seen.add(key)
+                      section.append(line)
+              return section + recorded[:first]
+
+          def number(text):
+              return '\x00' + text
+
+          def unordered_colours(value):
+              if isinstance(value, str) and value[:1] in ('{', '['):
+                  try:
+                      return ['\x00json', unordered_colours(json.loads(value, parse_int=number, parse_float=number))]
+                  except ValueError:
+                      return value
+              if isinstance(value, list):
+                  return [unordered_colours(item) for item in value]
+              if isinstance(value, dict):
+                  keys = sorted(value) if set(value) == {'r', 'g', 'b', 'a'} else list(value)
+                  return {key: unordered_colours(value[key]) for key in keys}
+              return value
+
+          def shape(line):
+              return json.dumps(unordered_colours(json.loads(line, parse_int=number, parse_float=number)))
+
+          committed = read(sys.argv[1])
+          new = chosen(read(sys.argv[2]), read(sys.argv[3]))
+          data = b''.join(line + b'\n' for line in new)
+          print(f'committed {len(committed)} cases, new {len(new)} cases')
+          equal, colour_only, other = 0, 0, []
+          for at, (old, now) in enumerate(zip(committed, new)):
+              if old == now:
+                  equal += 1
+              elif shape(old) == shape(now):
+                  colour_only += 1
+              else:
+                  other.append(at)
+          print(f'(a) equal: {equal}')
+          print(f'(b) only the order of colour keys differs: {colour_only}')
+          print(f'(c) other differences: {len(other)} {other}')
+          for at in other:
+              print(f'--- case {at} committed\n{committed[at].decode()}\n--- case {at} new\n{new[at].decode()}')
+          print('sha256 of the new cases.jsonl', hashlib.sha256(data).hexdigest())
+          if len(sys.argv) > 4:
+              changed = b''.join(b'%d\t%s\n' % (at, now) for at, (old, now) in enumerate(zip(committed, new)) if old != now)
+              packed = gzip.compress(changed, 9, mtime=0)
+              text = base64.b64encode(packed).decode()
+              print('sha256 of the gzip of the changed lines', hashlib.sha256(packed).hexdigest())
+              print('-----BEGIN CHANGED CASES-----')
+              print('\n'.join(text[i:i + 76] for i in range(0, len(text), 76)))
+              print('-----END CHANGED CASES-----')
+          same_shape = len(committed) == len(new) and not other
+          sys.exit(0 if same_shape and (len(sys.argv) > 4 or equal == len(committed)) else 1)
+          PY
+          cat > "$RUNNER_TEMP/record.sh" <<'SH'
+          # record.sh <inputs> <out>
+          "$RUNNER_TEMP/ra/node_modules/.bin/rust-anything" record "$CRATE" --count 1000 --inputs "$1" --pin-clock --messages \
+            --node-arg="--import=$(sh rust/parity/node-tools.sh)" --node-arg=--conditions=bun
+          mv "$CRATE/cases.jsonl" "$2"
+          SH
+
+      - name: Control, the committed inputs give the committed cases
+        run: |
+          (gzip -dc "$CRATE/inputs.jsonl.gz"; cat "$CRATE/extra-inputs.jsonl") > "$RUNNER_TEMP/old-inputs.jsonl"
+          cp "$CRATE/recorded-from.json" "$RUNNER_TEMP/recorded-from.json"
+          bash "$RUNNER_TEMP/record.sh" "$RUNNER_TEMP/old-inputs.jsonl" "$RUNNER_TEMP/control.jsonl"
+          cp "$RUNNER_TEMP/recorded-from.json" "$CRATE/recorded-from.json"
+          python3 -I "$RUNNER_TEMP/compare.py" "$CRATE/cases.jsonl.gz" "$RUNNER_TEMP/control.jsonl" "$RUNNER_TEMP/old-inputs.jsonl"
+
+      - name: New inputs
+        if: ${{ !cancelled() }}
+        run: |
+          cat > "$RUNNER_TEMP/generator.patch" <<'PATCH'
+          diff --git a/rust/parity/design-jsx/build/inputs.ts b/rust/parity/design-jsx/build/inputs.ts
+          index 3608785fc..d13434e2d 100644
+          --- a/rust/parity/design-jsx/build/inputs.ts
+          +++ b/rust/parity/design-jsx/build/inputs.ts
+          @@ -51,9 +51,25 @@ const FIXTURES = [
+           const PROBED = 70
+           const fixtureDir = join(import.meta.dirname, '../../fixtures')
+           
+          +/**
+          + * Colours as the web app holds them, `r, g, b, a`: canonical node text sorts their keys, and an
+          + * export that prints a paint from its own fields would record an order no document has.
+          + */
+          +function colourOrder(value: unknown): unknown {
+          +  if (Array.isArray(value)) return value.map(colourOrder)
+          +  if (value === null || typeof value !== 'object') return value
+          +  const keys = Object.keys(value)
+          +  const colour = keys.length === 4 && ['r', 'g', 'b', 'a'].every((key) => keys.includes(key))
+          +  return Object.fromEntries(
+          +    (colour ? ['r', 'g', 'b', 'a'] : keys).map((key) => [key, colourOrder(Reflect.get(value, key))])
+          +  )
+          +}
+          +
+           const rows: string[] = []
+           const script = (ops: unknown[]) =>
+          -  rows.push(JSON.stringify({ fn: 'runDesignJSXScript', args: [JSON.stringify(ops)] }))
+          +  rows.push(
+          +    JSON.stringify({ fn: 'runDesignJSXScript', args: [JSON.stringify(colourOrder(ops))] })
+          +  )
+           
+           /**
+            * The node table of `graph` as the driver's JSON values, in canonical text (sorted keys): the
+          PATCH
+          git apply "$RUNNER_TEMP/generator.patch"
+          bun --tsconfig-override="$PWD/tsconfig.json" --conditions=bun rust/parity/design-jsx/build/inputs.ts > "$RUNNER_TEMP/new-inputs.jsonl" 2> "$RUNNER_TEMP/generator.log" || { tail -c 4000 "$RUNNER_TEMP/generator.log"; exit 1; }
+          echo "sha256 of the new inputs.jsonl $(shasum -a 256 < "$RUNNER_TEMP/new-inputs.jsonl")"
+          [ "$(shasum -a 256 < "$RUNNER_TEMP/new-inputs.jsonl" | cut -d' ' -f1)" = 8284c0045b129b2afd763385d1c1b19d957ffdc28c757ba5ab5ce5e48a130cea ]
+          cat "$CRATE/extra-inputs.jsonl" >> "$RUNNER_TEMP/new-inputs.jsonl"
+
+      - name: Record the new inputs and compare
+        if: ${{ !cancelled() }}
+        run: |
+          bash "$RUNNER_TEMP/record.sh" "$RUNNER_TEMP/new-inputs.jsonl" "$RUNNER_TEMP/new.jsonl"
+          cat "$CRATE/recorded-from.json"
+          python3 -I "$RUNNER_TEMP/compare.py" "$CRATE/cases.jsonl.gz" "$RUNNER_TEMP/new.jsonl" "$RUNNER_TEMP/new-inputs.jsonl" print

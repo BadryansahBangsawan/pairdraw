@@ -8,6 +8,7 @@ on:
     paths:
       - 'rust/**'
       - '!rust/parity/window/**'
+      - rust/parity/window/mac.py
       - .github/workflows/native-macos.yml
       - .github/actions/native-macos/**
 
@@ -143,6 +144,36 @@ jobs:
         with:
           path: ${{ env.SCCACHE_DIR }}
           key: native-macos-download-${{ github.run_id }}-${{ github.run_attempt }}
+
+  # On a machine that built nothing and ran nothing, so that a crash report there is the app's own: opened by the
+  # system as from the Finder and driven through its menus, where Check for Updates… stands below About only at run
+  # time (rust/desktop/src/update_menu.rs).
+  as-a-user:
+    name: as-a-user (macos)
+    needs: download
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: pairdraw-native-macos
+          path: ${{ runner.temp }}/package
+
+      - name: Menus of the download
+        run: |
+          ditto -x -k "$RUNNER_TEMP"/package/*.zip "$RUNNER_TEMP/unpacked"
+          mkdir -p "$RUNNER_TEMP/said"
+          SAID="$RUNNER_TEMP/said" python3 rust/parity/window/mac.py "$RUNNER_TEMP/unpacked"
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: results-macos-as-a-user
+          path: ${{ runner.temp }}/said
+          if-no-files-found: ignore
+          retention-days: 7
 
   # They wait for the icons as the download does, so that the download is not the last in the queue for a machine.
   tests:

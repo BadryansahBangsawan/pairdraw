@@ -1,5 +1,9 @@
 //! Native acceptance: `tests/e2e/native/help-menu.spec.ts` — About and Check for Updates… live in
 //! Help at the end of the menu bar on Windows and Linux, and in the macOS application menu.
+//!
+//! On macOS Check for Updates… is not in the generated menu source: it is added to the menu Slint made
+//! (`src/update_menu.rs`). `tests/update.rs` puts it into an `NSMenu` on the Mac, and
+//! `rust/parity/window/mac.py` asks the packaged app for its open menu (`native-macos.yml`, as-a-user).
 
 use pairdraw_desktop::menu::{NATIVE_FEATURES, generated_menu_source, native_groups};
 use ui_commands::ShortcutPlatform;
@@ -48,14 +52,4 @@ fn help_menu_ends_the_bar_on_windows_and_linux() {
             "the macOS application menu should contain {label}"
         );
     }
-}
-
-#[test]
-#[ignore = "missing: Check for Updates… item in the macOS application menu (rust/desktop/src/menu.rs generates About/Settings/Quit only; MACOS_APP_MENU_IDS removes it from Help)"]
-fn macos_application_menu_has_check_for_updates() {
-    let source = generated_menu_source();
-    assert!(
-        source.contains("Check for Updates…"),
-        "the macOS application menu must carry Check for Updates…"
-    );
 }

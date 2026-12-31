@@ -62,3 +62,28 @@ fn reports_a_render_error() {
         r#"{"error":"JSX must return a Figma element (Frame, Text, etc)"}"#
     );
 }
+
+/// The thread that asks may have less stack than a script may use, as the first one of a Mac app does.
+#[test]
+fn a_script_that_never_stops_calling_itself_is_an_error_whatever_the_caller_has() {
+    let caller = std::thread::Builder::new().stack_size(1 << 20).spawn(|| {
+        let sandbox = sandbox();
+        let limit = Some(Duration::from_secs(20));
+        let endless = "const f = (n) => f(n + 1) + 1; return f(0)";
+        let said = sandbox.render_design_jsx(endless, Some(7.0), limit);
+        let after = sandbox.render_design_jsx("<Frame w={12} />", Some(7.0), limit);
+        (said, after)
+    });
+    let (said, after) = caller.expect("a thread").join().expect("it lives");
+    let said = said.unwrap_or_else(|error| error.to_string());
+    assert!(said.contains("call stack"), "{said}");
+    assert!(after.expect("the engine goes on").starts_with(r#"{"ok":"#));
+}
+
+#[test]
+fn a_design_that_takes_too_long_says_so() {
+    let sandbox = sandbox();
+    let limit = Some(Duration::from_millis(300));
+    let said = sandbox.render_design_jsx("(() => { while (true) {} })()", Some(7.0), limit);
+    assert_eq!(said, Err(js_sandbox::SandboxError::Timeout));
+}

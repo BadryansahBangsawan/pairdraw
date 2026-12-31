@@ -139,7 +139,9 @@ impl WebFontFetch for UreqFetch {
 
     fn fetch(&mut self, url: &str, init: &FetchInit) -> Result<FetchResponse, FetchError> {
         let timeout = self.request_timeout()?;
-        let mut request = self.agent.get(url);
+        // As `fetch` does: providers put a family's name into the address as it is, with its spaces.
+        let url = url::Url::parse(url).map_err(|error| FetchError(error.to_string()))?;
+        let mut request = self.agent.get(url.as_str());
         for (name, value) in &init.headers {
             request = request.header(name.as_str(), value.as_str());
         }
@@ -412,10 +414,37 @@ pub fn process_web_font_fetch() -> Option<Box<dyn WebFontFetch>> {
 
 #[cfg(test)]
 mod tests {
+    use std::io::{BufRead as _, BufReader, Write as _};
+    use std::net::TcpListener;
+
     use super::{
         FetchInit, RecordedFontFetch, UreqFetch, WebFontFetch, configure_process_fetch_offline,
         configure_process_fetch_recorded, process_web_font_fetch,
     };
+
+    #[test]
+    fn a_family_of_several_words_is_asked_for_as_a_browser_does() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("a listener");
+        let address = listener.local_addr().expect("its address");
+        let server = std::thread::spawn(move || {
+            let (mut socket, _) = listener.accept().expect("a request");
+            let mut first = String::new();
+            BufReader::new(&socket)
+                .read_line(&mut first)
+                .expect("its first line");
+            socket
+                .write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\nconnection: close\r\n\r\nok")
+                .expect("an answer");
+            first
+        });
+        let url = format!("http://{address}/css2?family=Noto Sans SC:wght@400&text=%F0%9F%98%80");
+        let response = UreqFetch::new().fetch(&url, &FetchInit::none());
+        assert_eq!(response.expect("an answer").body, b"ok");
+        assert_eq!(
+            server.join().expect("the server"),
+            "GET /css2?family=Noto%20Sans%20SC:wght@400&text=%F0%9F%98%80 HTTP/1.1\r\n"
+        );
+    }
 
     #[test]
     fn unrecorded_noto_color_emoji_text_css_is_404_without_the_colour_opt_in() {

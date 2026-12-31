@@ -155,6 +155,40 @@ pub struct Change {
     children_after: Vec<(JsString, Vec<JsString>)>,
 }
 
+/// What was selected around a recorded edit. It belongs to the edit's step and goes with it.
+#[derive(Debug)]
+pub struct StepSelection {
+    page_ids: Vec<JsString>,
+    before: Vec<JsString>,
+    /// Read as the edit is undone: some edits choose their layers only after they are recorded.
+    pub(super) after: RefCell<Vec<JsString>>,
+}
+
+/// The two sides of a recorded edit that keeps its selection: undo selects what was selected before
+/// the edit, redo what was selected when it was undone.
+fn with_selection(
+    change: &Change,
+    before: Vec<JsString>,
+    forward: Program<Act>,
+    inverse: Program<Act>,
+) -> (Program<Act>, Program<Act>) {
+    let step = Rc::new(StepSelection {
+        page_ids: change.page_ids.clone(),
+        before,
+        after: RefCell::default(),
+    });
+    let run = |act| Program::Run(Act::E4(act));
+    let select = |side| run(super::Act::Select(Rc::clone(&step), side));
+    (
+        Program::Seq(vec![forward, select(Side::After)]),
+        Program::Seq(vec![
+            run(super::Act::NoteSelection(Rc::clone(&step))),
+            inverse,
+            select(Side::Before),
+        ]),
+    )
+}
+
 impl Change {
     /// The layers the edit created, as they are now.
     pub fn created(&self) -> &[SceneNode] {
@@ -600,7 +634,7 @@ impl Editor {
             let label = JsString::from(label);
             let (mut forward, mut inverse) = (step(Side::After), step(Side::Before));
             if let Some(before) = selected {
-                (forward, inverse) = self.with_selection(&change, before, forward, inverse);
+                (forward, inverse) = with_selection(&change, before, forward, inverse);
             }
             if own_step {
                 self.push_own_step(g, &label, forward, inverse);
@@ -611,44 +645,17 @@ impl Editor {
         result
     }
 
-    /// The two sides of a recorded edit that keeps its selection: undo selects what was selected
-    /// before the edit, redo what was selected when it was undone. The latter is read then, as
-    /// some edits choose their layers only after they are recorded.
-    fn with_selection(
-        &mut self,
-        change: &Rc<Change>,
-        before: Vec<JsString>,
-        forward: Program<Act>,
-        inverse: Program<Act>,
-    ) -> (Program<Act>, Program<Act>) {
-        let after = Rc::new(RefCell::new(Vec::new()));
-        let read = Rc::clone(&after);
-        let remember = self.custom_action(move |editor, _| {
-            *read.borrow_mut() = editor.state.selected_ids.clone();
-            Ok(())
-        });
-        let pages = Rc::clone(change);
-        let select_before = self.custom_action(move |editor, g| {
-            editor.select_live(g, &pages, &before);
-            Ok(())
-        });
-        let pages = Rc::clone(change);
-        let select_after = self.custom_action(move |editor, g| {
-            editor.select_live(g, &pages, &after.borrow());
-            Ok(())
-        });
-        (
-            Program::Seq(vec![forward, select_after]),
-            Program::Seq(vec![remember, inverse, select_before]),
-        )
-    }
-
-    /// Selects those of `ids` that are on the page in front, when the change is on that page.
-    fn select_live(&mut self, g: &Graph, change: &Change, ids: &[JsString]) {
+    /// Selects those of the step's layers that are on the page in front, when the edit is on that page.
+    pub(super) fn select_live(&mut self, g: &Graph, step: &StepSelection, side: Side) {
         let page = &self.state.current_page_id;
-        if !change.page_ids.contains(page) {
+        if !step.page_ids.contains(page) {
             return;
         }
+        let after = step.after.borrow();
+        let ids = match side {
+            Side::Before => &step.before,
+            Side::After => &*after,
+        };
         let live = ids
             .iter()
             .filter(|id| g.page_of(id).as_ref() == Some(page))
@@ -865,4 +872,44 @@ impl Editor {
 #[allow(dead_code)]
 fn is_absent<T>(field: &Field<T>) -> bool {
     matches!(field, Field::Absent)
+}
+
+#[cfg(test)]
+mod tests {
+    use scene_graph::scene::Delivery;
+
+    use super::*;
+
+    #[test]
+    fn a_kept_selection_goes_with_its_step() {
+        let mut next = 0;
+        let ids = Rc::new(RefCell::new(move |_: &Graph| {
+            next += 1;
+            format!("0:{next}")
+        }));
+        let sink = Box::new(|delivery: &Delivery, _| match delivery {
+            Delivery::Node(event) => note_event(event),
+            _ => Ok(()),
+        });
+        let mut g = Graph::with_events_sink(ids, sink).expect("graph");
+        let mut editor = Editor::new(&g).expect("editor");
+        editor.keeps_selection = true;
+        let page = editor.state.current_page_id.clone();
+        let layer = g
+            .create_node("RECTANGLE", &page, &Default::default())
+            .expect("layer");
+        editor.set_selected_ids(vec![layer.clone()]);
+        editor
+            .record_edit(&mut g, "Remove", false, false, |editor, g| {
+                editor.set_selected_ids(Vec::new());
+                g.delete_node(&layer)
+            })
+            .expect("edit");
+        // Callbacks stay for as long as the editor lives; a step in the history does not.
+        assert!(editor.custom_actions.is_empty());
+        editor.undo_or_redo(&mut g, false).expect("undo");
+        assert_eq!(editor.state.selected_ids, [layer]);
+        editor.undo_or_redo(&mut g, true).expect("redo");
+        assert!(editor.state.selected_ids.is_empty());
+    }
 }

@@ -74,6 +74,10 @@ fn string_record(op: Op<'_>, key: &str) -> R<Record<JsString>> {
 pub enum Act {
     /// A recorded edit's document change, put back to one side.
     Change(Rc<Change>, Side),
+    /// Notes what is selected as a recorded edit is undone, for its redo.
+    NoteSelection(Rc<record::StepSelection>),
+    /// Selects what a recorded edit had selected on one side.
+    Select(Rc<record::StepSelection>, Side),
     /// A slot edit's subtrees, replaced by the after (`true`) or before (`false`) copies.
     Subtrees(Rc<SubtreeStep>, bool),
     /// Redo of an instance creation: its layers back under `parent`, selected.
@@ -128,6 +132,14 @@ impl Editor {
     pub(crate) fn run_e4_act(&mut self, g: &mut Graph, act: &Act) -> R<()> {
         match act {
             Act::Change(change, side) => self.run_change(g, change, *side),
+            Act::NoteSelection(step) => {
+                *step.after.borrow_mut() = self.state.selected_ids.clone();
+                Ok(())
+            }
+            Act::Select(step, side) => {
+                self.select_live(g, step, *side);
+                Ok(())
+            }
             Act::Subtrees(step, redo) => self.apply_subtrees(g, step, *redo),
             Act::Recreate {
                 id,

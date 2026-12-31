@@ -66,9 +66,68 @@ fn issue(message: String, key: &str) -> String {
     format!("× {message}\n  → at {key}")
 }
 
+/// The number `value` stands for: itself, or the text of one where the schema takes that too
+/// (`toolNumber`).
+fn number_of(value: &Value) -> Option<f64> {
+    match value {
+        Value::Number(number) => number.as_f64(),
+        Value::String(text) => text.trim().parse().ok().filter(|n: &f64| n.is_finite()),
+        _ => None,
+    }
+}
+
+/// What Valibot says about a number outside the bounds of its argument.
+fn range_problem(property: &Value, value: &Value) -> Option<String> {
+    let branches = property.get("anyOf").and_then(Value::as_array);
+    let mut branches = branches
+        .map_or(std::slice::from_ref(property), Vec::as_slice)
+        .iter();
+    let numeric = branches.find(|branch| {
+        let kind = branch.get("type").and_then(Value::as_str);
+        matches!(kind, Some("number" | "integer"))
+    })?;
+    let received = number_of(value)?;
+    let bound = |name: &str| numeric.get(name).and_then(Value::as_f64);
+    let expected = match (bound("minimum"), bound("maximum")) {
+        (Some(least), _) if received < least => format!(">={}", js_json::number_to_string(least)),
+        (_, Some(most)) if received > most => format!("<={}", js_json::number_to_string(most)),
+        _ => return None,
+    };
+    let received = js_json::number_to_string(received);
+    Some(format!(
+        "Invalid value: Expected {expected} but received {received}"
+    ))
+}
+
+/// The numbers of a call that are outside their bounds, worded as [`validate_tool_args`] does. For callers whose
+/// arguments did not come through the MCP server.
+pub fn check_tool_ranges(
+    name: &str,
+    schema: &Value,
+    args: &Map<String, Value>,
+) -> Result<(), String> {
+    let properties = schema.get("properties").and_then(Value::as_object);
+    let problems: Vec<String> = properties
+        .into_iter()
+        .flatten()
+        .filter_map(|(key, property)| Some(issue(range_problem(property, args.get(key)?)?, key)))
+        .collect();
+    refusal(name, &problems)
+}
+
+fn refusal(name: &str, problems: &[String]) -> Result<(), String> {
+    if problems.is_empty() {
+        return Ok(());
+    }
+    Err(format!(
+        "Invalid arguments for {name}:\n{}",
+        problems.join("\n")
+    ))
+}
+
 /// Validate `args` against a tool's manifest `inputSchema`, matching the outer checks the TS MCP
-/// layer makes (required entries, picklists, primitive types, strict-object unknown keys, in the
-/// order Valibot reports them). Returns the full `Invalid arguments for <tool>:...` text.
+/// layer makes (required entries, picklists, primitive types, the bounds of numbers, strict-object
+/// unknown keys, in the order Valibot reports them). Returns the full `Invalid arguments for <tool>:...` text.
 pub fn validate_tool_args(
     name: &str,
     schema: &Value,
@@ -161,6 +220,8 @@ pub fn validate_tool_args(
                 ),
                 key,
             ));
+        } else if let Some(problem) = range_problem(property, value) {
+            problems.push(issue(problem, key));
         }
     }
 
@@ -181,12 +242,5 @@ pub fn validate_tool_args(
         }
     }
 
-    if problems.is_empty() {
-        Ok(())
-    } else {
-        Err(format!(
-            "Invalid arguments for {name}:\n{}",
-            problems.join("\n")
-        ))
-    }
+    refusal(name, &problems)
 }

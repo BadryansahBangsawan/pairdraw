@@ -4498,6 +4498,15 @@ fn run_export_image(
     g: &mut Graph,
     args: &Map<String, Value>,
 ) -> ToolCallReply {
+    let mut tools = pairdraw_mcp_manifest::manifest().tools.iter();
+    if let Some(schema) = tools
+        .find(|tool| tool["name"] == "export_image")
+        .and_then(|tool| tool.get("inputSchema"))
+        && let Err(message) =
+            pairdraw_mcp_server::args::check_tool_ranges("export_image", schema, args)
+    {
+        return ToolCallReply::err(message);
+    }
     let _ = sync_session_fonts(script);
     scoped_tool_reply_result(script, g, |script, g| {
         fresh_read(script, g)?;

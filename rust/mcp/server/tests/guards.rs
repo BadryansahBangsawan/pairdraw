@@ -464,3 +464,67 @@ async fn an_argument_of_another_tool_does_not_open_the_selection_scope() {
     assert!(server.calls.lock().expect("lock").is_empty());
     server.handle.close().await;
 }
+
+/// The bounds a tool declares hold as in 0.22.5, whose refusals these are: a picture of a negative size used to reach
+/// the app, which then said that there was nothing to see.
+#[tokio::test]
+async fn numbers_out_of_bounds_are_refused_before_the_app_is_asked() {
+    let server = serve(Some(TOKEN), |_| json!({})).await;
+    let port = server.handle.http_port;
+    let session = open_session(port).await.expect("a session");
+    for (tool, args, said) in [
+        (
+            "export_image",
+            json!({ "scale": -1 }),
+            "Expected >=0.1 but received -1\n  → at scale",
+        ),
+        (
+            "export_image",
+            json!({ "scale": "-1" }),
+            "Expected >=0.1 but received -1\n  → at scale",
+        ),
+        (
+            "export_image",
+            json!({ "maxEdge": -1 }),
+            "Expected >=64 but received -1\n  → at maxEdge",
+        ),
+        (
+            "export_image",
+            json!({ "scale": 5 }),
+            "Expected <=4 but received 5\n  → at scale",
+        ),
+        (
+            "export_image",
+            json!({ "quality": 101 }),
+            "Expected <=100 but received 101\n  → at quality",
+        ),
+        (
+            "set_layout",
+            json!({ "id": "0:3", "spacing": -1 }),
+            "Expected >=0 but received -1\n  → at spacing",
+        ),
+    ] {
+        let result = call_tool(port, &session, tool, args).await["result"].take();
+        assert_eq!(result["isError"], json!(true), "{result}");
+        let expected = format!("Invalid arguments for {tool}:\n× Invalid value: {said}");
+        assert_eq!(result["content"][0]["text"], json!(expected));
+    }
+    assert!(
+        !server
+            .calls
+            .lock()
+            .expect("lock")
+            .iter()
+            .any(|call| call == "tool")
+    );
+    let fine = json!({ "scale": 0.1, "maxEdge": "64", "quality": 100 });
+    call_tool(port, &session, "export_image", fine).await;
+    assert!(
+        server
+            .calls
+            .lock()
+            .expect("lock")
+            .iter()
+            .any(|call| call == "tool")
+    );
+}

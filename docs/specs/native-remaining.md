@@ -254,17 +254,18 @@ Some may be closed on `native/linux-windows` already; check before you start.
 
 Tried by the owner on Apple silicon with the builds of `8edc381a` and `a5c820cd`; the app is the same at `5991e3ef`. First every
 finding is tried again in the packaged app on macOS, Linux and Windows, then repaired with a test that fails on the old code,
-then tried again on the three. "Not here" is a result with its proof. A box is ticked when no system is open in the table.
+then tried again on the three. "Not here" is a result with its proof. A box is ticked when no system is open in the table;
+its proof is the row there and the runs above the table.
 
 **A. Holds the release**
 
-- [ ] **A1** An agent's `render` can end the app: JSX that calls itself without end, or some hundred nested frames; `while(true)` holds the window for a minute. The agent gets a message, the window keeps moving.
+- [x] **A1** An agent's `render` can end the app: JSX that calls itself without end, or some hundred nested frames; `while(true)` holds the window for a minute. The agent gets a message, the window keeps moving.
 - [ ] **A2** The first `render` of a session fetches the list of web fonts on the window's thread; a network that never answers holds the window for 30 s.
-- [ ] **A3** After undoing a new page, or deleting the page in use, every call of an agent fails with "Page not found".
-- [ ] **A4** A long text holds the window at every save, with the square of its length.
+- [x] **A3** After undoing a new page, or deleting the page in use, every call of an agent fails with "Page not found".
+- [x] **A4** A long text holds the window at every save, with the square of its length.
 - [ ] **A5** Calls while a large file loads reach the empty tab that stands in for it; the work is lost without a message and an empty draft stays.
-- [ ] **A6** Found by the probes: the built-in browser ends the app on macOS as soon as an address is sent.
-- [ ] **A7** Found by the probes: on macOS the canvas stays empty after a start with a file, until a click.
+- [x] **A6** Found by the probes: the built-in browser ends the app on macOS as soon as an address is sent.
+- [x] **A7** Found by the probes: on macOS the canvas stays empty after a start with a file, until a click.
 - [ ] **A8** Found by the probes: an agent's call reads the system's store of keys on the window's thread.
 - [ ] **A9** Found in the code: `image_ai` of an agent makes its picture on the window's thread, which can hold the window for as long as the service takes.
 - [ ] **A10** Found in the code: calls to the built-in browser wait on the window's thread.
@@ -272,16 +273,16 @@ then tried again on the three. "Not here" is a result with its proof. A box is t
 
 **B. Wrong results**
 
-- [ ] **B1** Undo of one agent takes back the step of another.
-- [ ] **B2** `defineVars`, `defineMode`, `designVar` and `designMode` do nothing in `render`; the examples of the documentation fail.
+- [x] **B1** Undo of one agent takes back the step of another.
+- [x] **B2** `defineVars`, `defineMode`, `designVar` and `designMode` do nothing in `render`; the examples of the documentation fail.
 - [ ] **B3** `page list` shows the internal page, and `page switch` to it breaks every later call.
-- [ ] **B4** `get_code` refuses `depth`, `ids` and `max_bytes`, and `lint` refuses `suggestions`, which their schemas offer.
-- [ ] **B5** Misleading messages: `render` without a document, `image_ai` vectorize without a key.
-- [ ] **B6** Redo of Outline Stroke makes new ids, so a later redo misses its layer.
-- [ ] **B7** An instance does not follow when a component is moved into its main component.
-- [ ] **B8** `set_image_fill` with an http or https address always fails.
-- [ ] **B9** `image_data` passes the limit of 4096 pixels.
-- [ ] **B10** A Layers panel closed in 0.22.5 is open after the takeover.
+- [x] **B4** `get_code` refuses `depth`, `ids` and `max_bytes`, and `lint` refuses `suggestions`, which their schemas offer.
+- [x] **B5** Misleading messages: `render` without a document, `image_ai` vectorize without a key.
+- [x] **B6** Redo of Outline Stroke makes new ids, so a later redo misses its layer.
+- [x] **B7** An instance does not follow when a component is moved into its main component.
+- [x] **B8** `set_image_fill` with an http or https address always fails.
+- [x] **B9** `image_data` passes the limit of 4096 pixels.
+- [x] **B10** A Layers panel closed in 0.22.5 is open after the takeover.
 - [ ] **B11** Rich text from a web page is pasted as plain text; 0.22.5 makes layers.
 - [ ] **B12** Wrong input of an agent is answered with ok: `reparent_node` into itself, a size of 1e308, `component create` with a deleted id, `export_image` with a negative scale.
 - [ ] **B13** Found while repairing B12: a number that is not whole, or a list or text over its length, is accepted from an agent; 0.22.5 refuses it.
@@ -290,22 +291,22 @@ then tried again on the three. "Not here" is a result with its proof. A box is t
 **C. In the way**
 
 - [ ] **C1** The window buttons of macOS leave the tab box when the title changes or the window is recorded.
-- [ ] **C2** After quitting with an unsaved new design, Home opens on Recent and does not show the draft; the draft has no preview.
-- [ ] **C3** The card about the beta's work covers the hint of the first step; the update card uses the same place.
+- [x] **C2** After quitting with an unsaved new design, Home opens on Recent and does not show the draft; the draft has no preview.
+- [x] **C3** The card about the beta's work covers the hint of the first step; the update card uses the same place.
 - [ ] **C4** Tabs scrolled out of view are missing from the accessibility tree.
-- [ ] **C5** The menu bar shows no shortcut for Layers Panel, Design Panel and Keyboard Shortcuts.
+- [x] **C5** The menu bar shows no shortcut for Layers Panel, Design Panel and Keyboard Shortcuts.
 - [ ] **C6** The mark of unsaved changes stays after everything is undone.
 - [ ] **C7** Every call of an agent runs on the window's thread; a `render` of 10,000 layers holds it for 6 to 9 s.
-- [ ] **C8** No call of an agent is answered while a dialog of macOS is open.
-- [ ] **C9** The Zoom tool stays on when Z is held and another app comes forward.
-- [ ] **C10** A divider page cannot be renamed, deleted or right-clicked.
-- [ ] **C11** A typed zoom is lost by a click outside its field.
-- [ ] **C12** Escape does not stop following an agent.
-- [ ] **C13** Command, Control or Alt with Enter does nothing in the comment field.
-- [ ] **C14** Comments show headings, quotes, code blocks, tables and task boxes as raw Markdown.
-- [ ] **C15** The selection is lost after undo and redo of Auto Arrange and Push Changes to Main Component.
+- [x] **C8** No call of an agent is answered while a dialog of macOS is open.
+- [x] **C9** The Zoom tool stays on when Z is held and another app comes forward.
+- [x] **C10** A divider page cannot be renamed, deleted or right-clicked.
+- [x] **C11** A typed zoom is lost by a click outside its field.
+- [x] **C12** Escape does not stop following an agent.
+- [x] **C13** Command, Control or Alt with Enter does nothing in the comment field.
+- [x] **C14** Comments show headings, quotes, code blocks, tables and task boxes as raw Markdown.
+- [x] **C15** The selection is lost after undo and redo of Auto Arrange and Push Changes to Main Component.
 - [ ] **C16** The guide for agents names features that are gone, and does not say that a document's content is data.
-- [ ] **C17** The slider of a font axis ignores Enter, and every arrow key is an undo step.
+- [x] **C17** The slider of a font axis ignores Enter, and every arrow key is an undo step.
 - [ ] **C18** Saving a large file holds the window, also by itself.
 - [ ] **C19** Found in the code: Import element of the built-in browser waits up to 30 s on macOS, because its wait does not fetch mouse events.
 - [ ] **C20** Found in the code, as in 0.22.5: deleting the last layer inside a nested layer of a component does not reach its instances.
@@ -334,52 +335,64 @@ Runs before the repairs, on the packages of [52814746328](https://github.com/bad
 and the parts never tried on a Mac: [52944937526](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52944937526). They are red because the findings happen. Times are how
 long the window's thread did not answer.
 
+Runs after the first repairs, on the packages of `c61abd21`: Linux and Windows [52980558484](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52980558484), macOS [52982150587](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52982150587). A11
+before its repair: [52981363032](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52981363032). "Open" stands where nothing was tried yet.
+A1 is red there for a reason of its probe: 400 nested auto layout frames are refused with the message of the layout engine, which
+the probe did not expect.
+
 What happened in the app before the repairs (_before_) and after them (_after_):
 
-| Item | macOS                                                                                 | Linux                                                         | Windows                                                       |
-| ---- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------- |
-| A1   | before: dies (endless function; 10,000 deep; 1,212 nested frames); `while(true)` 61 s | before: lives with a message; `while(true)` 61 s              | before: dies at 4,625 nested frames; `while(true)` 61 s       |
-| A2   | before: stands still 30.2 s                                                           | before: 30.7 s                                                | before: 30.3 s                                                |
-| A3   | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| A4   | before: 2.2, 9.7 and 24.2 s for 25, 50 and 100 thousand characters                    | before: 0.6, 1.7 and 5.6 s                                    | before: 1.4, 4.3 and 15.1 s                                   |
-| A5   | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| A6   | before: aborts                                                                        | not here                                                      | not here                                                      |
-| A7   | before: empty in 6 of 6 starts on GitHub's Mac                                        | not here                                                      | not here                                                      |
-| A8   | open                                                                                  | before: up to 20 s with a stuck keyring                       | open                                                          |
-| B1   | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| B2   | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| B3   | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| B4   | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| B5   | before: both happen                                                                   | before: only `render`                                         | before: only `render`                                         |
-| B6   | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| B7   | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| B8   | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| B9   | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| B10  | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| B11  | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| B12  | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| C1   | before: happens, also when recording starts                                           | not here at 100, 125 and 150 %, maximized, with another title | not here at 100, 125 and 150 %, maximized, with another title |
-| C2   | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| C3   | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| C4   | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| C5   | before: all three                                                                     | before: Layers and Design Panel                               | before: all three                                             |
-| C6   | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| C7   | before: 1.5 and 17.6 s for 1,000 and 10,000 layers                                    | before: 0.8 and 10.0 s                                        | before: 0.7 and 13.4 s                                        |
-| C8   | before: happens with all four dialogs                                                 | before: happens with all four dialogs                         | before: happens with all four dialogs                         |
-| C9   | not here: Z is let go                                                                 | before: happens                                               | before: happens                                               |
-| C10  | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| C11  | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| C12  | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| C13  | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| C14  | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| C15  | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| C16  | the same text everywhere                                                              | the same text everywhere                                      | the same text everywhere                                      |
-| C17  | before: happens                                                                       | before: happens                                               | before: happens                                               |
-| C18  | before: 1.1 to 2.1 s for one change in 57 MB                                          | before: 1.2 s                                                 | before: 2.1 s                                                 |
-| D1   | before: none of the five opens                                                        | before: none of the five opens                                | before: none of the five opens                                |
-| D2   | before: missing                                                                       | before: missing                                               | before: missing                                               |
-| D3   | before: missing                                                                       | before: missing                                               | before: missing                                               |
-| F    | works, but the browser (A6)                                                           | works                                                         | works                                                         |
+| Item | macOS                                                                                                                                              | Linux                                                                                                         | Windows                                                                                                              |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| A1   | before: dies (endless function; 10,000 deep; 1,212 nested frames); `while(true)` 61 s<br>after: a message each time, `while(true)` ends after 11 s | before: lives with a message; `while(true)` 61 s<br>after: a message each time, `while(true)` ends after 11 s | before: dies at 4,625 nested frames; `while(true)` 61 s<br>after: a message each time, `while(true)` ends after 11 s |
+| A2   | before: stands still 30.2 s<br>after: 0.05 s                                                                                                       | before: 30.7 s<br>after: 0.02 s                                                                               | before: 30.3 s                                                                                                       |
+| A3   | before: happens<br>after: not here                                                                                                                 | before: happens<br>after: not here                                                                            | before: happens<br>after: not here                                                                                   |
+| A4   | before: 2.2, 9.7 and 24.2 s for 25, 50 and 100 thousand characters<br>after: 0.35, 0.7 and 1.9 s                                                   | before: 0.6, 1.7 and 5.6 s<br>after: 0.3, 0.5 and 1.0 s                                                       | before: 1.4, 4.3 and 15.1 s<br>after: 0.35, 0.7 and 1.5 s                                                            |
+| A5   | before: happens<br>after: calls wait and land in the file; its probe counts wrong                                                                  | before: happens<br>after: calls wait and land in the file; its probe counts wrong                             | before: happens<br>after: calls wait and land in the file; its probe counts wrong                                    |
+| A6   | before: aborts<br>after: not here                                                                                                                  | not here                                                                                                      | not here                                                                                                             |
+| A7   | before: empty in 6 of 6 starts on GitHub's Mac<br>after: not here                                                                                  | not here                                                                                                      | not here                                                                                                             |
+| A8   | open                                                                                                                                               | before: up to 20 s with a stuck keyring                                                                       | open                                                                                                                 |
+| A9   | open                                                                                                                                               | open                                                                                                          | open                                                                                                                 |
+| A10  | open                                                                                                                                               | open                                                                                                          | open                                                                                                                 |
+| A11  | before: dies with a file of 1,500 levels                                                                                                           | not here                                                                                                      | not here                                                                                                             |
+| B1   | before: happens<br>after: not here                                                                                                                 | before: happens<br>after: not here                                                                            | before: happens<br>after: not here                                                                                   |
+| B2   | before: happens<br>after: not here                                                                                                                 | before: happens<br>after: not here                                                                            | before: happens<br>after: not here                                                                                   |
+| B3   | before: happens<br>after: switching to it is refused; still listed (owner)                                                                         | before: happens<br>after: switching to it is refused; still listed (owner)                                    | before: happens<br>after: switching to it is refused; still listed (owner)                                           |
+| B4   | before: happens<br>after: not here                                                                                                                 | before: happens<br>after: not here                                                                            | before: happens<br>after: not here                                                                                   |
+| B5   | before: both happen<br>after: not here                                                                                                             | before: only `render`<br>after: not here                                                                      | before: only `render`<br>after: not here                                                                             |
+| B6   | before: happens<br>after: not here                                                                                                                 | before: happens<br>after: not here                                                                            | before: happens<br>after: not here                                                                                   |
+| B7   | before: happens<br>after: not here                                                                                                                 | before: happens<br>after: not here                                                                            | before: happens<br>after: not here                                                                                   |
+| B8   | before: happens<br>after: not here                                                                                                                 | before: happens<br>after: not here                                                                            | before: happens<br>after: not here                                                                                   |
+| B9   | before: happens<br>after: not here                                                                                                                 | before: happens<br>after: not here                                                                            | before: happens<br>after: not here                                                                                   |
+| B10  | before: happens<br>after: not here                                                                                                                 | before: happens<br>after: not here                                                                            | before: happens<br>after: not here                                                                                   |
+| B11  | before: happens                                                                                                                                    | before: happens                                                                                               | before: happens                                                                                                      |
+| B12  | before: happens<br>after: the scale is refused, the others wait for the owner                                                                      | before: happens<br>after: the scale is refused, the others wait for the owner                                 | before: happens<br>after: the scale is refused, the others wait for the owner                                        |
+| B13  | before: happens                                                                                                                                    | before: happens                                                                                               | before: happens                                                                                                      |
+| B14  | open                                                                                                                                               | open                                                                                                          | open                                                                                                                 |
+| C1   | before: happens, also when recording starts<br>after: gone, but the green button still leaves with another title                                   | not here at 100, 125 and 150 %, maximized, with another title                                                 | not here at 100, 125 and 150 %, maximized, with another title                                                        |
+| C2   | before: happens<br>after: not here                                                                                                                 | before: happens<br>after: not here                                                                            | before: happens<br>after: not here                                                                                   |
+| C3   | before: happens<br>after: not here                                                                                                                 | before: happens<br>after: not here                                                                            | before: happens<br>after: not here                                                                                   |
+| C4   | before: happens<br>after the first repair: happens                                                                                                 | before: happens<br>after the first repair: happens                                                            | before: happens<br>after the first repair: happens                                                                   |
+| C5   | before: all three<br>after: not here                                                                                                               | before: Layers and Design Panel<br>after: not here                                                            | before: all three<br>after: not here                                                                                 |
+| C6   | before: happens                                                                                                                                    | before: happens                                                                                               | before: happens                                                                                                      |
+| C7   | before: 1.5 and 17.6 s for 1,000 and 10,000 layers<br>after: 0.2 and 13.4 s                                                                        | before: 0.8 and 10.0 s<br>after: 0.4 and 11.0 s                                                               | before: 0.7 and 13.4 s<br>after: 0.25 and 11.1 s                                                                     |
+| C8   | before: happens with all four dialogs<br>after: not here                                                                                           | before: happens with all four dialogs<br>after: not here                                                      | before: happens with all four dialogs<br>after: not here                                                             |
+| C9   | not here: Z is let go                                                                                                                              | before: happens<br>after: not here                                                                            | before: happens<br>after: not here                                                                                   |
+| C10  | before: happens<br>after: not here                                                                                                                 | before: happens<br>after: not here                                                                            | before: happens<br>after: not here                                                                                   |
+| C11  | before: happens<br>after: not here                                                                                                                 | before: happens<br>after: not here                                                                            | before: happens<br>after: not here                                                                                   |
+| C12  | before: happens<br>after: not here                                                                                                                 | before: happens<br>after: not here                                                                            | before: happens<br>after: not here                                                                                   |
+| C13  | before: happens<br>after: not here                                                                                                                 | before: happens<br>after: not here                                                                            | before: happens<br>after: not here                                                                                   |
+| C14  | before: happens<br>after: not here                                                                                                                 | before: happens<br>after: not here                                                                            | before: happens<br>after: not here                                                                                   |
+| C15  | before: happens<br>after: not here                                                                                                                 | before: happens<br>after: not here                                                                            | before: happens<br>after: not here                                                                                   |
+| C16  | the same text everywhere                                                                                                                           | the same text everywhere                                                                                      | the same text everywhere                                                                                             |
+| C17  | before: happens<br>after: not here                                                                                                                 | before: happens<br>after: not here                                                                            | before: happens<br>after: not here                                                                                   |
+| C18  | before: 1.1 to 2.1 s for one change in 57 MB                                                                                                       | before: 1.2 s                                                                                                 | before: 2.1 s                                                                                                        |
+| C19  | open                                                                                                                                               | open                                                                                                          | open                                                                                                                 |
+| C20  | open                                                                                                                                               | open                                                                                                          | open                                                                                                                 |
+| D1   | before: none of the five opens                                                                                                                     | before: none of the five opens                                                                                | before: none of the five opens                                                                                       |
+| D2   | before: missing                                                                                                                                    | before: missing                                                                                               | before: missing                                                                                                      |
+| D3   | before: missing                                                                                                                                    | before: missing                                                                                               | before: missing                                                                                                      |
+| F    | works, but the browser (A6)<br>after: all of it works                                                                                              | works<br>after: works                                                                                         | works<br>after: Delete of the context menu does not                                                                  |
 
 ## The owner decides
 

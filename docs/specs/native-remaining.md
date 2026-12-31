@@ -266,6 +266,9 @@ then tried again on the three. "Not here" is a result with its proof. A box is t
 - [ ] **A6** Found by the probes: the built-in browser ends the app on macOS as soon as an address is sent.
 - [ ] **A7** Found by the probes: on macOS the canvas stays empty after a start with a file, until a click.
 - [ ] **A8** Found by the probes: an agent's call reads the system's store of keys on the window's thread.
+- [ ] **A9** Found in the code: `image_ai` of an agent makes its picture on the window's thread, which can hold the window for as long as the service takes.
+- [ ] **A10** Found in the code: calls to the built-in browser wait on the window's thread.
+- [ ] **A11** Found in the code: a design nested past about 1,200 levels, opened or pasted by a person, ends the app on macOS, whose first thread had 8 MB of stack.
 
 **B. Wrong results**
 
@@ -282,6 +285,7 @@ then tried again on the three. "Not here" is a result with its proof. A box is t
 - [ ] **B11** Rich text from a web page is pasted as plain text; 0.22.5 makes layers.
 - [ ] **B12** Wrong input of an agent is answered with ok: `reparent_node` into itself, a size of 1e308, `component create` with a deleted id, `export_image` with a negative scale.
 - [ ] **B13** Found while repairing B12: a number that is not whole, or a list or text over its length, is accepted from an agent; 0.22.5 refuses it.
+- [ ] **B14** Found while repairing B11: HTML nested past about 60 elements is still pasted as plain text; 0.22.5 makes layers.
 
 **C. In the way**
 
@@ -388,6 +392,9 @@ What happened in the app before the repairs (_before_) and after them (_after_):
 - A3: an agent may delete the only page of a document, as in 0.22.5, while a person may not. Keep it?
 - C16: `eval` is still named in the authoring reference and in the description of the skill, and the server's instructions do
   not say that a document's content is data. Recordings hold these texts. Renew them? The lead's advice: yes.
+- C7: adding layers in one `render` works out the layout once instead of once a layer: 10,000 layers hold the window for 1.2 s
+  instead of 21.2 s (Linux). The layers are equal; two of 1,959 recorded cases of `core-editor-e10-rs` also hold the layouts in
+  between, which are fewer now. Renew those two? The lead's advice: yes. The repair waits on the branch of its author.
 - E6: a damaged file may take 60 s and 4,000 MB, and a long run may grow by 5 % and 40 MB a part. The worst so far: 32 s
   (Windows), 1,366 MB (Linux) and 17 MB. Nobody decided these numbers. The lead's advice: 2 % and 20 MB, and 2,000 MB for a
   damaged file.

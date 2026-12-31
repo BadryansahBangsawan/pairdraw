@@ -71,6 +71,8 @@ fn create_instance() -> Result<StylerInstance, StylerError> {
     let ipc_responses = Rc::clone(&responses);
     let builder = WebViewBuilder::new()
         .with_incognito(true)
+        // Nobody sees this page: the keyboard stays with the window. Windows moves it here unless told otherwise.
+        .with_focused(false)
         .with_html(styler_html())
         .with_ipc_handler(move |request| {
             let body = request.body();

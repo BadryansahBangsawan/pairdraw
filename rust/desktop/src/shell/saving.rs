@@ -26,13 +26,15 @@ use crate::{App, Mark};
 pub(super) const STOPPED: &str = "The file could not be made.";
 
 type Document = Rc<RefCell<App>>;
+/// What the window does once it is free again.
+type Then = Box<dyn FnOnce(&mut Shell)>;
 
 /// The saves of a window's documents.
 #[derive(Default)]
 pub struct Saves {
     running: Vec<(Document, Box<dyn Running>)>,
     /// What waits for the write its document has running.
-    waiting: VecDeque<(Document, Box<dyn FnOnce(&mut Shell)>)>,
+    waiting: VecDeque<(Document, Then)>,
 }
 
 impl Saves {

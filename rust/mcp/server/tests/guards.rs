@@ -465,6 +465,110 @@ async fn an_argument_of_another_tool_does_not_open_the_selection_scope() {
     server.handle.close().await;
 }
 
+/// Numbers that are not whole, texts that are no number, and texts and lists that are too short or too long are
+/// refused before the app is asked. Every expected text is the answer of 0.22.5 to the same call.
+#[tokio::test]
+async fn numbers_and_lengths_that_do_not_fit_are_refused_before_the_app_is_asked() {
+    let server = serve(Some(TOKEN), |_| json!({})).await;
+    let port = server.handle.http_port;
+    let session = open_session(port).await.expect("a session");
+    let long = "x".repeat(501);
+    // 251 of these are 502 units for JavaScript, which 0.22.5 counts.
+    let wide = "\u{1F600}".repeat(251);
+    for (tool, args, said) in [
+        (
+            "export_image",
+            json!({ "quality": 1.5 }),
+            "× Invalid integer: Received 1.5\n  → at quality",
+        ),
+        (
+            "export_image",
+            json!({ "quality": "100.5" }),
+            "× Invalid integer: Received 100.5\n  → at quality\n\
+             × Invalid value: Expected <=100 but received 100.5\n  → at quality",
+        ),
+        (
+            "selection",
+            json!({ "action": "get", "depth": 1.5 }),
+            "× Invalid integer: Received 1.5\n  → at depth",
+        ),
+        (
+            "export_image",
+            json!({ "scale": "abc" }),
+            "× Invalid type: Expected number but received \"abc\"\n  → at scale",
+        ),
+        (
+            "set_layout",
+            json!({ "id": "0:3", "padding": true }),
+            "× Invalid type: Expected number but received true\n  → at padding",
+        ),
+        (
+            "export_image",
+            json!({ "scale": "0x10" }),
+            "× Invalid value: Expected <=4 but received 16\n  → at scale",
+        ),
+        (
+            "render",
+            json!({ "jsx": "<Frame />", "x": "1e999" }),
+            "× Invalid value: Expected <=1.7976931348623157e+308 but received Infinity\n  → at x",
+        ),
+        (
+            "export_image",
+            json!({ "ids": [] }),
+            "× Invalid length: Expected >=1 but received 0\n  → at ids",
+        ),
+        (
+            "export_image",
+            json!({ "ids": ["0:3", 5] }),
+            "× Invalid type: Expected string but received 5\n  → at ids[1]",
+        ),
+        (
+            "design_memory",
+            json!({ "action": "check", "colors": vec!["#fff"; 65] }),
+            "× Invalid length: Expected <=64 but received 65\n  → at colors",
+        ),
+        (
+            "set_image_fill",
+            json!({ "id": "0:3", "url": "" }),
+            "× Invalid length: Expected !0 but received 0\n  → at url",
+        ),
+        (
+            "document",
+            json!({ "action": "new", "path": "" }),
+            "× Invalid length: Expected >=1 but received 0\n  → at path",
+        ),
+        (
+            "browser",
+            json!({ "action": "read_element", "selector": long }),
+            "× Invalid length: Expected <=500 but received 501\n  → at selector",
+        ),
+        (
+            "browser",
+            json!({ "action": "read_element", "selector": wide }),
+            "× Invalid length: Expected <=500 but received 502\n  → at selector",
+        ),
+    ] {
+        let result = call_tool(port, &session, tool, args).await["result"].take();
+        assert_eq!(result["isError"], json!(true), "{tool}: {result}");
+        let expected = format!("Invalid arguments for {tool}:\n{said}");
+        assert_eq!(result["content"][0]["text"], json!(expected));
+    }
+    let asked = || {
+        let calls = server.calls.lock().expect("lock");
+        calls.iter().filter(|call| *call == "tool").count()
+    };
+    assert_eq!(asked(), 0);
+    // What fits still reaches the app: text as a number, and text of its own beside one.
+    for (tool, args) in [
+        ("export_image", json!({ "quality": "50", "scale": 2 })),
+        ("set_layout", json!({ "id": "0:3", "padding": "16px 24px" })),
+    ] {
+        let before = asked();
+        call_tool(port, &session, tool, args).await;
+        assert!(asked() > before, "{tool} did not reach the app");
+    }
+}
+
 /// The bounds a tool declares hold as in 0.22.5, whose refusals these are: a picture of a negative size used to reach
 /// the app, which then said that there was nothing to see.
 #[tokio::test]

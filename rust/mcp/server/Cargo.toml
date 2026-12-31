@@ -17,6 +17,7 @@ http-body-util = "0.1"
 hyper = { version = "1", features = ["client", "http1"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
 js-json = { path = "../../shared/js-json" }
+js-value = { path = "../../shared/js-value" }
 pairdraw-mcp-install = { path = "../install" }
 pairdraw-mcp-manifest = { path = "../manifest" }
 rmcp = { version = "=3.12.1", default-features = false, features = ["server", "transport-io", "transport-streamable-http-server"] }

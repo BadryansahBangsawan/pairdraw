@@ -4473,7 +4473,7 @@ fn run_export_image(
         .find(|tool| tool["name"] == "export_image")
         .and_then(|tool| tool.get("inputSchema"))
         && let Err(message) =
-            pairdraw_mcp_server::args::check_tool_ranges("export_image", schema, args)
+            pairdraw_mcp_server::args::check_tool_numbers("export_image", schema, args)
     {
         return ToolCallReply::err(message);
     }

@@ -6090,6 +6090,7 @@ dependencies = [
  "hyper",
  "hyper-util",
  "js-json",
+ "js-value",
  "pairdraw-mcp-install",
  "pairdraw-mcp-manifest",
  "rmcp",

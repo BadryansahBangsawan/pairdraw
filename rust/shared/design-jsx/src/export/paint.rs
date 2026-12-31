@@ -209,7 +209,12 @@ fn stored_plain(source: &JsObject, stored: Option<&Fill>) -> Result<JsValue, Str
             })
     });
     let Some(order) = order.filter(|_| keeps_order) else {
-        return plain_value(&JsValue::Object(source.clone()));
+        let mut out = JsObject::new();
+        for (key, value) in source.iter() {
+            let name = String::from_utf16_lossy(key);
+            out.insert(key, paint_nested(&name, value.clone()));
+        }
+        return plain_value(&JsValue::Object(out));
     };
     let mut out = JsObject::new();
     for key in order {

@@ -151,6 +151,15 @@ impl Desk {
             .expect("an answer")
     }
 
+    /// Turns the event loop until `done`.
+    fn until(&self, what: &str, done: impl Fn() -> bool) {
+        let started = Instant::now();
+        while !done() {
+            assert!(started.elapsed() < Duration::from_secs(100), "{what}");
+            self.turn();
+        }
+    }
+
     fn never_stood_still(&self) {
         let longest = *self.longest.borrow();
         assert!(longest < STILL, "the window stood still for {longest:?}");
@@ -197,10 +206,10 @@ fn steps() -> usize {
 
 // -- the web --------------------------------------------------------------------------------------
 
-/// The recorded providers behind a door, with the thread of every request.
+/// The recorded providers behind a door, with the thread and the address of every request.
 #[derive(Default)]
 struct Net {
-    asked: Mutex<Vec<ThreadId>>,
+    asked: Mutex<Vec<(ThreadId, String)>>,
     shut: Mutex<bool>,
     opened: Condvar,
 }
@@ -210,7 +219,8 @@ struct Line(Arc<Net>, RecordedFontFetch);
 impl WebFontFetch for Line {
     fn fetch(&mut self, url: &str, init: &FetchInit) -> Result<FetchResponse, FetchError> {
         let thread = std::thread::current();
-        self.0.asked.lock().expect("asked").push(thread.id());
+        let request = (thread.id(), url.to_owned());
+        self.0.asked.lock().expect("asked").push(request);
         let mut shut = self.0.shut.lock().expect("door");
         while *shut && thread.name() != Some(WINDOW) {
             shut = self.0.opened.wait(shut).expect("door");
@@ -271,15 +281,19 @@ fn is_loaded(family: &str) -> bool {
 fn a_silent_network_does_not_hold_the_window() {
     let silent = TcpListener::bind("127.0.0.1:0").expect("a listener");
     let port = silent.local_addr().expect("an address").port();
+    let taken = Arc::new(Mutex::new(Vec::new()));
+    let connections = Arc::clone(&taken);
     std::thread::spawn(move || {
-        let mut taken = Vec::new();
         for stream in silent.incoming() {
-            taken.push(stream);
+            connections.lock().expect("connections").push(stream);
         }
     });
     new_web(move || Box::new(Silent(UreqFetch::new(), port)));
     let desk = Desk::open("silent");
     let render = desk.tool("a", "render", &json!({ "jsx": "<Frame w={10} h={10} />" }));
+    desk.until("the lists are asked for", || {
+        !taken.lock().expect("connections").is_empty()
+    });
     let list = desk.send("list_documents", &json!({}));
     let listed = desk.answer(&list, Duration::from_secs(3));
     assert!(listed.is_some_and(|reply| reply["ok"] == true));
@@ -300,6 +314,12 @@ fn a_call_waits_for_its_font_and_keeps_its_place() {
     net.shut(true);
     let jsx = r#"<Text name="Galada" font="Galada" size={40}>Hamburgefonstiv</Text>"#;
     let text = desk.tool("a", "render", &json!({ "jsx": jsx }));
+    desk.until("the font is asked for", || {
+        let asked = net.asked.lock().expect("asked");
+        asked
+            .iter()
+            .any(|(_, url)| url.to_lowercase().contains("galada"))
+    });
     let next = desk.tool(
         "a",
         "render",
@@ -323,7 +343,9 @@ fn a_call_waits_for_its_font_and_keeps_its_place() {
     });
     assert_eq!(texts.count(), 1, "{text}");
     let here = std::thread::current().id();
-    assert!(!net.asked.lock().expect("asked").contains(&here));
+    let asked = net.asked.lock().expect("asked");
+    assert!(asked.iter().all(|(thread, _)| *thread != here));
+    drop(asked);
     drop(app);
     desk.never_stood_still();
 }
@@ -436,6 +458,7 @@ fn a_locked_keyring_does_not_hold_the_window() {
 
     let photo = json!({ "action": "stock_photo", "requests": r#"[{"id":"0:1","query":"a cat"}]"# });
     let photo = desk.tool("a", "image_ai", &photo);
+    desk.until("the store is asked", || !asked().is_empty());
     let listed = desk.answer(
         &desk.send("list_documents", &json!({})),
         Duration::from_secs(5),

@@ -485,6 +485,7 @@ fn a_window_that_loses_the_focus_to_the_browser_waits_for_its_shell() {
     state.event(&WindowEvent::Occluded(true));
     drop(busy);
     mock_elapsed_time(Duration::from_millis(60));
+    shell.borrow_mut().finish_saves();
     assert!(!app.borrow().has_unsaved_changes(), "it saves then");
     assert_ne!(before, std::fs::read(&path).expect("saved again"));
 }

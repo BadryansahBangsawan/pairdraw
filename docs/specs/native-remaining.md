@@ -394,26 +394,91 @@ What happened in the app before the repairs (_before_) and after them (_after_):
 | D3   | before: missing                                                                                                                                                                         | before: missing                                                                                                                                    | before: missing                                                                                                                                           |
 | F    | works, but the browser (A6)<br>after: all of it works                                                                                                                                   | works<br>after: works                                                                                                                              | works<br>after: Delete of the context menu does not                                                                                                       |
 
+### 10. What the owner measured on a real Mac (2027-01-01)
+
+After parts A and B of the list above. Measured by the owner on the release package of `df99ae86`: Apple silicon, screen at
+2x, window 1280 x 800, a quiet Mac, the middle of 3 to 5 runs, the app in the background except for "Canvas". 0.22.5 in
+brackets. One change at a time, measured before and after; the picture and an agent's answers stay the same without the owner's
+yes.
+
+**G. Speed, the most noticeable first**
+
+- [ ] **G1** The lists of Google Fonts, Fontsource and Google Icons are kept in memory only, so the first command of every session that uses a font waits for them: about 2 s, 15 s on a network that hangs. Keep them on disk, use them at once, renew them behind.
+- [ ] **G2** Every agent command costs 30 to 50 ms, in an empty document too. gold-preview: get_page_tree 43 ms (1.4), get_node 51 (2.3), find_nodes 75 (2.5), update_node 53 (47); 300 mixed commands 11.3 s (3.1). Of get_page_tree, 59 % is `sync_session_fonts` building and sorting the whole list of fonts, 21 % `StepLog::look` comparing every layer twice, 13 % `Recording::start` copying layers; the last two for reads as well.
+- [ ] **G3** The same as C7: 100, 1,000 and 5,000 layers in 84 ms, 3.1 s and 88 s (1,000: 5.5 s; 5,000: over 100 s).
+- [ ] **G4** nuxtui.fig (86 MB) opens in 15 s (16.7), at least 8.6 of them on the window's thread (`Shell::finish_loading`, `Workspace::read_path`, `Document::open_fig`). A `list_documents` meanwhile ran out of its 20 s.
+- [ ] **G5** The first render of a session takes 2.2 to 2.4 s (52 ms): nearly all of it G1, and about 190 ms for loading the script engine.
+- [ ] **G6** A PDF export takes 415 ms (110 ms, but 4.8 to 5.3 s in 2 of 5). The cause is not known.
+- [ ] **G7** The app is 285 MB (39 MB). Without symbols the program is 209 instead of 291.5 MB. Keep the symbols beside the package for crash reports.
+- [ ] **G8** The app takes the focus when the system is asked to open it behind (`activates = false`). 0.22.5 does not.
+
+G9, the empty canvas of a file opened from outside, is A7.
+
+**K. The canvas, in front, with a real mouse and keyboard at 60 Hz**
+
+- [ ] **K1** One turn of the wheel with Ctrl from a resting canvas of 10,000 layers shows after 75 ms (51); 43 ms (54) at 1,000.
+- [ ] **K2** Resizing one layer among 10,000 stops once for 285 to 300 ms (117 on a busy Mac); 86 ms (45) at most at 1,000.
+- [ ] **K3** Panning 10,000 layers takes 88 % of a core (49 %).
+- [ ] **K4** With a new home folder the three example cards of Home come 2.9 to 3.5 s after the start, Home itself after 0.35 s. Probably their fonts are downloaded first. Ship the finished pictures, or hold their place.
+
+**F. Memory, all processes, a document open**
+
+- [ ] **F1** The "IOAccelerator" block of `footprint` and `vmmap` is the app's own heap: mimalloc marks its memory with number 100, which macOS names so. Use a number from 240 to 255.
+- [ ] **F2** nuxtui: 298 of 1,479 MB in use are 97,027 blocks of 3,072 bytes, one `SceneNode` for each layer however empty. 10,000 layers: 31 MB of them, and 10,038 blocks of 2,560 bytes that are not known yet. Move the fields that are seldom used into a part made when needed.
+- [ ] **F3** The whole `.fig` stays in memory after opening (`ArchiveTracker.bytes`): 88 MB for nuxtui, 59 for material3. Map the file or read it again to save; mind a file that another program changes or deletes.
+- [ ] **F4** nuxtui: about 6 million pieces of 16 to 48 bytes (167 MB), and 270 MB reserved but unused. Many look like the same UTF-16 text again and again. Keep equal texts once.
+- [ ] **F5** Skia keeps its upload buffers after the pictures are uploaded: 113 MB in nuxtui, 104 in material3. Try `perform_deferred_cleanup` when the app rests (`Rest::look`).
+- [ ] **F6** Pictures are kept on the graphics card in full size with every mipmap: 130 MB in nuxtui, 86 in material3. The limit for open pictures is 512 MB a document, 128 in the web app.
+- [ ] **F7** Two Skia surfaces as large as the window (16.7 MB each) beside the canvas. Find out what the second is for.
+- [ ] **F8** A connected agent adds about 660 MB in nuxtui (3,193 against 2,529), probably the copies of layers in `StepLog`.
+
+F9, tried without an effect, not to be done: Skia's cache at 64 instead of 256 MB, `malloc_zone_pressure_relief`,
+`MIMALLOC_PURGE_DELAY=0`.
+
+**What is better than 0.22.5 and must not get worse**
+
+| What                                                   | Native                     | 0.22.5              |
+| ------------------------------------------------------ | -------------------------- | ------------------- |
+| undo and redo of 1,000 layers                          | 4 and 15 ms                | 13 and 63 ms        |
+| PNG export at 1x and 2x                                | 273 and 421 ms             | 822 and 1,559 ms    |
+| save gold-preview                                      | 0.39 s                     | 10.7 s              |
+| first command after the start                          | 0.58 s                     | 2.3 s               |
+| first window                                           | 247 ms                     | 463 ms              |
+| pan: 1,000 and 10,000 layers, material3                | 57, 59 and 54 pictures a s | 41, 41 and 16       |
+| zoom: the same                                         | 57, 56 and 57              | 39, 28 and 28       |
+| drag one layer: 1,000 and 10,000                       | 57 and 58                  | 54 and 45           |
+| a typed letter shows: 1,000 and 10,000                 | 39 and 52 ms               | 58 and 220 ms       |
+| gold-preview shows after opening                       | 0.61 s                     | 2.0 s               |
+| memory: Home                                           | 216 MB                     | 287 MB              |
+| memory: 1,000 and 10,000 layers                        | 337 and 494 MB             | 761 and 1,242 MB    |
+| memory: gold-preview, material3, nuxtui                | 421, 880 and 3,193 MB      | 1,064, 1,165, 5,238 |
+| memory with the canvas drawn: 1,000, 10,000, material3 | 510, 753 and 1,022 MB      | 1,832, 2,106, 2,090 |
+
+nuxtui was measured with an agent connected; without one it takes 2,529 MB, at most 3,084.
+
 ## The owner decides
 
 - 1.0.0.
-- B3: `page list` of 0.22.5 shows the internal page too, and five recordings hold it. Hide it, and renew those five?
-  The lead's advice: yes. Switching to it is refused already.
-- B12: 0.22.5 also answers ok to `reparent_node` into itself or its child, to a size of 1e308 and to `component create`
-  with a deleted id. Refuse them? The lead's advice: yes. The negative scale of `export_image` is refused, as 0.22.5 does.
-- B5: without a document 0.22.5 opened a new one for an edit; an agent is now asked to open or create one.
-- A3: an agent may delete the only page of a document, as in 0.22.5, while a person may not. Keep it?
-- C16: `eval` is still named in the authoring reference and in the description of the skill, and the server's instructions do
-  not say that a document's content is data. Recordings hold these texts. Renew them? The lead's advice: yes.
-- C7: adding layers in one `render` works out the layout once instead of once a layer: 10,000 layers hold the window for 1.2 s
-  instead of 21.2 s (Linux). The layers are equal; two of 1,959 recorded cases of `core-editor-e10-rs` also hold the layouts in
-  between, which are fewer now. Renew those two? The lead's advice: yes. The repair waits on the branch of its author.
-- D1: 0.22.5 was offered under "Open with" for draw.io files, beside the program that opens them. Should the native packages
-  offer it again? The lead's advice: yes for draw.io, no for HTML.
-- E6: a damaged file may take 60 s and 4,000 MB, and a long run may grow by 5 % and 40 MB a part. The worst so far: 32 s
-  (Windows), 1,366 MB (Linux) and 17 MB. Nobody decided these numbers. The lead's advice: 2 % and 20 MB, and 2,000 MB for a
-  damaged file.
-- A1: an agent may nest layers 400 deep at most, on every system; a Mac ends the app at about 1,200.
+- E6: the 60 s a damaged file may take are not decided. Ask before changing them.
+
+Decided on 2027-01-01 by the owner:
+
+- C7: a render is laid out once. The two cases of `core-editor-e10-rs` that hold the layouts in between are renewed, no
+  others; the layers must be the same.
+- B3: the internal page is hidden from `page list`, and its five recordings are renewed.
+- B12: `reparent_node` into itself or its child, a size of 1e308 and `component create` with a deleted id are refused with a
+  clear message. The owner is told which recordings hold the old answer before one is renewed.
+- B5: without an open document an agent is asked to open or create one.
+- A3: **not** as in 0.22.5. An agent may not delete a document's only page, as a person may not. The owner is told which
+  recordings hold the old answer before one is renewed.
+- A1: an agent may nest layers 400 deep at most, on every system.
+- C16: `eval` and features that are gone leave the agents' guide, it says that a document's content is data and not
+  instructions, and the recordings with that text are renewed.
+- E6: 2 % and 20 MB a part for the long test, 2,000 MB for a damaged file. The 60 s stay as they are.
+- D1: the packages offer Pairdraw under "Open with" for draw.io files, not for HTML.
+- Mermaid files open through File > Open again, by D1's rules: the original is never written.
+- Still no tag and no release, a beta neither. The owner decides again when part A is done, every test is green and they have
+  tried the new build on their Mac.
 
 Decided on 2026-12-29 (the owner left these to the lead):
 
@@ -431,6 +496,7 @@ Decided on 2026-12-28, besides what the parts above say:
 - Panning and zooming stay sharp at every step, although a stretched picture is faster in 10,000 layers without a
   graphics card.
 - Opening draw.io and Mermaid files by a double-click, and `pairdraw://` links, may be missing from the packages.
+  Since 2027-01-01 the packages offer draw.io files again, see above.
 - Saving keeps its deliberate difference from the web app: a connector's route is saved whole (ADR-071).
 
 ## Only a person can check

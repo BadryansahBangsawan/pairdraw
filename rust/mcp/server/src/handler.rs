@@ -424,6 +424,7 @@ impl ServerHandler for PairdrawMcpHandler {
             .find(|t| t.get("name").and_then(Value::as_str) == Some(name))
             && let Some(schema) = tool.get("inputSchema")
             && let Err(message) = crate::args::validate_tool_args(name, schema, &args)
+                .and_then(|()| crate::args::check_action_args(name, schema, &args))
         {
             return Ok(fail_raw_text(&message).into());
         }

@@ -569,6 +569,105 @@ async fn numbers_and_lengths_that_do_not_fit_are_refused_before_the_app_is_asked
     }
 }
 
+/// The schema of a tool holds the arguments of all its actions; one that belongs to another action is refused before
+/// the app is asked. Every expected text is the answer of 0.22.5 to the same call.
+#[tokio::test]
+async fn arguments_of_another_action_are_refused_before_the_app_is_asked() {
+    let server = serve(Some(TOKEN), |_| json!({})).await;
+    let port = server.handle.http_port;
+    let session = open_session(port).await.expect("a session");
+    for (tool, args, said) in [
+        (
+            "document",
+            json!({ "action": "recent", "document_id": "1" }),
+            "× Unknown argument \"document_id\"\n  → at document_id",
+        ),
+        (
+            "document",
+            json!({ "action": "activate", "unsaved": "save" }),
+            "× Missing required argument \"document_id\"\n  → at document_id\n\
+             × Unknown argument \"unsaved\". Accepted: document_id, page_id\n  → at unsaved",
+        ),
+        (
+            "design_memory",
+            // The first of the tool's own order, not of the call's.
+            json!({ "action": "get", "text": "x", "colors": ["#fff"] }),
+            "× Unknown argument \"colors\"\n  → at colors",
+        ),
+        (
+            "design_memory",
+            json!({ "action": "check", "text": "x" }),
+            "× Unknown argument \"text\". Accepted: colors, fonts, font_sizes, spacing, radius\n  → at text",
+        ),
+        (
+            "design_memory",
+            json!({ "action": "record", "radius": [1] }),
+            "× Missing required argument \"text\"\n  → at text\n\
+             × Unknown argument \"radius\". Accepted: text, example_node_id\n  → at radius",
+        ),
+        (
+            "import",
+            json!({ "format": "svg", "source": "<svg/>", "tailwind": true }),
+            "× Unknown argument \"tailwind\". Accepted: svg, name, color, parent_id, x, y\n  → at tailwind",
+        ),
+        (
+            "import",
+            json!({ "format": "code", "source": "<a/>", "color": "#fff" }),
+            "× Unknown argument \"color\". Accepted: code, css, language, tailwind, parent_id, x, y\n  → at color",
+        ),
+        (
+            "export",
+            json!({ "format": "svg", "page_ids": ["0:1"] }),
+            "× Unknown argument \"page_ids\". Accepted: ids, path\n  → at page_ids",
+        ),
+        (
+            "get_node",
+            json!({ "view": "behaviour", "id": "0:3", "depth": 1 }),
+            "× Unknown argument \"depth\". Accepted: id\n  → at depth",
+        ),
+        // Of several that no action knows, the first is told.
+        (
+            "page",
+            json!({ "action": "list", "zz": 1, "aa": 2 }),
+            "× Unknown argument \"zz\". Accepted: action, name, page, document_id, page_id\n  → at zz",
+        ),
+    ] {
+        let result = call_tool(port, &session, tool, args).await["result"].take();
+        assert_eq!(result["isError"], json!(true), "{tool}: {result}");
+        let expected = format!("Invalid arguments for {tool}:\n{said}");
+        assert_eq!(result["content"][0]["text"], json!(expected));
+    }
+    let asked = || {
+        let calls = server.calls.lock().expect("lock");
+        calls.iter().filter(|call| *call == "tool").count()
+    };
+    assert_eq!(asked(), 0);
+    // What belongs to the action still reaches the app, with the document it is for.
+    for (tool, args) in [
+        (
+            "document",
+            json!({ "action": "close", "unsaved": "discard", "document_id": "1" }),
+        ),
+        (
+            "design_memory",
+            json!({ "action": "get", "document_id": "1", "page_id": "0:1" }),
+        ),
+        (
+            "import",
+            json!({ "format": "svg", "source": "<svg/>", "color": "#fff", "document_id": "1" }),
+        ),
+        // The app gives `ids` and `depth` a meaning for JSX too, which 0.22.5 has for CSS alone.
+        (
+            "get_code",
+            json!({ "format": "jsx", "ids": ["0:3"], "depth": 1 }),
+        ),
+    ] {
+        let before = asked();
+        let answer = call_tool(port, &session, tool, args).await;
+        assert!(asked() > before, "{tool} did not reach the app: {answer}");
+    }
+}
+
 /// The bounds a tool declares hold as in 0.22.5, whose refusals these are: a picture of a negative size used to reach
 /// the app, which then said that there was nothing to see.
 #[tokio::test]

@@ -63,6 +63,15 @@ fn issue(message: String, key: &str) -> String {
     format!("× {message}\n  → at {key}")
 }
 
+fn unknown(key: &str, at: &str, accepted: &[&str]) -> String {
+    let mut said = format!("Unknown argument \"{key}\"");
+    if !accepted.is_empty() {
+        said.push_str(". Accepted: ");
+        said.push_str(&accepted.join(", "));
+    }
+    issue(said, at)
+}
+
 /// Which numbers an argument takes, for one that takes any.
 struct Numeric<'a> {
     /// The branch with the bounds.
@@ -286,12 +295,9 @@ fn check_entries(
             check(tool, key, &at, one, value, out);
         } else if before.is_empty() || others == Some(&Value::Bool(false)) {
             // The arguments of a tool are always strict; an object inside them only where it says so.
-            let mut said = format!("Unknown argument \"{key}\"");
-            if !accepted.is_empty() {
-                said.push_str(". Accepted: ");
-                said.push_str(&accepted.join(", "));
-            }
-            out.push(issue(said, &at));
+            out.push(unknown(key, &at, &accepted));
+            // Valibot stops at the first.
+            break;
         }
     }
 }
@@ -335,5 +341,140 @@ pub fn validate_tool_args(
 ) -> Result<(), String> {
     let mut problems = Vec::new();
     check_entries(name, "", schema, args, &mut problems);
+    refusal(name, &problems)
+}
+
+/// What one action of a tool takes, for the tools whose arguments the app reads without a schema of the action. The
+/// other tools with actions are checked there, against the schema of the old tool each action is.
+struct ActionOf {
+    tool: &'static str,
+    /// The argument that chooses, and its value.
+    by: (&'static str, &'static str),
+    /// In the order and under the names 0.22.5 tells them: the source of an import is `svg` or `code` to it.
+    accepted: &'static [&'static str],
+    required: Option<&'static str>,
+}
+
+const fn action(
+    tool: &'static str,
+    by: (&'static str, &'static str),
+    accepted: &'static [&'static str],
+    required: Option<&'static str>,
+) -> ActionOf {
+    ActionOf {
+        tool,
+        by,
+        accepted,
+        required,
+    }
+}
+
+const DOCUMENT_ID: &str = "document_id";
+const PAGE_ID: &str = "page_id";
+
+const ACTIONS: [ActionOf; 15] = [
+    action(
+        "document",
+        ("action", "open"),
+        &["path", DOCUMENT_ID, PAGE_ID],
+        Some("path"),
+    ),
+    action(
+        "document",
+        ("action", "new"),
+        &["path", DOCUMENT_ID, PAGE_ID],
+        None,
+    ),
+    action(
+        "document",
+        ("action", "save"),
+        &["path", DOCUMENT_ID, PAGE_ID],
+        None,
+    ),
+    action(
+        "document",
+        ("action", "close"),
+        &["unsaved", "path", DOCUMENT_ID, PAGE_ID],
+        None,
+    ),
+    action(
+        "document",
+        ("action", "activate"),
+        &[DOCUMENT_ID, PAGE_ID],
+        Some(DOCUMENT_ID),
+    ),
+    action("document", ("action", "recent"), &[], None),
+    action("design_memory", ("action", "get"), &[], None),
+    action(
+        "design_memory",
+        ("action", "check"),
+        &["colors", "fonts", "font_sizes", "spacing", "radius"],
+        None,
+    ),
+    action(
+        "design_memory",
+        ("action", "record"),
+        &["text", "example_node_id"],
+        Some("text"),
+    ),
+    action(
+        "import",
+        ("format", "svg"),
+        &["svg", "name", "color", "parent_id", "x", "y"],
+        None,
+    ),
+    action(
+        "import",
+        ("format", "code"),
+        &["code", "css", "language", "tailwind", "parent_id", "x", "y"],
+        None,
+    ),
+    action("export", ("format", "svg"), &["ids", "path"], None),
+    action("get_node", ("view", "behaviour"), &["id"], None),
+    action("fonts", ("action", "status"), &[], None),
+    action("fonts", ("action", "available"), &["family"], None),
+];
+
+/// The arguments that belong to another action of the tool than the one `args` asks for, which fit its `inputSchema`
+/// all the same: that is every action's together. For a call that passed [`validate_tool_args`].
+pub fn check_action_args(
+    name: &str,
+    schema: &Value,
+    args: &Map<String, Value>,
+) -> Result<(), String> {
+    let chosen = |action: &&ActionOf| {
+        action.tool == name && args.get(action.by.0).and_then(Value::as_str) == Some(action.by.1)
+    };
+    let Some(action) = ACTIONS.iter().find(chosen) else {
+        return Ok(());
+    };
+    let nothing = Map::new();
+    let declared = schema.get("properties").and_then(Value::as_object);
+    let properties = declared.unwrap_or(&nothing);
+    let mut problems = Vec::new();
+    if let Some(key) = action.required.filter(|key| !args.contains_key(*key)) {
+        problems.push(issue(format!("Missing required argument \"{key}\""), key));
+    }
+    let is_source = |key: &str| name == "import" && key == "source";
+    // Which document a call is for is no argument of its action, but for the tool that is about documents.
+    let is_target = |key: &str| name != "document" && [DOCUMENT_ID, PAGE_ID].contains(&key);
+    let foreign = properties.keys().find(|key| {
+        let key = key.as_str();
+        args.contains_key(key)
+            && key != action.by.0
+            && !is_source(key)
+            && !is_target(key)
+            && !action.accepted.contains(&key)
+    });
+    if let Some(key) = foreign {
+        // Without a folder for files, the schema has no path, and 0.22.5 does not name one.
+        let accepted: Vec<&str> = action
+            .accepted
+            .iter()
+            .copied()
+            .filter(|key| *key != "path" || properties.contains_key("path"))
+            .collect();
+        problems.push(unknown(key, key, &accepted));
+    }
     refusal(name, &problems)
 }

@@ -44,6 +44,31 @@ also looks for kept work), and stay in front.
 **An agent's edit in a font not used before.** The document is laid out again once the font is there; `edit_scope::listen`
 tells the call what changed meanwhile, so its answer has the last sizes.
 
+**Nothing is held while the system runs its own loop.** A dialog of macOS, a menu that is open and a wait for a web view
+all run the main run loop inside a call of the app, and its timers fire there. Whoever opens one lets go of every
+`RefCell` of the shell first; `shell/dialogs.rs` marks the time a dialog is open, and the agents' calls go on meanwhile.
+A wait of our own runs the loop only in the mode of the system's dialogs (`desktop/src/run_loop.rs`): in the default mode
+winit ends the app.
+
+**An agent's call never waits on the window's thread.** What a call lacks (a list from the web, a picture, a key, a
+script's layers) it asks for with `later::need` (`shared/core-web-font/src/later.rs`). The call is taken back and runs again
+from the start with the answer (`shell/calls.rs`), so nothing may be changed or ordered before the last `need`. A save is
+the exception: it goes on where it was (`Writes` in `mcp.rs`), or the file would be written twice. The CLI and the
+headless server have no `hold` and do the work where it is asked for.
+
+**Files are written beside the window.** `shell/saving.rs` reads the document, a thread makes and writes the file, and what
+is asked for meanwhile follows. A test that looks at a file after a save calls `finish_saves()` first.
+
+**Other formats.** `desktop/src/imported.rs` opens draw.io and HTML files on a thread and never writes them (ADR-079).
+"Open with" is offered for draw.io only and never as the default: `packaging/check-types.sh` looks at every package. On
+Windows neither installer of the bundler can do that, so `packaging/windows/open-with.nsh` and `openWithFragment` write it.
+
+**The window buttons of macOS** are put in their place from the `layout` of a small view in the window's content
+(`desktop/src/window_buttons/appkit.rs`), since AppKit moves them back after it tells of the change.
+
+**The owner's findings.** `rust/parity/window/findings_{mcp,ui,rest,deep}.py` try each of them in the packaged app and say
+`RESULT <item> <system> happens | not here`; a job is green only if none happens.
+
 ## State on 2026-12-26 (the app redesigned, waiting for the owner's hand check)
 
 Drawings and checklists: `docs/specs/pairdraw-redesign.md` (ADR-068). What the older sections say

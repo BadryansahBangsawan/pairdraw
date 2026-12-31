@@ -40,6 +40,8 @@ pub struct UndoEntry<S> {
     pub forward: Program<S>,
     pub inverse: Program<S>,
     pub coalesce_key: Option<JsString>,
+    /// How many times `extendLastStep` added to it.
+    extended: u32,
 }
 
 /// `UndoHistory` (undo.ts:12).
@@ -47,6 +49,20 @@ pub struct UndoEntry<S> {
 pub struct UndoHistory<S> {
     pub undo: Vec<UndoEntry<S>>,
     pub redo: Vec<UndoEntry<S>>,
+    floor: Position,
+}
+
+/// Where a document stands in its history: the same place again is the same content, as far as the
+/// history holds what changed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Position(Place);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Place {
+    /// Below the first step, since the history was cleared this many times.
+    Start(u64),
+    /// After the step of this id, as often as it was extended.
+    After(u64, u32),
 }
 
 #[derive(Clone, Debug)]
@@ -79,6 +95,13 @@ pub struct UndoManager<S> {
     next_id: u64,
     /// The entries that were undone when a new one took their way back.
     dropped: HashSet<u64>,
+    /// Where undoing every step leads: a step past the limit is dropped, not undone.
+    floor: Position,
+    cleared: u64,
+}
+
+fn after<S>(step: &UndoEntry<S>) -> Position {
+    Position(Place::After(step.id, step.extended))
 }
 
 impl<S: Clone> UndoManager<S> {
@@ -96,6 +119,8 @@ impl<S: Clone> UndoManager<S> {
             changes: 0,
             next_id: 0,
             dropped: HashSet::new(),
+            floor: Position(Place::Start(0)),
+            cleared: 0,
         }
     }
 
@@ -107,6 +132,12 @@ impl<S: Clone> UndoManager<S> {
     /// How many times `onChange` ran.
     pub fn changes(&self) -> u64 {
         self.changes
+    }
+
+    /// Where the document stands: what `peekUndo()` identifies, and also after the oldest steps were
+    /// dropped or the history was cleared.
+    pub fn position(&self) -> Position {
+        self.undo_stack.last().map_or(self.floor, after)
     }
 
     /// A `history:changed` reported outside the undo manager, such as a rolled-back failed edit
@@ -130,6 +161,7 @@ impl<S: Clone> UndoManager<S> {
             forward,
             inverse,
             coalesce_key,
+            extended: 0,
         }
     }
 
@@ -265,7 +297,14 @@ impl<S: Clone> UndoManager<S> {
         self.undo_stack.clear();
         self.redo_stack.clear();
         self.discard_batches();
+        self.start_over();
         self.changes += 1;
+    }
+
+    /// The document as it is now is what no step leads back to any more.
+    fn start_over(&mut self) {
+        self.cleared += 1;
+        self.floor = Position(Place::Start(self.cleared));
     }
 
     /// `takeHistory()` (undo.ts:213).
@@ -273,6 +312,7 @@ impl<S: Clone> UndoManager<S> {
         let history = UndoHistory {
             undo: std::mem::take(&mut self.undo_stack),
             redo: std::mem::take(&mut self.redo_stack),
+            floor: self.floor,
         };
         self.discard_batches();
         history
@@ -291,12 +331,17 @@ impl<S: Clone> UndoManager<S> {
         } else {
             0.0
         };
+        let mut floor = history.floor;
         if overflow > 0.0 {
-            undo.drain(..(overflow.trunc() as usize).min(undo.len()));
+            let dropped = undo
+                .drain(..(overflow.trunc() as usize).min(undo.len()))
+                .last();
+            floor = dropped.as_ref().map_or(floor, after);
         }
         UndoHistory {
             undo,
             redo: Vec::new(),
+            floor,
         }
     }
 
@@ -304,6 +349,10 @@ impl<S: Clone> UndoManager<S> {
     pub fn adopt_history(&mut self, history: Option<&UndoHistory<S>>) {
         self.undo_stack = history.map(|h| h.undo.clone()).unwrap_or_default();
         self.redo_stack = history.map(|h| h.redo.clone()).unwrap_or_default();
+        match history {
+            Some(history) => self.floor = history.floor,
+            None => self.start_over(),
+        }
         self.discard_batches();
     }
 
@@ -326,6 +375,7 @@ impl<S: Clone> UndoManager<S> {
         };
         let forward = std::mem::replace(&mut last.forward, Program::Seq(Vec::new()));
         let inverse = std::mem::replace(&mut last.inverse, Program::Seq(Vec::new()));
+        last.extended += 1;
         last.forward = Program::Seq(vec![forward, entry.forward]);
         last.inverse = Program::Seq(vec![entry.inverse, inverse]);
         true
@@ -444,7 +494,8 @@ impl<S: Clone> UndoManager<S> {
             let overflow = self.undo_stack.len() as f64 - self.limit;
             if overflow > 0.0 {
                 let n = (overflow.trunc() as usize).min(self.undo_stack.len());
-                self.undo_stack.drain(..n);
+                let dropped = self.undo_stack.drain(..n).last();
+                self.floor = dropped.as_ref().map_or(self.floor, after);
             }
         }
         self.changes += 1;

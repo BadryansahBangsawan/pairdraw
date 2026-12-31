@@ -116,10 +116,13 @@ fn begin_with_warnings(
 /// The top bar's height (`ShellTopBar`: `h-11`), above the canvas region.
 pub const TOP_BAR_HEIGHT: f64 = 44.0;
 
-/// A document at one moment: which changes it had.
+/// A document at one moment: which changes it had, those its history does not hold, and where it
+/// stood in that history.
 #[derive(Clone, Copy)]
 pub(crate) struct Mark {
     pub revision: u64,
+    outside: u64,
+    history: scene_graph::scene::undo::Position,
 }
 
 /// The editor session of one open document: the graph, the editor state over it, the viewport
@@ -145,10 +148,14 @@ pub struct App {
     /// This one only stands behind the loading screen until its file is read. It goes then, with
     /// whatever was done to it: it is never saved or kept.
     pub waits_for_file: bool,
-    /// `savedRevision`: the document as it was opened or last saved.
+    /// `savedRevision` and `savedHistory`: the document as it was opened or last saved.
     saved: Mark,
     /// The changes the history does not hold: an agent's, typing, a new name.
     pub mcp_edits: u64,
+    /// Those of `mcp_edits` that are steps of the history as well.
+    stepped_edits: u64,
+    /// The revision that counted the latest typed text, and the changes of the history then.
+    typed_at: Option<(u64, u64)>,
     /// What the last save could not put in its file; the shell takes it to say so.
     pub(crate) write_warnings: Vec<JsValue>,
     /// The layer being typed into and its text when that was last counted as a change.
@@ -469,6 +476,11 @@ impl App {
         editor.set_viewport_motion(true);
         let mut viewport = Viewport::new(width, height);
         viewport.zoom_to_fit(document.graph(), &page_id);
+        let saved = Mark {
+            revision: 0,
+            outside: 0,
+            history: editor.undo.position(),
+        };
         let mut app = App {
             document,
             editor,
@@ -480,8 +492,10 @@ impl App {
             dirty: true,
             pinch_base: None,
             path: None,
-            saved: Mark { revision: 0 },
+            saved,
             mcp_edits: 0,
+            stepped_edits: 0,
+            typed_at: None,
             write_warnings: Vec::new(),
             name: None,
             waits_for_file: false,
@@ -519,16 +533,34 @@ impl App {
         self.editor.undo.changes().saturating_add(self.mcp_edits)
     }
 
-    /// `hasUnsavedChanges()`: the document changed since it was opened or saved.
+    /// `hasUnsavedChanges()`: the document changed since it was opened or saved. One whose history is
+    /// back where it was then, by undo or redo, holds the same again, unless something the history
+    /// does not hold changed since.
     pub fn has_unsaved_changes(&self) -> bool {
-        !self.waits_for_file && (self.revision() != self.saved.revision || self.typed_since())
+        let (now, saved) = (self.mark(), &self.saved);
+        !self.waits_for_file
+            && (self.typed_since()
+                || now.revision != saved.revision
+                    && (now.outside != saved.outside
+                        || now.history != saved.history
+                        || self.typing_is_open(saved)))
     }
 
     /// The document as it is now, for a save to say what it holds.
     pub(crate) fn mark(&self) -> Mark {
         Mark {
             revision: self.revision(),
+            outside: self.mcp_edits.saturating_sub(self.stepped_edits),
+            history: self.editor.undo.position(),
         }
+    }
+
+    /// Whether text was typed since `saved` that the history does not hold yet: its step comes when
+    /// the edit ends.
+    fn typing_is_open(&self, saved: &Mark) -> bool {
+        self.typed_at.is_some_and(|(revision, changes)| {
+            revision > saved.revision && changes == self.editor.undo.changes()
+        })
     }
 
     /// Whether the text being typed is not counted yet: typing writes the layer as it goes, and
@@ -545,7 +577,8 @@ impl App {
 
     fn count_typing(&mut self) {
         if self.typed_since() {
-            self.mark_changed();
+            self.mark_stepped();
+            self.typed_at = Some((self.revision(), self.editor.undo.changes()));
             self.typed = self
                 .input
                 .text
@@ -613,6 +646,13 @@ impl App {
     /// everywhere an edit does.
     pub fn mark_changed(&mut self) {
         self.mcp_edits = self.mcp_edits.saturating_add(1);
+    }
+
+    /// A change that is a step of the history too, or becomes one when the edit ends. It counts
+    /// everywhere [`App::mark_changed`] does, and undoing the step takes it back.
+    pub(crate) fn mark_stepped(&mut self) {
+        self.mark_changed();
+        self.stepped_edits = self.stepped_edits.saturating_add(1);
     }
 
     /// `changes.markSaved()`: everything up to now is kept somewhere.

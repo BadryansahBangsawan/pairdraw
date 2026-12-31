@@ -310,6 +310,26 @@ impl Default for DesktopMcpBridge {
     }
 }
 
+/// What a call can change that no step of the history takes back.
+#[derive(PartialEq)]
+struct Loose {
+    comments: Vec<js_value::JsValue>,
+    libraries: indexmap::IndexMap<scene_graph::types::JsString, js_value::JsValue>,
+    categories: indexmap::IndexMap<scene_graph::types::JsString, js_value::JsValue>,
+    color_space: scene_graph::types::JsString,
+}
+
+impl Loose {
+    fn of(graph: &scene_graph::scene::Graph) -> Self {
+        Self {
+            comments: graph.comment_threads(),
+            libraries: graph.enabled_libraries.clone(),
+            categories: graph.annotation_categories.clone(),
+            color_space: graph.document_color_space.clone(),
+        }
+    }
+}
+
 /// `stepHistory(target, direction)` (`bridge/app-handlers.ts`): the history is shared with the
 /// person in the editor, so an agent steps only through its own changes, past those of other
 /// agents and never past the person's.
@@ -1458,6 +1478,8 @@ impl DesktopMcpBridge {
                 (None, label)
             };
             let note = note.map(|label| (label, real_graph.comment_threads()));
+            let loose = Loose::of(&real_graph);
+            let steps = real_editor.undo.changes();
             let step = label.map(|label| {
                 let variables = real_graph.vars().clone();
                 (label, variables, Recording::start(&real_graph))
@@ -1491,6 +1513,8 @@ impl DesktopMcpBridge {
                 real_editor.push_comment_edit(&mut real_graph, &label, before);
             }
             selection_changed = selected != real_editor.state.selected_ids;
+            let undoable = real_editor.undo.changes() != steps
+                && (writes_note || loose == Loose::of(&real_graph));
             app.editor = real_editor;
             let _ = app.document.swap_graph(real_graph);
             if res.page_changed {
@@ -1506,7 +1530,11 @@ impl DesktopMcpBridge {
                 app.catch_up();
                 // It may have deleted the page in front.
                 app.follow_page();
-                app.mark_changed();
+                if undoable {
+                    app.mark_stepped();
+                } else {
+                    app.mark_changed();
+                }
                 app.dirty = true;
                 let crate::App {
                     render,

@@ -19,7 +19,7 @@ use pairdraw_desktop::shell::{FilePicker, QueuedFilePicker, Shell, key_event, wi
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
     App, Modifiers, PointerKind, allow_headless_windows, headless_app, headless_shell,
-    open_headless_session,
+    headless_window, open_headless_session,
 };
 use pairdraw_mcp_server::{ToolCallReply, ToolCallRequest};
 use scene_graph::types::{JsString, NodeField, NodePatch, NodeType, Slot};
@@ -1492,6 +1492,126 @@ fn save_as_opens_beside_the_document() {
 
 /// Slint's testing platform belongs to one thread, so the scenes run one after another in a single
 /// test; every failing one is named.
+// -- 22: undone back to what the file holds ----------------------------------------------------------
+
+fn undo() {
+    shell().borrow_mut().dispatch("edit.undo");
+}
+
+fn redo() {
+    shell().borrow_mut().dispatch("edit.redo");
+}
+
+fn undoing_every_change_leaves_nothing_to_save() {
+    let dir = start("undone");
+    let path = open_poster(&dir);
+    autosave_off();
+    for x in [5.0, 25.0] {
+        with(|app| app.add_rectangle(x, 5.0, 10.0, 10.0)).expect("rectangle");
+    }
+    undo();
+    assert!(unsaved(), "one is left");
+    undo();
+    assert!(!unsaved(), "as the file has it");
+    redo();
+    assert!(unsaved(), "back again");
+    shell().borrow_mut().dispatch("save");
+    shell().borrow_mut().finish_saves();
+    assert!(!unsaved());
+    undo();
+    assert!(unsaved(), "the file has the one that is undone");
+    redo();
+    assert!(!unsaved());
+    // Another step in the place of an undone one is not the one that was saved.
+    undo();
+    with(|app| app.add_rectangle(45.0, 5.0, 10.0, 10.0)).expect("rectangle");
+    assert!(unsaved());
+    close();
+    assert!(asked());
+    answer(DISCARD);
+    assert!(Path::new(&path).exists());
+}
+
+fn undo_after_an_autosave_is_saved_too() {
+    let dir = start("undone-autosave");
+    let path = open_poster(&dir);
+    with(|app| app.add_rectangle(5.0, 5.0, 10.0, 10.0)).expect("rectangle");
+    later(LATER);
+    assert!(!unsaved());
+    let with_it = on_disk(&path);
+    undo();
+    assert!(unsaved());
+    later(LATER);
+    assert!(!unsaved());
+    assert_ne!(on_disk(&path), with_it, "the file has it no more");
+}
+
+fn undo_does_not_hide_a_change_it_cannot_take_back() {
+    let dir = start("undone-outside");
+    open_poster(&dir);
+    autosave_off();
+    with(|app| app.add_rectangle(5.0, 5.0, 10.0, 10.0)).expect("rectangle");
+    with(App::mark_changed);
+    undo();
+    assert!(unsaved());
+}
+
+fn undoing_an_agents_change_leaves_nothing_to_save() {
+    let dir = start("undone-agent");
+    open_poster(&dir);
+    autosave_off();
+    Agent::default().draws("Drawn");
+    assert!(unsaved());
+    undo();
+    assert!(!unsaved());
+}
+
+fn undoing_typed_text_leaves_nothing_to_save() {
+    let dir = start("undone-typing");
+    open_poster(&dir);
+    autosave_off();
+    type_into_words("Hello there");
+    assert!(unsaved());
+    later(LATER);
+    assert!(unsaved(), "a copy is not the file");
+    with(App::commit_text).expect("commit");
+    assert!(unsaved());
+    undo();
+    assert!(!unsaved());
+}
+
+/// The tab's dot and the star in the window's title, as they are on screen.
+fn marks() -> (bool, bool) {
+    let window = headless_window().expect("window");
+    let active = window.get_tabs().iter().find(|tab| tab.active);
+    (
+        active.expect("a tab").dirty,
+        window.get_window_title().contains('*'),
+    )
+}
+
+fn the_tab_and_the_title_are_marked_together() {
+    let dir = start("undone-marks");
+    open_poster(&dir);
+    autosave_off();
+    assert_eq!(marks(), (false, false));
+    shell().borrow_mut().set_tool("RECTANGLE");
+    for (kind, at) in [
+        (PointerKind::Down, 500.0),
+        (PointerKind::Move, 560.0),
+        (PointerKind::Up, 560.0),
+    ] {
+        shell()
+            .borrow_mut()
+            .canvas_pointer(kind, at, at, 0, Modifiers::default());
+    }
+    assert_eq!(marks(), (true, true), "drawn");
+    undo();
+    assert_eq!(marks(), (false, false), "undone");
+    redo();
+    assert_eq!(marks(), (true, true), "redone");
+}
+
 #[test]
 fn nothing_made_is_lost() {
     std::fs::create_dir_all(temp_dir()).expect("dir");
@@ -1549,6 +1669,24 @@ fn nothing_made_is_lost() {
         (
             "20 save, closing",
             save_on_closing_asks_when_the_file_just_changed,
+        ),
+        ("22 undone", undoing_every_change_leaves_nothing_to_save),
+        ("22 undone, autosave", undo_after_an_autosave_is_saved_too),
+        (
+            "22 undone, outside",
+            undo_does_not_hide_a_change_it_cannot_take_back,
+        ),
+        (
+            "22 undone, agent",
+            undoing_an_agents_change_leaves_nothing_to_save,
+        ),
+        (
+            "22 undone, marks",
+            the_tab_and_the_title_are_marked_together,
+        ),
+        (
+            "22 undone, typing",
+            undoing_typed_text_leaves_nothing_to_save,
         ),
         ("20 save, agent", an_agents_save_does_not_overwrite_a_change),
         ("21 deleted", a_deleted_file_leaves_the_document_unsaved),

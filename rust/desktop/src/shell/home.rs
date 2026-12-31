@@ -57,7 +57,6 @@ impl Shell {
         self.refresh_menu();
         self.refresh_canvas_ui();
         self.refresh_panes();
-        self.refresh_window_title();
         self.refresh_save_failure_banner();
         if self.u6.properties_tab == "code" {
             self.refresh_code_panel();
@@ -169,6 +168,8 @@ impl Shell {
         super::panels::sync_rows(window.get_tabs(), tabs, |tabs| window.set_tabs(tabs));
         window.set_show_home(!workspace.registry.shows_document());
         drop(workspace);
+        // The title marks unsaved changes as the tab does, so neither is told without the other.
+        self.refresh_window_title();
         self.refresh_states();
     }
 

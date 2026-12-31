@@ -1689,7 +1689,6 @@ impl Shell {
     pub fn refresh_after_mcp_change(&mut self) {
         self.workspace.borrow_mut().sync_tabs();
         self.refresh_workspace();
-        self.refresh_window_title();
         (self.redraw)();
     }
 

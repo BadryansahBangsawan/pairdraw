@@ -173,14 +173,7 @@ fn undo_and_redo_of_every_command_keep_the_selection() {
             dispatch("edit.redo");
             let redone = selected();
             dispatch("edit.undo");
-            // Redo of Outline stroke makes its layers anew under other ids, which is a fault of its
-            // own; there only the number selected is compared.
-            let redo_wrong = if id == "selection.outlineStroke" {
-                redone.len() != after.len()
-            } else {
-                redone != after
-            };
-            if undone != before || redo_wrong {
+            if undone != before || redone != after {
                 wrong.push(format!(
                     "{id} on {names:?}: before {before:?} after {after:?}, \
                      undo {undone:?}, redo {redone:?}"

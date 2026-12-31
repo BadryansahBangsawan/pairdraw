@@ -515,7 +515,8 @@ impl Editor {
                 .map_or(-1.0, |index| index as f64);
             plan.push((id.clone(), parent, index, snapshot_subtree(g, &id)));
         }
-        let mut made: Vec<OutlineMade> = Vec::new();
+        let mut made_ids: Vec<(JsString, JsString)> = Vec::new();
+        let mut replaced = Vec::new();
         for node in &layers {
             let id = node_id(node);
             let Some(outlined) = backend.outline_stroke(g, node) else {
@@ -529,32 +530,39 @@ impl Editor {
             let Some((_, parent, index, _)) = plan.iter().find(|(target, ..)| *target == id) else {
                 continue;
             };
-            let mut made_ids = Vec::new();
-            let mut kept = Vec::new();
             for (offset, piece) in pieces.into_iter().enumerate() {
                 let created = Self::create_outline_piece(g, &piece, parent, index + offset as f64)?;
-                made_ids.push(created);
-                kept.push(piece);
+                made_ids.push((created, parent.clone()));
             }
-            made.push(OutlineMade {
-                id,
-                parent: parent.clone(),
-                index: *index,
-                pieces: kept,
-                made_ids,
-            });
+            replaced.push(id);
         }
-        if made.is_empty() {
+        if replaced.is_empty() {
             return Ok(None);
         }
-        for entry in &made {
-            g.delete_node(&entry.id)?;
+        for id in &replaced {
+            g.delete_node(id)?;
         }
-        let prev_selection = self.state.selected_ids.clone();
-        let made_ids: Vec<JsString> = made
-            .iter()
-            .flat_map(|entry| entry.made_ids.clone())
+        // A layer that gave no outline stays, so the step is not about it.
+        plan.retain(|(id, ..)| replaced.contains(id));
+        // Kept as made, so redo brings back the same ids later steps name.
+        let made: Vec<OutlineMade> = made_ids
+            .into_iter()
+            .map(|(id, parent)| {
+                let index = g
+                    .node(&parent)
+                    .and_then(|p| child_ids(p).iter().position(|child| *child == id))
+                    .map_or(-1.0, |index| index as f64);
+                let subtree = snapshot_subtree(g, &id);
+                OutlineMade {
+                    id,
+                    parent,
+                    index,
+                    subtree,
+                }
+            })
             .collect();
+        let prev_selection = self.state.selected_ids.clone();
+        let made_ids: Vec<JsString> = made.iter().map(|entry| entry.id.clone()).collect();
         self.set_selected_ids(made_ids.clone());
         let step = Rc::new(OutlineStep {
             layers: plan,
@@ -596,10 +604,8 @@ impl Editor {
     ) -> R<()> {
         if !redo {
             for entry in &step.made {
-                for id in &entry.made_ids {
-                    if g.node(id).is_some() {
-                        g.delete_node(id)?;
-                    }
+                if g.node(&entry.id).is_some() {
+                    g.delete_node(&entry.id)?;
                 }
             }
             for (id, parent, index, subtree) in &step.layers {
@@ -614,22 +620,21 @@ impl Editor {
             self.set_selected_ids(step.prev_selection.clone());
             return Ok(());
         }
-        for entry in &step.made {
-            g.delete_node(&entry.id)?;
-        }
-        let mut selected = Vec::new();
-        for entry in &step.made {
-            for (offset, piece) in entry.pieces.iter().enumerate() {
-                let created = Self::create_outline_piece(
-                    g,
-                    piece,
-                    &entry.parent,
-                    entry.index + offset as f64,
-                )?;
-                selected.push(created);
+        for (id, ..) in &step.layers {
+            if g.node(id).is_some() {
+                g.delete_node(id)?;
             }
         }
-        self.set_selected_ids(selected);
+        for entry in &step.made {
+            let Some(root) = entry.subtree.0.get(&entry.id) else {
+                continue;
+            };
+            if g.node(&entry.id).is_none() {
+                restore_subtree(g, root, &entry.parent, &entry.subtree)?;
+            }
+            g.insert_child_at(&entry.id, &entry.parent, entry.index)?;
+        }
+        self.set_selected_ids(step.made.iter().map(|entry| entry.id.clone()).collect());
         Ok(())
     }
 }
@@ -644,14 +649,13 @@ pub struct FlattenStep {
     prev_selection: Vec<JsString>,
 }
 
-/// One outlined layer: the pieces made in its place, and where they sit.
+/// One shape Outline stroke made, as it was made, and where it sits.
 #[derive(Debug)]
 struct OutlineMade {
     id: JsString,
     parent: JsString,
     index: f64,
-    pieces: Vec<MadeNode>,
-    made_ids: Vec<JsString>,
+    subtree: Subtree,
 }
 
 /// `plan`, `made` and `prevSelection` (outline-stroke.ts:52): the layers it replaced and the
@@ -754,5 +758,93 @@ mod tests {
         let layer = g.node(&made).expect("layer");
         assert_eq!(kind(layer), "VECTOR");
         assert!(g.node(&text).is_none());
+    }
+
+    /// Outlines every selected layer into a fill vector under a stroke group of one glyph.
+    struct StrokeBackend;
+
+    impl PathBackend for StrokeBackend {
+        fn text_outline_supported(&self, _node: &SceneNode) -> bool {
+            false
+        }
+
+        fn can_make_boolean_source_node(&self, _graph: &Graph, _node: &SceneNode) -> R<bool> {
+            Ok(false)
+        }
+
+        fn flatten_layer(&self, _graph: &Graph, _node: &SceneNode) -> Option<NodePatch> {
+            None
+        }
+
+        fn flatten_nodes(&self, _graph: &Graph, _nodes: &[SceneNode]) -> Option<NodePatch> {
+            None
+        }
+
+        fn can_outline_stroke(&self, _node: &SceneNode) -> bool {
+            true
+        }
+
+        fn outline_stroke(&self, _graph: &Graph, _node: &SceneNode) -> Option<OutlinedLayer> {
+            let props =
+                |name: &str| patch(vec![NodeField::Name(Slot::Value(JsString::from(name)))]);
+            Some(OutlinedLayer {
+                fill: Some(MadeNode {
+                    kind: "VECTOR".to_owned(),
+                    props: props("Fill"),
+                    children: Vec::new(),
+                }),
+                stroke: MadeNode {
+                    kind: "GROUP".to_owned(),
+                    props: props("Stroke"),
+                    children: vec![props("Glyph")],
+                },
+            })
+        }
+
+        fn layers_to_outline(&self, _graph: &Graph, selected: &[SceneNode]) -> Vec<SceneNode> {
+            selected.to_vec()
+        }
+
+        fn boolean_result_bounds(&self, _graph: &Graph, _node: &SceneNode) -> Option<Bounds> {
+            None
+        }
+    }
+
+    /// The layers of the page, each with its children, in order.
+    fn layers(g: &Graph) -> Vec<(JsString, Vec<JsString>)> {
+        let page = g.get_pages(false).into_iter().next().expect("page");
+        child_ids(g.node(&page).expect("page"))
+            .iter()
+            .map(|id| (id.clone(), child_ids(g.node(id).expect("layer")).to_vec()))
+            .collect()
+    }
+
+    #[test]
+    fn redoing_an_outline_brings_back_the_layers_later_steps_name() {
+        let (mut g, text) = text_graph();
+        let node = g.node(&text).cloned().expect("text");
+        let mut editor = Editor::new(&g).expect("editor");
+        let guard = install(Rc::new(StrokeBackend));
+        let before = layers(&g);
+        let made = editor
+            .outline_stroke_selected(&mut g, vec![node])
+            .expect("outline")
+            .expect("shapes");
+        drop(guard);
+        let outlined = layers(&g);
+        assert_eq!(made.len(), 2);
+        assert_eq!(outlined[1].1.len(), 1, "the stroke group holds its glyph");
+        editor.delete_nodes(&mut g, &made, None).expect("delete");
+        assert!(layers(&g).is_empty());
+        for round in 0..2 {
+            editor.undo_or_redo(&mut g, false).expect("undo delete");
+            assert_eq!(layers(&g), outlined, "round {round}");
+            editor.undo_or_redo(&mut g, false).expect("undo outline");
+            assert_eq!(layers(&g), before, "round {round}");
+            editor.undo_or_redo(&mut g, true).expect("redo outline");
+            assert_eq!(layers(&g), outlined, "round {round}");
+            editor.undo_or_redo(&mut g, true).expect("redo delete");
+            assert!(layers(&g).is_empty(), "round {round}: {:?}", layers(&g));
+        }
     }
 }

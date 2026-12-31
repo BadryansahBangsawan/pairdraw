@@ -1665,9 +1665,17 @@ impl DesktopMcpBridge {
                 session.execute_owned(real_editor, real_graph, &req, page_opt);
             if let Some((label, variables, recording)) = step {
                 let change = recording.finish(&real_graph);
-                if later::lacks() {
+                // `rollbackOnThrow`: an agent that hears of a failure finds the document as it was.
+                let failed = pairdraw_mcp_host::reply_call_failed(&res.reply);
+                if failed || later::lacks() {
                     if let Err(error) = real_editor.take_back(&mut real_graph, &change, variables) {
-                        eprintln!("A waiting call was not taken back: {error}");
+                        eprintln!("A call was not taken back: {error}");
+                    }
+                    if failed {
+                        res.edited = false;
+                        if selected != real_editor.state.selected_ids {
+                            real_editor.set_selected_ids(selected.clone());
+                        }
                     }
                 } else {
                     real_editor.push_recorded_edit(&mut real_graph, &label, change, variables);

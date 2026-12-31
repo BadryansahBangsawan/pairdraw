@@ -872,6 +872,42 @@ fn a_design_nested_too_deep_is_refused() {
     assert_eq!(layers(), count);
 }
 
+/// What a call that fails half way did is taken back: its layers, the one they were to replace, its step and the mark
+/// of an unsaved document.
+fn a_call_that_fails_leaves_the_document_as_it_was() {
+    let _net = recorded();
+    let desk = Desk::open("fails");
+    let texts = |name: &str| {
+        let app = headless_app().expect("app");
+        let app = app.borrow();
+        let named = app.document.graph().nodes().filter(|node| {
+            let own = node.name.value().map(|own| own.spelled());
+            own.as_deref() == Some(name)
+        });
+        named.map(|node| format!("{node:?}")).collect::<Vec<_>>()
+    };
+    let read = desk.answers(&desk.tool("a", "find_nodes", &json!({ "name": "Title" })));
+    let id = read["result"]["nodes"][0]["id"].clone();
+    assert!(id.is_string(), "{read}");
+    let state = || {
+        let unsaved = headless_app().expect("app").borrow().has_unsaved_changes();
+        (layers(), steps(), unsaved, texts("Title"))
+    };
+    let before = state();
+    let jsx = "(() => { let e = <Rectangle w={10} h={10} />; for (let i = 1; i < 140; i++) e = <Frame flex=\"col\">{e}</Frame>; return e; })()";
+    for args in [
+        json!({ "jsx": jsx }),
+        json!({ "jsx": jsx, "replace_id": id }),
+    ] {
+        let reply = desk.answers(&desk.tool("a", "render", &args));
+        assert!(error_of(&reply).contains("auto-layout"), "{reply}");
+        assert_eq!(state(), before, "{args}");
+    }
+    let good = json!({ "jsx": "<Frame w={10} h={10} />", "replace_id": id });
+    assert_eq!(desk.answers(&desk.tool("a", "render", &good))["ok"], true);
+    assert_eq!((layers(), steps()), (before.0, before.1 + 1));
+}
+
 /// The layers a script makes are worked out beside the window.
 fn a_long_script_does_not_hold_the_window() {
     let _net = recorded();
@@ -1050,7 +1086,7 @@ const WINDOW: &str = "window";
 
 #[test]
 fn calls_of_agents() {
-    let scenes: [(&str, fn()); 16] = [
+    let scenes: [(&str, fn()); 17] = [
         ("silent", a_silent_network_does_not_hold_the_window),
         ("font", a_call_waits_for_its_font_and_keeps_its_place),
         ("twice", a_call_is_not_done_twice_for_a_font_of_the_document),
@@ -1062,6 +1098,7 @@ fn calls_of_agents() {
         ("row", a_row_of_many_layers_is_laid_out_once),
         ("scripts", no_script_of_an_agent_ends_or_holds_the_app),
         ("deep", a_design_nested_too_deep_is_refused),
+        ("fails", a_call_that_fails_leaves_the_document_as_it_was),
         ("long", a_long_script_does_not_hold_the_window),
         ("picture", a_picture_is_not_fetched_from_this_computer),
         ("write", a_save_does_not_hold_the_window),

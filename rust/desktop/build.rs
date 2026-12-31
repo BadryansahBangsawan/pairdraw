@@ -4,6 +4,8 @@ fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     if std::env::var("CARGO_CFG_TARGET_ENV").is_ok_and(|env| env == "msvc") {
         println!("cargo:rustc-link-arg-bins=/STACK:{}", 120 << 20);
+        // The tests that run the app on their first thread go as deep as it does.
+        println!("cargo:rustc-link-arg-tests=/STACK:{}", 120 << 20);
     }
     if std::env::var("CARGO_CFG_TARGET_OS").is_ok_and(|os| os == "macos") {
         // The linker of a Mac wants it in hexadecimal and in whole pages, which are 16 KB there.

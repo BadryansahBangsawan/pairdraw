@@ -1,0 +1,1 @@
+- File managers offer the app under Open With for draw.io diagrams (`.drawio` and `.dio`), and never make it their default.

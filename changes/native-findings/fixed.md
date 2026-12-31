@@ -1,0 +1,2 @@
+- The page list that an agent gets leaves out the internal page that Figma keeps in a `.fig` file, which the app never shows.
+- An agent that nests layers more than 400 deep gets a message, and the document stays as it was.

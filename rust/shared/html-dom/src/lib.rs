@@ -60,14 +60,33 @@ fn convert_attrs(attrs: &[parse5::common::token::Attr]) -> Vec<Attr> {
         .collect()
 }
 
-fn convert_children(arena: &Arena, children: &[usize]) -> Vec<Node> {
-    children
-        .iter()
-        .filter_map(|&child| convert(arena, child))
-        .collect()
+/// How deep a tree is given out, as Chrome's parser bounds it. HTML from outside can nest without
+/// end, and what walks a tree here does so on the stack.
+pub const MAX_DEPTH: usize = 512;
+
+fn convert_children(arena: &Arena, children: &[usize], depth: usize) -> Vec<Node> {
+    let mut out = Vec::new();
+    // At the limit, what is inside follows its element instead, read here without recursion.
+    let mut pending: Vec<usize> = children.iter().rev().copied().collect();
+    while let Some(id) = pending.pop() {
+        let inside = match arena.node(id) {
+            Parse5Node::Element { child_nodes, .. } if depth >= MAX_DEPTH => {
+                let nests = child_nodes
+                    .iter()
+                    .any(|&child| matches!(arena.node(child), Parse5Node::Element { .. }));
+                nests.then_some(child_nodes)
+            }
+            _ => None,
+        };
+        if let Some(inside) = inside {
+            pending.extend(inside.iter().rev().copied());
+        }
+        out.extend(convert(arena, id, depth, inside.is_some()));
+    }
+    out
 }
 
-fn convert(arena: &Arena, id: usize) -> Option<Node> {
+fn convert(arena: &Arena, id: usize, depth: usize, emptied: bool) -> Option<Node> {
     Some(match arena.node(id) {
         Parse5Node::Text { value, .. } => Node::Text(value.clone()),
         Parse5Node::Comment { data, .. } => Node::Comment(data.clone()),
@@ -90,8 +109,8 @@ fn convert(arena: &Arena, id: usize) -> Option<Node> {
             ..
         } => {
             let template_content = content.map(|content| match arena.node(content) {
-                Parse5Node::DocumentFragment { child_nodes } => {
-                    convert_children(arena, child_nodes)
+                Parse5Node::DocumentFragment { child_nodes } if depth < MAX_DEPTH => {
+                    convert_children(arena, child_nodes, depth + 1)
                 }
                 _ => Vec::new(),
             });
@@ -99,10 +118,10 @@ fn convert(arena: &Arena, id: usize) -> Option<Node> {
                 tag: tag_name.clone(),
                 namespace: namespace_uri.clone(),
                 attrs: convert_attrs(attrs),
-                children: if template_content.is_some() {
+                children: if template_content.is_some() || emptied {
                     Vec::new()
                 } else {
-                    convert_children(arena, child_nodes)
+                    convert_children(arena, child_nodes, depth + 1)
                 },
                 content: template_content,
             })
@@ -114,7 +133,7 @@ fn convert(arena: &Arena, id: usize) -> Option<Node> {
 fn convert_document_children(arena: &Arena, id: usize) -> Vec<Node> {
     match arena.node(id) {
         Parse5Node::Document { child_nodes, .. } | Parse5Node::DocumentFragment { child_nodes } => {
-            convert_children(arena, child_nodes)
+            convert_children(arena, child_nodes, 0)
         }
         _ => Vec::new(),
     }
@@ -154,6 +173,30 @@ mod tests {
         assert!(
             matches!(&parse_fragment_nodes("\u{feff}a")[..], [Node::Text(t)] if t == "\u{feff}a")
         );
+    }
+
+    #[test]
+    fn a_tree_nested_without_end_is_given_out_at_a_bounded_depth() {
+        let html = format!("{}<b>deep</b>", "<div>".repeat(20_000));
+        let mut level = parse_fragment_nodes(&html);
+        let (mut depth, mut elements, mut text) = (0, 0, String::new());
+        while !level.is_empty() {
+            depth += 1;
+            let mut below = Vec::new();
+            for node in level {
+                match node {
+                    Node::Element(element) => {
+                        elements += 1;
+                        below.extend(element.children);
+                    }
+                    Node::Text(found) => text.push_str(&found),
+                    _ => {}
+                }
+            }
+            level = below;
+        }
+        assert!(depth <= MAX_DEPTH + 2, "{depth}");
+        assert_eq!((elements, text.as_str()), (20_001, "deep"));
     }
 
     #[test]

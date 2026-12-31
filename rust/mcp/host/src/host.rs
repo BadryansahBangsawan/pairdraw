@@ -3233,7 +3233,20 @@ fn handle_request(
                 "css" => "get_css",
                 other => return ToolCallReply::err(format!("Unknown get_code format: {other}")),
             };
-            let payload = omit_keys_and_undefined(&rest, &["format"]);
+            if old_tool == "get_jsx"
+                && ["ids", "depth", "max_bytes"]
+                    .iter()
+                    .any(|key| !matches!(get_entry(&rest, key), None | Some(JsValue::Undefined)))
+            {
+                return run_jsx_code(script, g, &rest);
+            }
+            // The server writes the reply to `path` itself, whatever the format.
+            let omit: &[&str] = if old_tool == "get_css" {
+                &["format", "path"]
+            } else {
+                &["format"]
+            };
+            let payload = omit_keys_and_undefined(&rest, omit);
             action_core_dispatch(script, g, &tools_list, "get_code", old_tool, payload)
         }
         "selection" => {
@@ -3306,7 +3319,10 @@ fn handle_request(
         "lint" => {
             let fix = matches!(get_entry(&rest, "fix"), Some(JsValue::Bool(true)));
             let old_tool = if fix { "lint_fix" } else { "lint" };
-            let payload = omit_keys_and_undefined(&rest, &["fix"]);
+            // Each mode takes the other's argument and does nothing with it: a report already
+            // lists every finding's suggestions, and fixing lists no findings to limit.
+            let unused = if fix { "limit" } else { "suggestions" };
+            let payload = omit_keys_and_undefined(&rest, &["fix", unused]);
             action_core_dispatch(script, g, &tools_list, "lint", old_tool, payload)
         }
         "viewport" => {
@@ -3594,6 +3610,74 @@ fn action_core_dispatch(
         Err(msg) => return ToolCallReply::err(msg),
     };
     execute_core_step(script, g, old_tool_name, &validated)
+}
+
+/// The `jsx` format of `get_code` asked for several layers, a depth or a byte budget, each with the
+/// meaning the `css` format gives it (`tools/read/css.ts`); `tools/read/jsx.ts` takes none.
+fn run_jsx_code(script: &mut Script, g: &mut Graph, rest: &JsValue) -> ToolCallReply {
+    /// `get_jsx`'s cap without a budget, and `get_css`'s largest budget.
+    const MAX_JSX_LENGTH: usize = 12_000;
+    const HARD_MAX_BYTES: f64 = 20_000.0;
+    scoped_tool_reply_result(script, g, |script, g| {
+        fresh_read(script, g)?;
+        let number = |key: &str| match get_entry(rest, key) {
+            Some(JsValue::Number(number)) => Some(*number),
+            _ => None,
+        };
+        let ids: Option<Vec<String>> = match get_entry(rest, "ids") {
+            Some(JsValue::Array(items)) => Some(
+                items
+                    .iter()
+                    .filter_map(|item| match item {
+                        JsValue::String(units) => Some(String::from_utf16_lossy(units)),
+                        _ => None,
+                    })
+                    .collect(),
+            ),
+            _ => None,
+        };
+        let one = get_str(rest, "id").filter(|id| !id.is_empty());
+        let Some(wanted) = ids.clone().or_else(|| one.clone().map(|id| vec![id])) else {
+            return Ok(ToolCallReply::err("Provide id (string) or ids (string[])"));
+        };
+        let keys: Vec<JsString> = wanted
+            .iter()
+            .map(|id| JsString::from(id.as_str()))
+            .collect();
+        if let Some(missing) = keys.iter().position(|key| g.node(key).is_none()) {
+            return Ok(ToolCallReply::err(format!(
+                "Node \"{}\" not found",
+                wanted[missing]
+            )));
+        }
+        let text = design_jsx::export::node::selection_to_jsx_to_depth(g, &keys, number("depth"))?;
+        let jsx = String::from_utf16_lossy(&scene_graph::types::read_spelled(&text));
+        let total = jsx.encode_utf16().count();
+        let shown = match number("max_bytes") {
+            Some(budget) => {
+                let mut end = jsx.len().min(budget.clamp(0.0, HARD_MAX_BYTES) as usize);
+                while !jsx.is_char_boundary(end) {
+                    end -= 1;
+                }
+                jsx[..end].to_owned()
+            }
+            None => String::from_utf16_lossy(
+                &jsx.encode_utf16().take(MAX_JSX_LENGTH).collect::<Vec<_>>(),
+            ),
+        };
+        let mut out = Map::new();
+        match ids {
+            Some(ids) => out.insert("ids".to_owned(), json!(ids)),
+            None => out.insert("id".to_owned(), json!(wanted[0])),
+        };
+        let truncated = shown.len() < jsx.len();
+        out.insert("jsx".to_owned(), Value::String(shown));
+        if truncated {
+            out.insert("truncated".to_owned(), Value::Bool(true));
+            out.insert("totalLength".to_owned(), json!(total));
+        }
+        Ok(ToolCallReply::ok(Value::Object(out)))
+    })
 }
 
 /// `design_memory` (`tools/design-memory`): get, check or record, as the TS tools do

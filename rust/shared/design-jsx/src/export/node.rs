@@ -125,6 +125,8 @@ struct Export<'g> {
     scope: Option<Scope>,
     variables: VariableExport,
     profile: String,
+    /// The levels of layers to write below each root, or all of them.
+    levels: Option<f64>,
 }
 
 impl Export<'_> {
@@ -260,6 +262,9 @@ impl Export<'_> {
         layer_ids: &mut Vec<Option<JsString>>,
     ) -> Result<Vec<Value>, String> {
         let mut out = Vec::new();
+        if self.levels.is_some_and(|levels| child_depth > levels) {
+            return Ok(out);
+        }
         for id in self.graph.get_children(&id_of(node)) {
             if let Some(child) = self.graph.node(&id) {
                 out.extend(self.node_to_jsx(child, child_depth, reka, layer_ids)?);
@@ -452,6 +457,15 @@ pub fn selection_to_jsx_with_layers(
     node_ids: &[JsString],
     declare: bool,
 ) -> Result<(String, Vec<Option<JsString>>), String> {
+    write_selection(graph, node_ids, declare, None)
+}
+
+fn write_selection(
+    graph: &Graph,
+    node_ids: &[JsString],
+    declare: bool,
+    levels: Option<f64>,
+) -> Result<(String, Vec<Option<JsString>>), String> {
     let profile = String::from_utf16_lossy(&graph.document_color_space.0);
     let scope_value = connector_export_scope(graph, node_ids, declare);
     let export = Export {
@@ -459,6 +473,7 @@ pub fn selection_to_jsx_with_layers(
         scope: Scope::read(&scope_value)?,
         variables: VariableExport::new(graph, node_ids, declare)?,
         profile,
+        levels,
     };
     let none = RekaExport::default();
     let mut layer_ids: Vec<Option<JsString>> = Vec::new();
@@ -515,6 +530,18 @@ pub fn selection_to_jsx_with_layers(
 /// `selectionToJSX(nodeIds, graph)`.
 pub fn selection_to_jsx(graph: &Graph, node_ids: &[JsString]) -> Result<String, String> {
     Ok(selection_to_jsx_with_layers(graph, node_ids, true)?.0)
+}
+
+/// [`selection_to_jsx`] with at most `levels` levels of layers below each of `node_ids`.
+///
+/// # Errors
+/// See [`selection_to_jsx`].
+pub fn selection_to_jsx_to_depth(
+    graph: &Graph,
+    node_ids: &[JsString],
+    levels: Option<f64>,
+) -> Result<String, String> {
+    Ok(write_selection(graph, node_ids, true, levels)?.0)
 }
 
 /// `sceneNodeToJSX(nodeId, graph)`.

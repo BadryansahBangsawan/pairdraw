@@ -540,6 +540,8 @@ fn base64_bytes(text: &[u16]) -> Result<Vec<u8>, String> {
 /// The largest width or height Figma takes an image at (`figma-api/images.ts` `MAX_IMAGE_SIDE`).
 const MAX_IMAGE_SIDE: f64 = 4096.0;
 
+const IMAGE_TOO_LARGE: &str = "Image is too large";
+
 /// The most bytes `createImageAsync` reads from a response (`MAX_IMAGE_FETCH_BYTES`).
 const MAX_IMAGE_FETCH_BYTES: f64 = 64.0 * 1024.0 * 1024.0;
 
@@ -676,7 +678,7 @@ fn image_problem(data: &[u8]) -> Option<&'static str> {
         return Some("Image type is unsupported");
     }
     if width > MAX_IMAGE_SIDE || height > MAX_IMAGE_SIDE {
-        return Some("Image is too large");
+        return Some(IMAGE_TOO_LARGE);
     }
     None
 }
@@ -716,7 +718,7 @@ fn fetch_image(host: &mut Host<'_>, source: &[u16]) -> Result<Vec<u8>, String> {
         .is_some_and(|length| length > MAX_IMAGE_FETCH_BYTES)
         || (reply.bytes.len() as f64) > MAX_IMAGE_FETCH_BYTES
     {
-        return Err("Image is too large".to_owned());
+        return Err(IMAGE_TOO_LARGE.to_owned());
     }
     Ok(reply.bytes)
 }
@@ -748,6 +750,11 @@ pub fn set_image_fill(host: &mut Host<'_>, input: &JsValue) -> R<V> {
             return Ok(error_value("image_data is not valid Base64"));
         }
         let bytes = base64_bytes(&data)?;
+        // The size a URL is held to, read from the header before anything is stored or decoded.
+        // Bytes that are no picture stay accepted here, as the web app accepts them.
+        if image_problem(&bytes) == Some(IMAGE_TOO_LARGE) {
+            return Ok(error_value(IMAGE_TOO_LARGE));
+        }
         let hash = sg_images::compute_image_hash(&bytes);
         host.g.set_image(JsString::from(hash.as_str()), bytes);
         hash

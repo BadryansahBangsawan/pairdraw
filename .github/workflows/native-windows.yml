@@ -305,6 +305,21 @@ jobs:
           path: D:\download\*.zip
           retention-days: 30
 
+      # The dialogs of Windows for Open, Save As, Place Image and an export, while the label of an agent pulses.
+      - name: The download works on while a dialog of the system is open
+        if: matrix.name == 'download'
+        working-directory: rust/parity/window
+        env:
+          PRESENTMON: D:\PresentMon.exe
+          PYTHONIOENCODING: utf-8
+          SAID: D:\check\dialogs
+        run: |
+          python -m pip install -q psutil numpy pillow uiautomation
+          curl -fsSL -o /d/PresentMon.exe https://github.com/GameTechDev/PresentMon/releases/download/v2.3.1/PresentMon-2.3.1-x64.exe
+          echo '364e5d98d4d134bd54dd25c22ed2ca2f4883f8bc3ed6502bee0c151e3436d30c  /d/PresentMon.exe' | sha256sum -c
+          python findings_ui.py --only C8 'D:\unpacked\Pairdraw Native\Pairdraw Native.exe'
+        timeout-minutes: 15
+
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
@@ -455,7 +470,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: rust/parity/fixtures/gold-preview.fig
+          sparse-checkout: |
+            rust/parity/fixtures/gold-preview.fig
+            rust/parity/window/*.py
           sparse-checkout-cone-mode: false
 
       - uses: actions/download-artifact@v8
@@ -473,3 +490,24 @@ jobs:
             dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' \
             pairdraw-native --size 1100x700 "$RUNNER_TEMP/check/gold-preview.fig" 2>&1 | tee /tmp/said.log
           grep -q '^canvas drawn with: Vulkan' /tmp/said.log
+
+      # The dialogs of the system for Open, Save As, Place Image and an export, while the label of an agent pulses.
+      - name: The download works on while a dialog of the system is open
+        run: |
+          sudo apt-get install -qy openbox xdotool xclip at-spi2-core gir1.2-atspi-2.0 python3-gi python3-xlib python3-psutil \
+            python3-numpy python3-pil gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk zenity \
+            > /tmp/install.log || { tail -20 /tmp/install.log; exit 1; }
+          cd rust/parity/window
+          dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' sh -c 'openbox & sleep 1; exec "$@"' sh \
+            /usr/bin/python3 findings_ui.py --only C8 /usr/bin/pairdraw-native
+        env:
+          SAID: ${{ runner.temp }}/check/dialogs
+        timeout-minutes: 15
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: results-linux-download-${{ matrix.system }}
+          path: ${{ runner.temp }}/check
+          if-no-files-found: ignore
+          retention-days: 7

@@ -8,7 +8,9 @@ use pairdraw_mcp_host::{CachedEditorRunner, EditorSessionHost};
 use pairdraw_mcp_server::{ToolCallRequest, ToolHost};
 use serde_json::{Value, json};
 
-const REFERENCE: &str = include_str!("../../../../skills/pairdraw/references/design-authoring.md");
+#[path = "support/reference.rs"]
+mod reference;
+use reference::{REFERENCE, blocks};
 
 async fn tool(host: &EditorSessionHost, name: &str, args: Value) -> Result<Value, String> {
     let (tx, rx) = tokio::sync::oneshot::channel();
@@ -50,24 +52,6 @@ fn session() -> EditorSessionHost {
     CachedEditorRunner::new()
         .start_session(None)
         .expect("session")
-}
-
-/// The fenced JSX blocks of the reference.
-fn blocks() -> Vec<String> {
-    let mut found = Vec::new();
-    let mut open: Option<String> = None;
-    for line in REFERENCE.lines() {
-        match &mut open {
-            Some(_) if line == "```" => found.extend(open.take()),
-            Some(block) => {
-                block.push_str(line);
-                block.push('\n');
-            }
-            None if matches!(line, "```jsx" | "```tsx") => open = Some(String::new()),
-            None => {}
-        }
-    }
-    found
 }
 
 /// The elements the reference writes inside a sentence.

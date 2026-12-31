@@ -7,6 +7,7 @@ use std::io::{Read as _, Write as _};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::atomic::{self, AtomicU8};
 use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread::ThreadId;
@@ -29,12 +30,15 @@ use pairdraw_desktop::{
     U8, headless_app, headless_shell, headless_window, open_headless_session, web_fonts,
 };
 use pairdraw_mcp_host::HttpClientSource;
-use scene_graph::types::decode_node_patch;
+use scene_graph::types::{JsString, decode_node_patch};
 use serde_json::{Value, json};
 use slint::ComponentHandle as _;
 use slint::winit_030::winit::event::{DeviceId, ElementState, MouseButton, WindowEvent};
 use ui_theme::theme::AppTheme;
 use web_capture::clipboard::encode_web_capture_clipboard;
+
+#[path = "../../mcp/host/tests/support/reference.rs"]
+mod reference;
 
 /// The least a Mac gives the thread of the window.
 const STACK: usize = 8 << 20;
@@ -1250,11 +1254,210 @@ fn a_close_waits_for_its_file() {
     );
 }
 
+// -- two agents, the documentation and a long text, through the whole app ------------------------------
+
+impl Desk {
+    /// Undo or redo of the agent `session`: whether it did anything.
+    fn steps(&self, session: &str, command: &str) -> bool {
+        let agent = json!({ "session": session, "kind": "mcp", "client": "a-client" });
+        let reply = self.answers(&self.send(command, &json!({ "agent": agent })));
+        assert_eq!(reply["ok"], true, "{reply}");
+        reply["result"]["applied"] == true
+    }
+
+    /// What `tool` answers the agent "a".
+    fn result(&self, tool: &str, args: &Value) -> Value {
+        let mut reply = self.answers(&self.tool("a", tool, args));
+        assert_eq!(reply["ok"], true, "{tool} {args}: {reply}");
+        reply["result"].take()
+    }
+}
+
+/// The names of the layers on the page in front, or in a file.
+fn names(document: &Document, page: &JsString) -> Vec<String> {
+    let graph = document.graph();
+    let layers = graph.get_children(page);
+    layers
+        .iter()
+        .filter_map(|id| graph.node(id)?.name.value().map(ToString::to_string))
+        .collect()
+}
+
+/// Two agents work at once and each takes back its own work, whichever call came first; the file holds the rest.
+fn two_agents_take_back_their_own_work() {
+    let _net = recorded();
+    let desk = Desk::open("two");
+    let frame = |name: &str, x: i32| json!({ "jsx": format!("<Frame name=\"{name}\" w={{50}} h={{50}} />"), "x": x, "y": 300 });
+    let there = || {
+        let app = headless_app().expect("app");
+        let app = app.borrow();
+        let mut names = names(&app.document, &app.page_id);
+        names.sort();
+        names
+    };
+    // The calls of both are waiting together.
+    let calls: Vec<Reply> = [
+        ("a", "A1", 0),
+        ("b", "B1", 100),
+        ("a", "A2", 200),
+        ("b", "B2", 300),
+    ]
+    .into_iter()
+    .map(|(session, name, x)| desk.tool(session, "render", &frame(name, x)))
+    .collect();
+    for call in &calls {
+        assert_eq!(desk.answers(call)["ok"], true);
+    }
+    assert_eq!(there(), ["A1", "A2", "B1", "B2", "Title"]);
+    assert!(desk.steps("a", "undo"));
+    assert_eq!(
+        there(),
+        ["A1", "B1", "B2", "Title"],
+        "not the last step, but its own last"
+    );
+    assert!(desk.steps("a", "undo"));
+    assert!(!desk.steps("a", "undo"), "nothing of its own is left");
+    assert_eq!(there(), ["B1", "B2", "Title"]);
+    assert!(desk.steps("b", "undo"));
+    assert!(desk.steps("a", "redo"));
+    assert_eq!(there(), ["A1", "B1", "Title"]);
+    assert!(desk.steps("b", "redo"));
+    assert!(!desk.steps("b", "redo"));
+    let path = desk.folder.join("Two.fig");
+    desk.result("document", &json!({ "action": "save", "path": path }));
+    let file = Document::open(&path.to_string_lossy()).expect("a whole file");
+    let page = file.first_page().expect("a page");
+    let mut saved = names(&file, &page);
+    saved.sort();
+    assert_eq!(saved, ["A1", "B1", "B2", "Title"]);
+}
+
+/// Each example of the authoring reference becomes layers in the window, with its variables and modes, and all of it
+/// comes back from the file.
+fn the_examples_of_the_documentation_come_back_from_their_file() {
+    static NEXT: AtomicU8 = AtomicU8::new(1);
+    // `main.rs` gives the app a random source before it opens a document.
+    scene_graph::scene::uuid::use_random_uuids(|| {
+        [NEXT.fetch_add(1, atomic::Ordering::Relaxed); 16]
+    });
+    let _net = recorded();
+    let desk = Desk::open("reference");
+    // Its own, so that it may close it.
+    desk.result("document", &json!({ "action": "new" }));
+    // "Create the named variables before running a variable-bound example."
+    for (collection, values) in [
+        ("Space", &[("Space/small", 8), ("Space/medium", 16)][..]),
+        (
+            "Type",
+            &[
+                ("Type/body", 12),
+                ("Type/body-leading", 18),
+                ("Type/body-tracking", 1),
+            ][..],
+        ),
+    ] {
+        let made = desk.result(
+            "variables",
+            &json!({ "action": "create_collection", "name": collection }),
+        );
+        for (name, value) in values {
+            desk.result(
+                "variables",
+                &json!({ "action": "create", "name": name, "type": "FLOAT",
+                "collection_id": made["id"], "value": value.to_string() }),
+            );
+        }
+    }
+    let examples = reference::blocks();
+    assert!(examples.len() >= 6, "{}", examples.len());
+    let drawn: Vec<Value> = examples
+        .iter()
+        .enumerate()
+        .map(|(at, jsx)| {
+            let made = desk.result(
+                "render",
+                &json!({ "jsx": jsx, "x": 0, "y": 1000 * (at + 1) }),
+            );
+            assert!(made["id"].is_string(), "{made}\nin: {jsx}");
+            made["id"].clone()
+        })
+        .collect();
+    let looks = || {
+        let layers: Vec<Value> = drawn
+            .iter()
+            .map(|id| {
+                let node = desk.result("get_node", &json!({ "id": id }));
+                let code = desk.result("get_code", &json!({ "format": "jsx", "id": id }));
+                json!([node, code["jsx"]])
+            })
+            .collect();
+        let variables = desk.result("variables", &json!({ "action": "list" }));
+        let collections = desk.result("variables", &json!({ "action": "list_collections" }));
+        json!([layers, variables, collections])
+    };
+    let before = looks();
+    let text = before.to_string();
+    for part in [
+        "Theme",
+        "Light",
+        "Dark",
+        "Surface",
+        "Ink",
+        "mode={dark}",
+        "Space/small",
+        "boundVariables",
+    ] {
+        assert!(text.contains(part), "no {part} in {text}");
+    }
+    let path = desk.folder.join("Reference.fig");
+    desk.result("document", &json!({ "action": "save", "path": path }));
+    desk.result("document", &json!({ "action": "close" }));
+    desk.result("document", &json!({ "action": "open", "path": path }));
+    same("", &before, &looks());
+}
+
+/// What a `.fig` file says of a layer, a variable and a mode that said nothing about it.
+const SAID_BY_THE_FILE: [&str; 3] = ["layoutDirection", "scopes", "sortPosition"];
+/// The same in the JSX of a text.
+const FEATURES: &str = " fontFeatures={{ liga: true, calt: true }}";
+
+/// Fails at the first difference. A `.fig` file holds its numbers in 32 bits, so that is how they are compared.
+fn same(at: &str, before: &Value, after: &Value) {
+    match (before, after) {
+        (Value::Object(a), Value::Object(b)) => {
+            for (key, value) in a {
+                let found = b.get(key).unwrap_or(&Value::Null);
+                same(&format!("{at}.{key}"), value, found);
+            }
+            let new = b
+                .keys()
+                .find(|key| !a.contains_key(*key) && !SAID_BY_THE_FILE.contains(&key.as_str()));
+            assert_eq!(new, None, "{at} says more: {after}");
+        }
+        (Value::String(a), Value::String(b)) => {
+            assert_eq!(*a, b.replace(FEATURES, ""), "{at}");
+        }
+        (Value::Array(a), Value::Array(b)) => {
+            assert_eq!(a.len(), b.len(), "{at}: {before} then {after}");
+            for (place, (a, b)) in a.iter().zip(b).enumerate() {
+                same(&format!("{at}[{place}]"), a, b);
+            }
+        }
+        (Value::Number(a), Value::Number(b)) => {
+            #[expect(clippy::cast_possible_truncation, reason = "as the file does")]
+            let bits =
+                |number: &serde_json::Number| number.as_f64().map(|one| (one as f32).to_bits());
+            assert_eq!(bits(a), bits(b), "{at}: {a} then {b}");
+        }
+        _ => assert_eq!(before, after, "{at}"),
+    }
+}
+
 const WINDOW: &str = "window";
 
 #[test]
 fn calls_of_agents() {
-    let scenes: [(&str, fn()); 19] = [
+    let scenes: [(&str, fn()); 21] = [
         ("silent", a_silent_network_does_not_hold_the_window),
         ("font", a_call_waits_for_its_font_and_keeps_its_place),
         ("twice", a_call_is_not_done_twice_for_a_font_of_the_document),
@@ -1274,6 +1477,11 @@ fn calls_of_agents() {
         ("write", a_save_does_not_hold_the_window),
         ("write fails", a_save_that_fails_is_told),
         ("write, close", a_close_waits_for_its_file),
+        ("two agents", two_agents_take_back_their_own_work),
+        (
+            "reference",
+            the_examples_of_the_documentation_come_back_from_their_file,
+        ),
     ];
     let only = std::env::var("CALLS_ONLY").unwrap_or_default();
     let window = std::thread::Builder::new()

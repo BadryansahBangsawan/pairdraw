@@ -867,6 +867,21 @@ fn a_typed_zoom_is_kept_by_a_press_beside_its_card() {
     assert_eq!(browser.get_zoom_percent(), 60);
 }
 
+/// Someone who never opened the left panel meets the canvas on its own, as in the web app; what
+/// they choose is kept.
+fn a_new_user_starts_with_the_left_panel_closed() {
+    let start = |storage: LocalStorage| {
+        pairdraw_desktop::open_headless_first_run(1440.0, 900.0, AppTheme::Light, storage)
+            .expect("open");
+        window().global::<Frame>().get_left_open()
+    };
+    assert!(!start(LocalStorage::memory()), "nothing stored yet");
+    let opened = serde_json::json!({ "workspace": { "layersOpen": true } }).to_string();
+    let mut storage = LocalStorage::memory();
+    storage.set(app_documents::preferences::STORAGE_KEY, &opened);
+    assert!(start(storage), "it was opened before");
+}
+
 /// Shift+Tab goes back to the field before, and what is typed then stays out of the one left.
 fn shift_tab_leaves_a_number_field() {
     open_with((1440.0, 900.0), LocalStorage::memory());
@@ -1358,6 +1373,10 @@ fn frame() {
         (
             "a_typed_zoom_is_kept_by_a_press_beside_its_card",
             a_typed_zoom_is_kept_by_a_press_beside_its_card,
+        ),
+        (
+            "a_new_user_starts_with_the_left_panel_closed",
+            a_new_user_starts_with_the_left_panel_closed,
         ),
         (
             "shift_tab_leaves_a_number_field",

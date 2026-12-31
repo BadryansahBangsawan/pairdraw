@@ -1652,10 +1652,30 @@ pub fn open_headless_session(
         (width, height),
         theme,
         storage,
+        true,
     )?;
     if let Some(view) = view {
         window.shell.borrow().keep_left_panel_view(&view);
     }
+    shell::windows::reset(None);
+    CLOSED_HEADLESS.with(|closed| closed.borrow_mut().clear());
+    HEADLESS_EXITED.set(false);
+    shell::windows::register(window);
+    refresh_headless();
+    Ok(())
+}
+
+/// [`open_headless_session`] as the app itself starts over `storage`, for a test of what a new
+/// user meets: nothing is taken as opened.
+pub fn open_headless_first_run(
+    width: f64,
+    height: f64,
+    theme: ui_theme::theme::AppTheme,
+    storage: storage::LocalStorage,
+) -> Result<(), String> {
+    init_testing_backend()?;
+    let label = shell::windows::MAIN_WINDOW_LABEL;
+    let window = build_headless_window(label, None, (width, height), theme, storage, false)?;
     shell::windows::reset(None);
     CLOSED_HEADLESS.with(|closed| closed.borrow_mut().clear());
     HEADLESS_EXITED.set(false);
@@ -1671,6 +1691,7 @@ fn build_headless_window(
     (width, height): (f64, f64),
     theme: ui_theme::theme::AppTheme,
     storage: storage::LocalStorage,
+    panel_opened: bool,
 ) -> Result<shell::windows::EditorWindow, String> {
     let window = Rc::new(MainWindow::new().map_err(|error| format!("window: {error}"))?);
     // The testing backend has no native menu bar; the shortcuts reach the canvas instead.
@@ -1701,6 +1722,14 @@ fn build_headless_window(
         ui_theme::accent::DEFAULT_ACCENT,
         Box::new(shell::NoFilePicker),
     );
+    // A session stands for someone who has opened the left panel, unless its storage says otherwise;
+    // the app itself starts with it closed.
+    let storage = |key: &str| workspace.borrow().storage.get(key).unwrap_or_default();
+    let chose = storage(app_documents::preferences::STORAGE_KEY).contains("layersOpen")
+        || storage("pairdraw:editor-layout").contains("layersOpen");
+    if panel_opened && !chose {
+        window.global::<Panels>().set_open(true);
+    }
     // Headless sessions never touch the user's real OS pasteboard.
     shell.borrow_mut().u6.os_clipboard = Box::new(clipboard::MemoryOsClipboard::new());
     // Nor the icon services: they answer through the HTTP source a session was given.
@@ -1742,7 +1771,7 @@ impl shell::windows::WindowHost for HeadlessHost {
         let theme =
             ui_theme::theme::AppTheme::from_name(&workspace::read_preferences(&storage).theme)
                 .unwrap_or(ui_theme::theme::AppTheme::Dark);
-        let window = build_headless_window(label, None, size, theme, storage)?;
+        let window = build_headless_window(label, None, size, theme, storage, true)?;
         if let Some(front) = front {
             let stores = front.workspace.borrow().stores();
             window.workspace.borrow_mut().use_stores(stores);

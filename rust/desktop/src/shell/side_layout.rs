@@ -85,6 +85,14 @@ pub fn parse_panel_places(text: Option<&str>) -> PanelPlaces {
     }
 }
 
+/// Whether the preferences leave the left panel open: closed unless it was opened.
+fn opened(preferences: &Value) -> bool {
+    let open = preferences
+        .get("workspace")
+        .and_then(|workspace| workspace.get("layersOpen"));
+    open.and_then(Value::as_bool) == Some(true)
+}
+
 /// The web app kept whether its left panel stood open in the preferences (`workspace.layersOpen`,
 /// closed unless opened); here the layout says so, where nothing means open. A takeover calls this
 /// once it has brought the preferences.
@@ -434,7 +442,7 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
         side.set_sidebar_width(layers as f32);
         let places = parse_panel_places(stored.as_deref());
         let frame = window.global::<Frame>();
-        frame.set_left_open(places.left_open);
+        frame.set_left_open(places.left_open && opened(&workspace.preferences.preferences));
         frame.set_right_open(places.right_open);
         frame.set_right_width(places.right_width as f32);
         side.set_pages_share(stored_pages_share(&workspace.storage) as f32);

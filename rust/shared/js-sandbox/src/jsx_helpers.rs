@@ -721,14 +721,30 @@ fn texture<'js>(ctx: &Ctx<'js>, args: Rest<Value<'js>>) -> rquickjs::Result<Valu
     )?))
 }
 
+/// The two kinds of handle, tagged with the symbols the TypeScript helpers use: a symbol key stays
+/// out of the JSON tree, and the app's render wrapper reads it to write `$var` and `$mode`.
+const VARIABLE_TAG: &str = "Symbol.for('pairdraw.variable')";
+const MODE_TAG: &str = "Symbol.for('pairdraw.variable-mode')";
+
+fn handle<'js>(
+    ctx: &Ctx<'js>,
+    tag: &str,
+    entries: &[(&str, Value<'js>)],
+) -> rquickjs::Result<Object<'js>> {
+    let handle = object(ctx, entries)?;
+    handle.set(ctx.eval::<Value, _>(tag)?, true)?;
+    Ok(handle)
+}
+
 fn design_var<'js>(ctx: &Ctx<'js>, args: Rest<Value<'js>>) -> rquickjs::Result<Value<'js>> {
     let first = arg(&args, 0).unwrap_or_else(|| Value::new_undefined(ctx.clone()));
     match arg(&args, 1).filter(|value| !value.is_undefined()) {
-        Some(name) => Ok(Value::from(object(
+        Some(name) => Ok(Value::from(handle(
             ctx,
+            VARIABLE_TAG,
             &[("name", name), ("collection", first)],
         )?)),
-        None => Ok(Value::from(object(ctx, &[("name", first)])?)),
+        None => Ok(Value::from(handle(ctx, VARIABLE_TAG, &[("name", first)])?)),
     }
 }
 
@@ -737,8 +753,9 @@ fn design_mode<'js>(ctx: &Ctx<'js>, args: Rest<Value<'js>>) -> rquickjs::Result<
     // returns (`designMode('Twin', -'Mode 1')` carries NaN, which JSON writes as null).
     let collection = arg(&args, 0).unwrap_or_else(|| Value::new_undefined(ctx.clone()));
     let name = arg(&args, 1).unwrap_or_else(|| Value::new_undefined(ctx.clone()));
-    Ok(Value::from(object(
+    Ok(Value::from(handle(
         ctx,
+        MODE_TAG,
         &[("name", name), ("collection", collection)],
     )?))
 }
@@ -775,8 +792,9 @@ fn define_vars<'js>(ctx: &Ctx<'js>, args: Rest<Value<'js>>) -> rquickjs::Result<
             let Ok((name, _)) = item else { continue };
             handles.set(
                 name.as_str(),
-                object(
+                handle(
                     ctx,
+                    VARIABLE_TAG,
                     &[
                         ("name", string(ctx, &name)),
                         ("collection", Value::from(definition.clone())),
@@ -895,8 +913,9 @@ fn define_mode<'js>(ctx: &Ctx<'js>, args: Rest<Value<'js>>) -> rquickjs::Result<
         modes.len(),
         object(ctx, &[("name", string(ctx, &name)), ("values", values)])?,
     )?;
-    Ok(Value::from(object(
+    Ok(Value::from(handle(
         ctx,
+        MODE_TAG,
         &[
             ("name", string(ctx, &name)),
             ("collection", Value::from(collection)),

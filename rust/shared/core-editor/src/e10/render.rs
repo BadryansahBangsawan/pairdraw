@@ -144,8 +144,11 @@ pub fn render_design_jsx_reply(
     let Some(code) = json_text(&parsed, "ok") else {
         return Err("Error: invalid engine reply".to_owned());
     };
+    // The sandbox's JSON drops the symbol that marks a `defineVars`/`designVar` handle, so the
+    // wrapper writes the `$var`/`$mode` the renderer reads. The walk keeps its own stack, so
+    // deep trees cost no recursion here.
     let wrapped = format!(
-        "(() => {{ const __pdHex = (s) => {{ let h = \"\"; for (let i = 0; i < s.length; i++) {{ const v = s.charCodeAt(i).toString(16); h += \"0000\".slice(v.length) + v; }} return h; }}; try {{ {code} }} catch (e) {{ let isErr = 0; let name = \"\"; let message = \"\"; if (e instanceof Error) {{ isErr = 1; name = String(e.name == null ? \"\" : e.name); message = String(e.message == null ? \"\" : e.message); if (typeof __jsx_v8_message === \"function\") {{ try {{ message = __jsx_v8_message(e, message); }} catch (_) {{}} }} }} else {{ message = String(e); }} throw new Error(String.fromCharCode(0xFDD4) + isErr + \"|\" + __pdHex(name) + \"|\" + __pdHex(message)); }} }})()"
+        "(() => {{ const __pdMark = (tree) => {{ const open = [tree]; const seen = new Set(); while (open.length) {{ const value = open.pop(); if (value === null || typeof value !== \"object\" || seen.has(value)) continue; seen.add(value); if (value[Symbol.for(\"pairdraw.variable\")]) value.$var = value.name; if (value[Symbol.for(\"pairdraw.variable-mode\")]) value.$mode = value.name; for (const key in value) open.push(value[key]); }} return tree; }}; const __pdHex = (s) => {{ let h = \"\"; for (let i = 0; i < s.length; i++) {{ const v = s.charCodeAt(i).toString(16); h += \"0000\".slice(v.length) + v; }} return h; }}; try {{ return __pdMark((() => {{ {code} }})()); }} catch (e) {{ let isErr = 0; let name = \"\"; let message = \"\"; if (e instanceof Error) {{ isErr = 1; name = String(e.name == null ? \"\" : e.name); message = String(e.message == null ? \"\" : e.message); if (typeof __jsx_v8_message === \"function\") {{ try {{ message = __jsx_v8_message(e, message); }} catch (_) {{}} }} }} else {{ message = String(e); }} throw new Error(String.fromCharCode(0xFDD4) + isErr + \"|\" + __pdHex(name) + \"|\" + __pdHex(message)); }} }})()"
     );
     let reply = sandbox
         .render_design_jsx(&wrapped, None, Some(timeout))

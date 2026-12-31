@@ -309,3 +309,57 @@ fn strokes_set_the_layer_line_fields() {
     assert_eq!(cap, Some(Some("NONE")));
     assert!(matches!(node.fills, Field::Value(_)));
 }
+
+/// A file can nest thousands of layers, and each is placed against its parent's world matrix.
+#[test]
+fn deep_world_matrices_cost_their_depth_and_end_at_a_cycle() {
+    let mut g = graph();
+    let mut chain = vec![id("0:2")];
+    for _ in 0..4000 {
+        let parent = chain.last().cloned().unwrap_or_else(|| panic!("no parent"));
+        chain.push(ok(g.create_node("FRAME", &parent, &patch(r#"{"x":1}"#))));
+    }
+    let world_x = |g: &Graph, node: &JsString| {
+        let node = g.node(node).unwrap_or_else(|| panic!("no node"));
+        g.world_matrix_of(node)[2]
+    };
+    let started = std::time::Instant::now();
+    for (depth, node) in chain.iter().enumerate() {
+        assert_eq!(world_x(&g, node), depth as f64);
+    }
+    let took = started.elapsed();
+    assert!(took.as_secs() < 10, "{took:?}");
+
+    // A layer that is its own ancestor, far down: each of the loop is counted once.
+    let (top, bottom) = (chain[1].clone(), chain[100].clone());
+    if let Some(node) = g.node_mut(&top) {
+        node.parent_id = Field::Value(Some(bottom.clone()));
+    }
+    assert_eq!(world_x(&g, &bottom), 100.0);
+}
+
+/// A file of nested groups has each of them fitted once, however many are asked about.
+#[test]
+fn deep_groups_are_fitted_without_walking_up_from_each_again() {
+    let mut g = graph();
+    let mut groups = vec![ok(g.create_node(
+        "GROUP",
+        &id("0:2"),
+        &NodePatch::default(),
+    ))];
+    for _ in 1..6000 {
+        let parent = groups
+            .last()
+            .cloned()
+            .unwrap_or_else(|| panic!("no parent"));
+        groups.push(ok(g.create_node("GROUP", &parent, &NodePatch::default())));
+    }
+    let mut fits = 0.0;
+    let started = std::time::Instant::now();
+    ok(g.fit_enclosing_groups(&groups, &mut fits));
+    let took = started.elapsed();
+    // Innermost first: each is empty once the one in it is gone.
+    assert_eq!(fits, 6000.0);
+    assert!(groups.iter().all(|group| g.node(group).is_none()));
+    assert!(took.as_secs() < 10, "{took:?}");
+}

@@ -105,7 +105,7 @@ pub fn local_transform_from_world(
 
 // --- Graph readers of `coordinate.ts` (slice S2) ---------------------------------------------
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::{Graph, Layers, kind_of, truthy_id};
 use crate::matrix::{IDENTITY, invert, map_point};
@@ -153,17 +153,29 @@ pub fn js_max(a: f64, b: f64) -> f64 {
     }
 }
 
+/// The depth past which `world_matrix_in` looks for a cycle in a set.
+const SHORT_CHAIN: usize = 32;
+
 /// `getWorldMatrix(node, graph)` (coordinate.ts:7) over a node table; a parent cycle ends the walk.
 pub fn world_matrix_in(nodes: &Layers, node: &SceneNode) -> Mat3 {
     let mut chain: Vec<&SceneNode> = Vec::new();
-    let mut visited: Vec<Option<&JsString>> = Vec::new();
+    // Searched along the chain while it is short, as most are; a long one in a set, or a walk
+    // costs the square of its depth and a file of nested groups the cube.
+    let mut long: HashSet<Option<&JsString>> = HashSet::new();
     let mut current = Some(node);
     while let Some(n) = current {
         let id = n.id.value();
-        if visited.contains(&id) {
+        let seen = if chain.len() < SHORT_CHAIN {
+            chain.iter().any(|n| n.id.value() == id)
+        } else {
+            if long.is_empty() {
+                long.extend(chain.iter().map(|n| n.id.value()));
+            }
+            !long.insert(id)
+        };
+        if seen {
             break;
         }
-        visited.push(id);
         chain.push(n);
         let Some(parent) = truthy_id(&n.parent_id) else {
             break;

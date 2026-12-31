@@ -1,6 +1,8 @@
 //! Group and boolean fitting (`group-bounds.ts`, slice S2): a group's box around its layers, and
 //! refitting the groups around moved layers with undo and redo.
 
+use std::collections::HashSet;
+
 use indexmap::IndexMap;
 
 use super::coordinate::Bounds;
@@ -146,19 +148,31 @@ impl Graph {
     /// parents, innermost first.
     fn fitted_ancestors(&self, parent_ids: &[JsString]) -> Vec<JsString> {
         let mut found: IndexMap<JsString, f64> = IndexMap::new();
+        // A walk that reaches a holder found before ends there, as everything above it is in
+        // already: a file of nested groups walked from each costs the cube of its depth. In a
+        // loop of parents a depth depends on where the walk began, so from then on each is whole.
+        let mut looped = false;
         for parent in parent_ids {
             let mut chain: Vec<JsString> = Vec::new();
+            let mut seen: HashSet<JsString> = HashSet::new();
+            let mut above = 0.0;
             let mut node = self.nodes.get(parent);
             while let Some(n) = node.filter(|n| is_fitted(n)) {
-                if chain.contains(&key(n)) {
+                let id = key(n);
+                if !looped && let Some(depth) = found.get(&id) {
+                    above = *depth;
                     break;
                 }
-                chain.push(key(n));
+                if !seen.insert(id.clone()) {
+                    looped = true;
+                    break;
+                }
+                chain.push(id);
                 node = truthy_id(&n.parent_id).and_then(|id| self.nodes.get(id));
             }
             let len = chain.len();
             for (index, id) in chain.into_iter().enumerate() {
-                let depth = (len - index) as f64;
+                let depth = above + (len - index) as f64;
                 let entry = found.entry(id).or_insert(0.0);
                 *entry = entry.max(depth);
             }

@@ -381,7 +381,10 @@ impl Default for DesktopMcpBridge {
             next_display: 1,
             id_prefix: String::new(),
             browser_clipboard: std::rc::Rc::new(std::cell::RefCell::new(
-                crate::clipboard::DesktopClipboard::new(),
+                crate::clipboard::DesktopClipboard {
+                    of_agent: true,
+                    ..Default::default()
+                },
             )),
             went_to: None,
             writes: None,

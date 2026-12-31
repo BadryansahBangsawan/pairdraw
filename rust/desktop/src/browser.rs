@@ -43,7 +43,7 @@ use crate::shell::canvas_input::drops::{bring_back, place_files};
 use url::Url;
 
 use crate::App;
-use crate::clipboard::{DesktopClipboard, run_paste_html};
+use crate::clipboard::{DesktopClipboard, run_paste_html, too_deep_here};
 
 /// On macOS, the browser window's own website data store: sixteen bytes, persistent, and not the editor's.
 pub const BROWSER_DATA_STORE: [u8; 16] = *b"pairdraw-browser";
@@ -709,6 +709,11 @@ impl BrowserCanvas for AppBrowserCanvas<'_> {
         cx: f64,
         cy: f64,
     ) -> Result<(), String> {
+        if self.clipboard.of_agent
+            && let Some(refused) = too_deep_here(self.app, 1)
+        {
+            return Err(refused);
+        }
         let files: Vec<PlacedFile> = files
             .iter()
             .filter(|file| is_importable_raster(&file.mime_type))
@@ -723,6 +728,9 @@ impl BrowserCanvas for AppBrowserCanvas<'_> {
 
     fn paste_web_clipboard_html(&mut self, html: &str) -> Result<bool, String> {
         let (handled, (_prompt, _notices)) = run_paste_html(self.app, self.clipboard, html, None)?;
+        if let Some(refused) = self.clipboard.refused.take() {
+            return Err(refused);
+        }
         if handled {
             self.app.dirty = true;
         }

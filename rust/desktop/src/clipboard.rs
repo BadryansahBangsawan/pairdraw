@@ -26,6 +26,7 @@ use app_clipboard::{
     Thrown, Vector, WebCaptureInfo, WebCaptureRead, WebClipboardSupport, format_count_en,
 };
 use app_editor_extras::place::files::{IMPORTABLE_RASTER_TYPES, PlacedFile, place_image_file};
+use core_editor::nesting;
 use dom_css_import::{DesignDocument, DesignElement, DesignNode, StyleMap};
 use scene_graph::scene::Graph;
 use scene_graph::scene::transfer::{
@@ -555,6 +556,10 @@ pub struct DesktopClipboard {
     pub pending_paste: Option<PendingPaste>,
     /// Why the paste that just ran brought nothing, for the notice the flow leaves out.
     pub problem: Option<NoticeKind>,
+    /// An agent's import, which nests layers no deeper than any other of its tools.
+    pub of_agent: bool,
+    /// Why such an import was refused.
+    pub refused: Option<String>,
     pub uuid_seq: u64,
     /// What of the canvas the panels, islands and dock float over, as the shell last saw it: a paste
     /// lands in what they leave free.
@@ -679,6 +684,13 @@ pub(crate) fn resolve_paste_target(app: &App) -> JsString {
         .and_then(Option::as_ref)
         .cloned()
         .unwrap_or_else(|| page_id.clone())
+}
+
+/// Why an agent may not bring `levels` of layers to where a paste goes.
+pub(crate) fn too_deep_here(app: &App, levels: usize) -> Option<String> {
+    let graph = app.document.graph();
+    let above = nesting::level_of(&resolve_paste_target(app), |id| graph.node(id));
+    nesting::too_deep(above + levels)
 }
 
 fn parent_canvas_origin(g: &Graph, parent_id: &JsString, page_id: &JsString) -> (f64, f64) {
@@ -1201,6 +1213,12 @@ impl ClipboardHost for DesktopClipboardHost<'_> {
             .unwrap_or_default();
         if roots.is_empty() {
             return Ok(Vec::new());
+        }
+        if self.clipboard.of_agent {
+            self.clipboard.refused = too_deep_here(self.app, nesting::deepest(source.nodes()));
+            if let Some(refused) = &self.clipboard.refused {
+                return Err(Thrown::error(refused.clone()));
+            }
         }
         if let (Some(name), [only]) = (name, roots.as_slice()) {
             let _ = source.update_node(

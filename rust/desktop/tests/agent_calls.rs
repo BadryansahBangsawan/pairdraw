@@ -12,6 +12,8 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::thread::ThreadId;
 use std::time::{Duration, Instant};
 
+use app_browser::webview::{ScriptRequest, Webview, WebviewChannel};
+use core_editor::nesting::deepest;
 use core_web_font::{
     FetchError, FetchInit, FetchResponse, RecordedFontFetch, UreqFetch, WebFontFetch,
 };
@@ -32,6 +34,7 @@ use serde_json::{Value, json};
 use slint::ComponentHandle as _;
 use slint::winit_030::winit::event::{DeviceId, ElementState, MouseButton, WindowEvent};
 use ui_theme::theme::AppTheme;
+use web_capture::clipboard::encode_web_capture_clipboard;
 
 /// The least a Mac gives the thread of the window.
 const STACK: usize = 8 << 20;
@@ -939,6 +942,140 @@ fn a_call_that_fails_leaves_the_document_as_it_was() {
     assert_eq!((layers(), steps()), (before.0, before.1 + 1));
 }
 
+/// A page of the built-in browser whose element holds 40 others in one another.
+struct DeepPage;
+
+impl Webview for DeepPage {
+    fn open(&self, _: &str) -> Result<(), String> {
+        Ok(())
+    }
+    fn navigate(&self, _: &str) -> Result<(), String> {
+        Ok(())
+    }
+    fn back(&self) -> Result<(), String> {
+        Ok(())
+    }
+    fn forward(&self) -> Result<(), String> {
+        Ok(())
+    }
+    fn reload(&self) -> Result<(), String> {
+        Ok(())
+    }
+    fn set_zoom(&self, _: f64) -> Result<(), String> {
+        Ok(())
+    }
+    fn set_device(&self, _: f64, _: f64) -> Result<(), String> {
+        Ok(())
+    }
+    fn close(&self) -> Result<(), String> {
+        Ok(())
+    }
+    fn evaluate(&self, _: &ScriptRequest) -> Result<Value, String> {
+        let mut root = Value::Null;
+        for level in 0..40 {
+            let side = format!("{}px", 100 + level);
+            let color = format!("rgb({level}, 0, 0)");
+            let style = json!({ "display": "block", "width": side, "height": side, "padding-top": "1px", "background-color": color });
+            let children: Vec<Value> = (!root.is_null()).then_some(root).into_iter().collect();
+            root = json!({ "type": "element", "tagName": "div", "attrs": {}, "computedStyle": style, "children": children });
+        }
+        let capture = json!({
+            "format": "pairdraw/web-capture", "version": 1, "scope": "element",
+            "source": { "url": "https://example.com/", "title": "Deep" },
+            "capturedAt": "2026-01-01T00:00:00.000Z",
+            "viewport": { "width": 800, "height": 600, "devicePixelRatio": 1 },
+            "root": root, "fonts": [], "truncated": false,
+        });
+        Ok(json!(encode_web_capture_clipboard(&capture).html))
+    }
+    fn screenshot(&self, _: &str) -> Result<Value, String> {
+        Ok(json!(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        ))
+    }
+    fn listen(
+        &self,
+        _: WebviewChannel,
+        _: Box<dyn FnMut(Value) + 'static>,
+    ) -> Result<Box<dyn FnOnce()>, String> {
+        Ok(Box::new(|| {}))
+    }
+    fn schedule(&self, _: f64, _: Box<dyn FnOnce() + 'static>) -> Box<dyn FnOnce()> {
+        Box::new(|| {})
+    }
+}
+
+/// Every tool that makes or moves layers keeps to the same depth, not only `render`.
+fn no_tool_nests_layers_deeper_than_400() {
+    let _net = recorded();
+    let desk = Desk::open("levels");
+    {
+        let shell = shell();
+        let shell = shell.borrow();
+        let browser = shell.browser_hub();
+        browser.set_webview(Rc::new(DeepPage));
+        browser.state.borrow_mut().open = true;
+    }
+    let ask = |name: &str, args: Value| desk.answers(&desk.tool("a", name, &args));
+    let ok = |name: &str, args: Value| {
+        let reply = ask(name, args.clone());
+        assert_eq!(reply["ok"], true, "{name} {args}: {reply}");
+        reply["result"].clone()
+    };
+    let frames = "(() => { let e = <Frame w={10} h={10} />; for (let i = 1; i < 400; i++) e = <Frame>{e}</Frame>; return e; })()";
+    let deep = ok("render", json!({ "jsx": frames }))["id"].clone();
+    let jsx = "<Frame name=\"Card\" w={9} h={9}><Rectangle w={5} h={5} /></Frame>";
+    let card = ok("render", json!({ "jsx": jsx }))["id"].clone();
+    let (parent, count) = {
+        let app = headless_app().expect("app");
+        let app = app.borrow();
+        let graph = app.document.graph();
+        let mut parent = scene_graph::types::JsString::from(deep.as_str().expect("an id"));
+        // The lowest frame.
+        for _ in 0..399 {
+            parent = graph.get_children(&parent)[0].clone();
+        }
+        (parent.spelled(), layers())
+    };
+    let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><g><rect width="5" height="5"/><rect width="3" height="5"/></g></svg>"#;
+    let html = r#"<div style="width:9px;height:9px"><div style="width:5px;height:5px;background:red"></div></div>"#;
+    let mut taken = Vec::new();
+    for (name, args) in [
+        ("render", json!({ "jsx": jsx, "parent_id": parent })),
+        ("reparent_node", json!({ "id": card, "parent_id": parent })),
+        ("reparent_node", json!({ "id": deep, "parent_id": card })),
+        (
+            "import",
+            json!({ "format": "svg", "source": svg, "parent_id": parent }),
+        ),
+        (
+            "import",
+            json!({ "format": "code", "source": html, "parent_id": parent }),
+        ),
+        ("group_nodes", json!({ "ids": [deep, card] })),
+        ("browser", json!({ "action": "element" })),
+        (
+            "browser",
+            json!({ "action": "screenshot_to_canvas", "kind": "visible" }),
+        ),
+    ] {
+        // A call that is taken back leaves nothing selected, and the browser imports into what is.
+        ok("selection", json!({ "action": "set", "ids": [parent] }));
+        let reply = ask(name, args.clone());
+        if !error_of(&reply).contains("400 is the most") || layers() != count {
+            let app = headless_app().expect("app");
+            let levels = deepest(app.borrow().document.graph().nodes());
+            taken.push(format!("{levels} levels: {name} {args}: {reply}"));
+        }
+    }
+    assert!(taken.is_empty(), "{taken:#?}");
+    // Where there is room they go on.
+    ok("selection", json!({ "action": "set", "ids": [card] }));
+    ok("browser", json!({ "action": "element" }));
+    assert!(layers() > count + 30, "{}", layers());
+    desk.never_stood_still();
+}
+
 /// The layers a script makes are worked out beside the window.
 fn a_long_script_does_not_hold_the_window() {
     let _net = recorded();
@@ -1117,7 +1254,7 @@ const WINDOW: &str = "window";
 
 #[test]
 fn calls_of_agents() {
-    let scenes: [(&str, fn()); 18] = [
+    let scenes: [(&str, fn()); 19] = [
         ("silent", a_silent_network_does_not_hold_the_window),
         ("font", a_call_waits_for_its_font_and_keeps_its_place),
         ("twice", a_call_is_not_done_twice_for_a_font_of_the_document),
@@ -1131,6 +1268,7 @@ fn calls_of_agents() {
         ("scripts", no_script_of_an_agent_ends_or_holds_the_app),
         ("deep", a_design_nested_too_deep_is_refused),
         ("fails", a_call_that_fails_leaves_the_document_as_it_was),
+        ("levels", no_tool_nests_layers_deeper_than_400),
         ("long", a_long_script_does_not_hold_the_window),
         ("picture", a_picture_is_not_fetched_from_this_computer),
         ("write", a_save_does_not_hold_the_window),

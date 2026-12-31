@@ -22,6 +22,14 @@ pub fn end_process(status: i32) -> ! {
 /// Starts a thread that draws beside the window, so that a test program can wait for it before it leaves. It has as much
 /// stack as the window: what a tab can open, it can read.
 pub(crate) fn spawn_drawing(run: impl FnOnce() + Send + 'static) -> std::io::Result<()> {
+    spawn_with_stack(crate::stack::BYTES, run)
+}
+
+/// [`spawn_drawing`] with `stack` bytes to go deep in.
+pub(crate) fn spawn_with_stack(
+    stack: usize,
+    run: impl FnOnce() + Send + 'static,
+) -> std::io::Result<()> {
     struct Done;
     impl Drop for Done {
         fn drop(&mut self) {
@@ -33,7 +41,7 @@ pub(crate) fn spawn_drawing(run: impl FnOnce() + Send + 'static) -> std::io::Res
     }
     DRAWING.fetch_add(1, Ordering::SeqCst);
     let started = std::thread::Builder::new()
-        .stack_size(crate::stack::BYTES)
+        .stack_size(stack)
         .spawn(move || {
             // Asked for first, so it goes last: after the fonts this thread keeps for itself.
             DONE.with(|_| ());

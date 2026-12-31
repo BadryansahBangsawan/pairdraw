@@ -5,6 +5,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use core_editor::later;
 use desktop_services::close::{CloseChoice, CloseResult, confirm_document_close};
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
@@ -12,7 +13,7 @@ use super::dialogs::Ask;
 use super::saving::Written;
 use super::{Shell, ToastTone, home_lists, text, text_or};
 use crate::workspace::CloseRequest;
-use crate::{HomeUi, MainWindow, RecentEntry, TabData};
+use crate::{HomeUi, MainWindow, RecentEntry, TabData, imported};
 
 /// `RECENT_FILES_SORTS` with their `files.sortBy*` labels.
 const SORTS: [(&str, &str, &str); 3] = [
@@ -424,10 +425,8 @@ impl Shell {
     /// the error as a toast.
     pub fn open_path(&mut self, path: &str) {
         self.close_damaged();
-        if let Err(error) = self.try_open_path(path, None)
-            && !self.explain_unopened(path)
-        {
-            self.toast(&error, ToastTone::Error);
+        if let Err(error) = self.try_open_path(path, None) {
+            self.say_unopened(path, &error);
         }
     }
 
@@ -634,14 +633,28 @@ impl Shell {
         session: Option<&str>,
     ) -> Result<Result<String, serde_json::Value>, String> {
         let shown = super::windows::document_tab(&self.workspace.borrow(), path);
+        let elsewhere = super::windows::other_document_window(self.window_label(), path);
+        // The call comes back once another thread has read the file; nothing was done yet.
+        let file = if shown.is_none() && elsewhere.is_none() && imported::is_imported(path) {
+            let asked = path.to_owned();
+            match later::need(format!("file {path}"), move || imported::read(&asked)) {
+                Some(read) => Some(read?),
+                None if later::lacks() => return Err(crate::mcp::WAITS.to_owned()),
+                None => {
+                    let name = app_documents::files::document_name_from_fig_path(path);
+                    return Err(app_documents::registry::still_loading(&name));
+                }
+            }
+        } else {
+            None
+        };
+        later::go_through();
         if let Some(tab) = shown {
             self.leave_document_for(&tab);
             self.workspace.borrow_mut().switch_tab(&tab);
             return Ok(Ok(tab));
         }
-        if let Some((window, tab)) =
-            super::windows::other_document_window(self.window_label(), path)
-        {
+        if let Some((window, tab)) = elsewhere {
             let target = {
                 let mut shell = window
                     .shell
@@ -657,7 +670,10 @@ impl Shell {
             return Ok(Err(target));
         }
         self.leave_document();
-        let tab = self.workspace.borrow_mut().open_path(path)?;
+        let tab = match &file {
+            Some(file) => self.workspace.borrow_mut().open_imported(path, file)?,
+            None => self.workspace.borrow_mut().open_path(path)?,
+        };
         self.offer_recovered(&tab, path);
         Ok(Ok(tab))
     }

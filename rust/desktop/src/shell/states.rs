@@ -3,14 +3,15 @@
 //! page, the first steps, no internet, a new version, the wide-gamut notice (`ColorSpaceBanner.vue`) and the
 //! About window.
 
-use std::cell::Cell;
-use std::rc::Rc;
+use std::cell::{Cell, RefCell};
+use std::rc::{Rc, Weak};
 use std::time::Duration;
 
 use slint::ComponentHandle as _;
 
 use super::language::native;
 use super::{Shell, ToastTone, text_or};
+use crate::imported;
 use crate::{MainWindow, StatesUi};
 
 /// From this size on a file takes long enough to read that the window says what it is doing.
@@ -157,6 +158,21 @@ pub(super) fn after_a_picture(drawn: Rc<Cell<bool>>, times: u32, next: impl FnOn
     });
 }
 
+/// Calls `next` once the file of `tab` is read.
+fn when_read(
+    shell: Weak<RefCell<Shell>>,
+    tab: String,
+    next: impl FnOnce(&mut Shell, &str) + 'static,
+) {
+    let Some(open) = shell.upgrade() else { return };
+    let read = open.borrow().workspace.borrow_mut().is_read(&tab);
+    if read {
+        next(&mut open.borrow_mut(), &tab);
+    } else {
+        slint::Timer::single_shot(LOADING_FRAME, move || when_read(shell, tab, next));
+    }
+}
+
 impl Shell {
     /// Whether large files open behind the loading screen. The app's windows turn it on; tools
     /// and tests that read the document at once leave it off.
@@ -170,6 +186,10 @@ impl Shell {
     }
 
     pub(super) fn opens_slowly(&self, path: &str) -> bool {
+        // A file of another format is read beside the window, whatever its size.
+        if imported::is_imported(path) {
+            return true;
+        }
         self.loading_screen
             && std::fs::metadata(path).is_ok_and(|file| file.len() >= LARGE_FILE_BYTES)
     }
@@ -186,11 +206,9 @@ impl Shell {
         let shell = self.self_ref.clone();
         let (path, recent) = (path.to_owned(), recent.map(str::to_owned));
         after_a_picture(Rc::clone(&self.drawn), LOADING_FRAMES, move || {
-            if let Some(shell) = shell.upgrade() {
-                shell
-                    .borrow_mut()
-                    .finish_loading(&tab, &path, recent.as_deref());
-            }
+            when_read(shell, tab, move |shell, tab| {
+                shell.finish_loading(tab, &path, recent.as_deref());
+            });
         });
         Ok(())
     }
@@ -213,11 +231,20 @@ impl Shell {
                         self.workspace.borrow_mut().forget_recent(&[id.to_owned()]);
                         self.home_open_error = error;
                     }
-                    None if self.explain_unopened(path) => {}
-                    None => self.toast(&error, ToastTone::Error),
+                    None => self.say_unopened(path, &error),
                 }
                 self.after_tab_change();
             }
+        }
+    }
+
+    /// Says why a file nobody chose on Home did not open. One of another format has no copy to go back to, and what is
+    /// wrong with it is in the error.
+    pub(super) fn say_unopened(&mut self, path: &str, error: &str) {
+        if imported::is_imported(path) && why_unopened(path) == Unopened::Damaged {
+            self.file_failed(std::path::Path::new(path), error);
+        } else if !self.explain_unopened(path) {
+            self.toast(error, ToastTone::Error);
         }
     }
 

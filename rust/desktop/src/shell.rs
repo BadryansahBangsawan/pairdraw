@@ -1359,7 +1359,7 @@ impl FilePicker for SystemFilePicker {
     fn pick_open(&mut self) -> Option<String> {
         self.0
             .clone()
-            .files(native("designFiles"), &["fig", "jam", "pen"])
+            .files(native("designFiles"), &crate::imported::OPENS)
             .pick_file()
             .map(|path| path.to_string_lossy().into_owned())
     }

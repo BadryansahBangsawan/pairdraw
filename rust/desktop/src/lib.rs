@@ -16,6 +16,7 @@ pub mod font_cache;
 pub mod fuzzy;
 #[cfg(not(target_os = "macos"))]
 pub mod graphics;
+pub mod imported;
 mod kept;
 pub mod list_rows;
 pub mod mcp;
@@ -377,7 +378,29 @@ impl App {
         theme: Option<core_editor::e3::InterfaceTheme>,
     ) -> Result<App, String> {
         let before = desktop_services::watch::read_file_fingerprint(std::path::Path::new(path));
-        let document = Document::open(path)?;
+        App::for_file(path, before, Document::open(path)?, width, height, theme)
+    }
+
+    /// The document of `path`, which another thread read ([`imported`]).
+    pub(crate) fn open_imported(
+        path: &str,
+        file: &imported::Imported,
+        width: f64,
+        height: f64,
+        theme: Option<core_editor::e3::InterfaceTheme>,
+    ) -> Result<App, String> {
+        let document = Document::from_imported(file)?;
+        App::for_file(path, None, document, width, height, theme)
+    }
+
+    fn for_file(
+        path: &str,
+        before: Option<desktop_services::watch::FileFingerprint>,
+        document: Document,
+        width: f64,
+        height: f64,
+        theme: Option<core_editor::e3::InterfaceTheme>,
+    ) -> Result<App, String> {
         let mut app = App::with_document(document, width, height, theme)?;
         app.path = Some(path.to_owned());
         app.services =
@@ -722,6 +745,10 @@ impl App {
 
     /// The document as it is now, on its way to a file at `path`.
     pub(crate) fn begin_file(&mut self, path: &str) -> Result<saving::Begun, String> {
+        // Whoever names it, a file the app only reads is never written.
+        if imported::is_imported(path) {
+            return Err(format!("Unsupported document format: {path}"));
+        }
         self.catch_up();
         self.count_typing();
         let mark = self.mark();

@@ -103,7 +103,7 @@ pub struct DesktopToolHost {
 }
 
 /// The answer of a call that is taken back; nobody hears it.
-const WAITS: &str = "The call waits for what it needs";
+pub(crate) const WAITS: &str = "The call waits for what it needs";
 
 const KEYS_WITHHELD: &str = "The system's credential store did not answer. Ask the user to unlock it, or to allow Pairdraw to use it, and try again.";
 
@@ -123,6 +123,18 @@ fn can_run_again(request: &ToolCallRequest) -> bool {
         }),
         command => core_rpc::COMMANDS.contains(&command),
     }
+}
+
+/// Whether a call opens a document. It waits for a file that another thread reads, and does nothing before.
+fn opens_a_file(request: &ToolCallRequest) -> bool {
+    let named = request.args.get("name").and_then(Value::as_str);
+    let (command, args) = match request.command.as_str() {
+        "tool" => (named.unwrap_or_default(), request.args.get("args")),
+        command => (command, Some(&request.args)),
+    };
+    let action = args.and_then(|args| args.get("action"));
+    command == "open_file"
+        || command == "document" && action.and_then(Value::as_str) == Some("open")
 }
 
 /// The keys an `image_ai` call uses. The call waits for them only: what it asks a service for is not asked twice.
@@ -1204,7 +1216,10 @@ impl DesktopMcpBridge {
             shell.agent_call_over();
             return Some(ToolCallReply::err("Request cancelled"));
         }
-        let mut reply = if can_run_again(&call.request) || asks_for_a_key(&call.request) {
+        let mut reply = if can_run_again(&call.request)
+            || asks_for_a_key(&call.request)
+            || opens_a_file(&call.request)
+        {
             let held = later::hold(std::mem::take(&mut call.later));
             let reply = self.answer(shell, call.request.clone());
             call.later = held.end();

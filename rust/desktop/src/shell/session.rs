@@ -103,6 +103,12 @@ impl Shell {
             return self.finish_restore(restoring);
         };
         let waited = restoring.loading.is_some();
+        if let Some(tab) = &restoring.loading
+            && !self.workspace.borrow_mut().is_read(tab)
+        {
+            self.session.restoring = Some(restoring);
+            return self.restore_soon();
+        }
         let opened = match restoring.loading.take() {
             Some(tab) => {
                 let read = self

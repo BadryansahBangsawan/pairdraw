@@ -15,8 +15,11 @@ use core_editor::e9::{
 };
 use core_editor::follow::EditLog;
 use fig_session::{Populate, Session};
+use scene_graph::scene::checkpoint::GraphCheckpoint;
 use scene_graph::scene::{Delivery, Flags, Graph};
 use scene_graph::types::JsString;
+
+use crate::imported::{self, Imported};
 
 /// An opened document: a `.fig` session, or the graph another reader made, plus its layout state.
 pub struct Document {
@@ -87,6 +90,32 @@ fn recorded_pen_graph(edits: EditLog) -> Result<Graph, String> {
     )
 }
 
+/// The layers of `checkpoint` in a recorded graph of their own.
+fn restored_graph(
+    checkpoint: &GraphCheckpoint,
+    tracker: &SharedTracker,
+    edits: &EditLog,
+) -> Result<Graph, String> {
+    // The placeholder root and page `with_sink` creates must not consume the process's
+    // id counter (TS's `.fig` open mints none), while every later layer takes the
+    // process allocator as `generateId()` does.
+    let minted = std::cell::Cell::new(0u32);
+    let ids: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+        let count = minted.get();
+        minted.set(count + 1);
+        if count < 2 {
+            format!("fig-placeholder:{count}")
+        } else {
+            pen::read::ids::generate_id()
+        }
+    }));
+    let mut graph = recorded_graph(ids, Rc::clone(tracker), edits.clone())?;
+    checkpoint.restore(&mut graph)?;
+    // Reading the file is no edit of it.
+    edits.clear();
+    Ok(graph)
+}
+
 fn headless_thumbnail(thumbnail: core_export::FigThumbnail) -> HeadlessThumbnail {
     HeadlessThumbnail {
         png: thumbnail.png,
@@ -117,9 +146,27 @@ impl Document {
             let text = String::from_utf8_lossy(&bytes);
             Document::read_pen(&name, &text, Some(path))
                 .map_err(|error| format!("pen read: {error}"))
+        } else if imported::is_imported(path) && imported::is_imported(&name) {
+            Document::from_imported(&*imported::read(path)?)
         } else {
             Err(format!("Unsupported document format: {name}"))
         }
+    }
+
+    /// The layers another thread read out of a file this app does not write.
+    pub fn from_imported(file: &Imported) -> Result<Document, String> {
+        seed_pen_session();
+        let tracker = SharedTracker::default();
+        let edits = EditLog::default();
+        let graph = restored_graph(file.layers(), &tracker, &edits)?;
+        Ok(Document {
+            session: None,
+            tracker,
+            edits,
+            read: Some(graph),
+            layout: core_editor::layout::State::default(),
+            fonts: DocumentFonts::new(),
+        })
     }
 
     /// `createDocumentGraph`: an empty design with its first page, as a new tab starts.
@@ -149,24 +196,7 @@ impl Document {
         {
             let checkpoint =
                 scene_graph::scene::checkpoint::capture_graph_checkpoint(&session.graph);
-            // The placeholder root and page `with_sink` creates must not consume the process's
-            // id counter (TS's `.fig` open mints none), while every later layer takes the
-            // process allocator as `generateId()` does.
-            let minted = std::cell::Cell::new(0u32);
-            let ids: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &Graph| {
-                let count = minted.get();
-                minted.set(count + 1);
-                if count < 2 {
-                    format!("fig-placeholder:{count}")
-                } else {
-                    pen::read::ids::generate_id()
-                }
-            }));
-            let mut rebuilt = recorded_graph(ids, Rc::clone(&tracker), edits.clone())?;
-            checkpoint.restore(&mut rebuilt)?;
-            // Reading the file is no edit of it.
-            edits.clear();
-            session.graph = rebuilt;
+            session.graph = restored_graph(&checkpoint, &tracker, &edits)?;
         }
         // `parseFigFileMainThread` registers the archive once its first page is read.
         let attached = ArchiveTracker::attach(&mut session.graph, bytes.to_vec(), info, false);

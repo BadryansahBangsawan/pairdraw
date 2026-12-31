@@ -5,6 +5,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::mpsc::Receiver;
 
 use app_documents::preferences::{LOCALE_STORAGE_KEY, STORAGE_KEY, THEME_STORAGE_KEY};
 use app_documents::recent::{
@@ -14,6 +15,7 @@ use app_documents::{DocumentRegistry, PreferencesState, RecentDocument, TabKind}
 use serde_json::Value;
 
 use crate::App;
+use crate::imported::{self, Imported};
 use crate::storage::LocalStorage;
 
 /// `pairdraw:home-files-view`: the Home file list as cards or rows.
@@ -26,6 +28,21 @@ pub enum CloseRequest {
     Done,
     /// The document has unsaved changes: ask Save / Don't Save / Cancel (`requestDocumentClose`).
     Ask { tab_id: String, name: String },
+}
+
+/// A tab that waits for its file.
+struct Loading {
+    tab: String,
+    path: String,
+    reading: Reading,
+}
+
+enum Reading {
+    /// The window reads it, once it has drawn the tab.
+    Here,
+    /// Another thread reads it now.
+    Beside(Receiver<imported::Read>),
+    Over(imported::Read),
 }
 
 pub struct Workspace {
@@ -42,7 +59,7 @@ pub struct Workspace {
     /// Persistent recovery snapshots store (files under app data dir or override).
     pub recovery_store: crate::services::RecoveryStoreHandle,
     /// The tabs whose file is still being read, and the file.
-    loading: Vec<(String, String)>,
+    loading: Vec<Loading>,
     /// The kept drafts, when this window has a place for them.
     pub drafts: Option<crate::services::SharedDraftStore>,
     /// Keychain / memory credential store.
@@ -402,6 +419,21 @@ impl Workspace {
     /// Opens a file of the last session. Nobody asked for it now, so the recent list stays as it is.
     pub fn reopen_path(&mut self, path: &str) -> Result<String, String> {
         let app = self.read_path(path)?;
+        Ok(self.show_file(app))
+    }
+
+    /// Opens a file that another thread read.
+    pub(crate) fn open_imported(&mut self, path: &str, file: &Imported) -> Result<String, String> {
+        let (width, height) = self.canvas_size;
+        let app = App::open_imported(path, file, width, height, self.theme)?;
+        let app = self.with_preferences(app);
+        let id = self.show_file(app);
+        self.remember_recent(path);
+        Ok(id)
+    }
+
+    /// The untouched empty design in front takes the file, otherwise a new tab does.
+    fn show_file(&mut self, app: App) -> String {
         let id = match self.blank_in_front() {
             Some(id) => id,
             None => self.registry.create_tab(true),
@@ -409,18 +441,22 @@ impl Workspace {
         self.apps.insert(id.clone(), Rc::new(RefCell::new(app)));
         self.sync_tabs();
         self.show_active();
-        Ok(id)
+        id
     }
 
     fn read_path(&self, path: &str) -> Result<App, String> {
         let (width, height) = self.canvas_size;
-        let mut app = App::open(path, width, height, self.theme)?;
+        let app = App::open(path, width, height, self.theme)?;
+        Ok(self.with_preferences(app))
+    }
+
+    fn with_preferences(&self, mut app: App) -> App {
         self.seed_view_preferences(&mut app);
         let _ = app.services.recovery.set_enabled(self.recovery_enabled());
         app.services
             .autosave
             .set_autosave_enabled(self.autosave_enabled());
-        Ok(app)
+        app
     }
 
     /// The untouched empty design in front, which an opened file takes over.
@@ -439,15 +475,14 @@ impl Workspace {
 
     fn loading_path(&self, tab_id: &str) -> Option<&str> {
         let mut loading = self.loading.iter();
-        let (_, path) = loading.find(|(tab, _)| tab == tab_id)?;
-        Some(path)
+        Some(&loading.find(|file| file.tab == tab_id)?.path)
     }
 
     /// The tab that waits for the file `is_it` knows.
     pub fn loading_tab(&self, is_it: impl Fn(&str) -> bool) -> Option<String> {
         let mut loading = self.loading.iter();
-        let (tab, _) = loading.find(|(tab, path)| is_it(path) && self.apps.contains_key(tab))?;
-        Some(tab.clone())
+        let file = loading.find(|file| is_it(&file.path) && self.apps.contains_key(&file.tab))?;
+        Some(file.tab.clone())
     }
 
     /// A tab under the file's name that shows nothing until [`Workspace::finish_loading`].
@@ -461,17 +496,49 @@ impl Workspace {
             app.name = Some(app_documents::files::document_name_from_fig_path(path));
             app.waits_for_file = true;
         }
-        self.loading.push((id.clone(), path.to_owned()));
+        let reading = if imported::is_imported(path) {
+            Reading::Beside(imported::start(path))
+        } else {
+            Reading::Here
+        };
+        self.loading.push(Loading {
+            tab: id.clone(),
+            path: path.to_owned(),
+            reading,
+        });
         self.sync_tabs();
         Ok(id)
+    }
+
+    /// Whether [`Workspace::finish_loading`] waits for no other thread.
+    pub fn is_read(&mut self, tab_id: &str) -> bool {
+        let gone = self.registry.get_tab(tab_id).is_none();
+        let Some(file) = self.loading.iter_mut().find(|file| file.tab == tab_id) else {
+            return true;
+        };
+        if let Reading::Beside(reading) = &file.reading
+            && let Some(read) = imported::over(reading)
+        {
+            file.reading = Reading::Over(read);
+        }
+        gone || !matches!(file.reading, Reading::Beside(_))
     }
 
     /// Reads the file into its waiting tab; `None` when the tab was closed meanwhile. A file that
     /// cannot be read takes its tab with it.
     pub fn finish_loading(&mut self, tab_id: &str, path: &str) -> Option<Result<(), String>> {
-        self.loading.retain(|(tab, _)| tab != tab_id);
+        let waiting = self.loading.iter().position(|file| file.tab == tab_id);
+        let reading = waiting.map(|at| self.loading.remove(at).reading);
         self.registry.get_tab(tab_id)?;
-        Some(match self.read_path(path) {
+        let read = match reading {
+            Some(Reading::Over(read)) => read.and_then(|file| {
+                let (width, height) = self.canvas_size;
+                App::open_imported(path, &file, width, height, self.theme)
+                    .map(|app| self.with_preferences(app))
+            }),
+            _ => self.read_path(path),
+        };
+        Some(match read {
             Ok(app) => {
                 self.apps
                     .insert(tab_id.to_owned(), Rc::new(RefCell::new(app)));

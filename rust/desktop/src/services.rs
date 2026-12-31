@@ -456,7 +456,6 @@ impl DocumentServices {
     ) -> Self {
         let now_ms = now_epoch_ms();
         let writable = can_save_in_place(path);
-        let fingerprint = read_file_fingerprint(Path::new(path));
         let mut autosave = AutosaveMachine::new(revision as f64);
         autosave.set_autosave_enabled(autosave_enabled);
         autosave.set_has_writable_source(writable);
@@ -466,10 +465,14 @@ impl DocumentServices {
         recovery.set_file_source(Some(source_identity_for_path(path)));
         recovery.set_has_changes(false);
         let mut disk_change = DiskChangeGuard::new();
-        disk_change.follow(Some(path.to_owned()));
-        let watch_path = PathBuf::from(path);
-        let watch = Some(OutsideWatch::new(watch_path.clone(), now_ms));
-        let file_watcher = FileWatcher::start(&watch_path).ok();
+        // A document made from a file of another format is one of its own: what becomes of that file changes nothing.
+        let followed = (!crate::imported::is_imported(path)).then(|| PathBuf::from(path));
+        disk_change.follow(followed.as_ref().map(|_| path.to_owned()));
+        let watch = followed.clone().map(|path| OutsideWatch::new(path, now_ms));
+        let fingerprint = followed
+            .as_deref()
+            .and_then(desktop_services::watch::read_file_fingerprint);
+        let file_watcher = followed.and_then(|path| FileWatcher::start(&path).ok());
         Self {
             autosave,
             recovery,

@@ -428,7 +428,7 @@ impl Shell {
     }
 
     /// `openFileFailed`.
-    fn file_failed(&mut self, file: &Path, error: &str) {
+    pub(in crate::shell) fn file_failed(&mut self, file: &Path, error: &str) {
         let name = file_name(file);
         self.toast(
             &fill_slots(

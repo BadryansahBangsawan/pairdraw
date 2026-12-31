@@ -705,7 +705,7 @@ fn a_double_click_renames_the_document() {
 
 fn many_tabs_scroll_and_the_front_one_shows() {
     open_design("many");
-    let (home_left, home_top, _, home_height) = boxes("Home")[0];
+    let (_, home_top, _, home_height) = boxes("Home")[0];
     for _ in 0..14 {
         shell().borrow_mut().dispatch("new");
     }
@@ -720,12 +720,9 @@ fn many_tabs_scroll_and_the_front_one_shows() {
             .any(|at| at.0 < plus && at.1 < home_top + home_height && at.1 + at.3 > home_top)
     };
     assert!(shows("many") && !in_row(), "the first tab is scrolled away");
-    // The chevron stands on the side of the hidden tabs, at the start here; every press goes a
-    // row back.
-    for _ in 0..3 {
-        click((home_left + 14.0, home_top + home_height / 2.0));
-        wait(400);
-    }
+    // The chevron stands before the plus. With the end in sight, a press goes back to the start.
+    click((plus - 18.0, home_top + home_height / 2.0));
+    wait(400);
     assert!(in_row(), "the row moved back");
 }
 

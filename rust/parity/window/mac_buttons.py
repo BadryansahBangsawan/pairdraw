@@ -3,14 +3,13 @@
     python mac_buttons.py
 
 A window as the app's, with the buttons put in the box of the tabs whenever one of them gets another frame, as
-`rust/desktop/src/window_buttons` does it. Then the title changes and the screen is recorded. A line says where the
+`rust/desktop/src/window_buttons` does it. Then the title and the size change. A line says where the
 buttons stand after each, which of them are other views than before, and which calls moved the third one.
 """
 
-import subprocess
-
 import AppKit
 import objc
+from CoreFoundation import CFRunLoopGetCurrent, CFRunLoopPerformBlock, CFRunLoopWakeUp, kCFRunLoopCommonModes
 from Foundation import NSURL, NSDate, NSNotificationCenter, NSObject, NSRunLoop, NSThread
 
 LEFT, STEP, MIDDLE = 34, 20, 38
@@ -40,6 +39,7 @@ class Keeper(NSObject):
     def initWithWindow_(self, window):
         self = objc.super(Keeper, self).init()
         self.window, self.watched, self.placing, self.heard, self.stacks = window, [], False, [], []
+        self.way, self.tried = "as the app", []
         return self
 
     def keep(self):
@@ -62,6 +62,24 @@ class Keeper(NSObject):
             button.setFrameOrigin_((LEFT + STEP * index, MIDDLE - button.frame().size.height / 2))
         self.placing = False
 
+    def last_one(self, view):
+        """Ways to move the button that is being told of its own new frame."""
+        self.placing = True
+        self.tried.append((self.way, "before", round(view.frame().origin.x)))
+        if self.way == "whole frame":
+            frame = view.frame()
+            frame.origin.x, frame.origin.y = LEFT + STEP * 2, MIDDLE - frame.size.height / 2
+            view.setFrame_(frame)
+        elif self.way == "elsewhere first":
+            view.setFrameOrigin_((0, 0))
+            view.setFrameOrigin_((LEFT + STEP * 2, MIDDLE - view.frame().size.height / 2))
+        elif self.way == "run loop":
+            loop = CFRunLoopGetCurrent()
+            CFRunLoopPerformBlock(loop, kCFRunLoopCommonModes, self.put)
+            CFRunLoopWakeUp(loop)
+        self.tried.append((self.way, "after", round(view.frame().origin.x)))
+        self.placing = False
+
     def moved_(self, note):
         view = note.object()
         which = next((index for index, one in enumerate(buttons(self.window)) if one is view), "bar or an old one")
@@ -69,8 +87,10 @@ class Keeper(NSObject):
         self.heard.append((which, round(at.x), round(at.y), "while placing" if self.placing else "by the system"))
         if not self.placing:
             if which == 2:
-                self.stacks.append([line[4:].strip()[:110] for line in NSThread.callStackSymbols()[2:14]])
+                self.stacks.append([line[4:].strip()[:130] for line in NSThread.callStackSymbols() if "AppKit" in line][:9])
             self.put()
+            if which == 2:
+                self.last_one(view)
 
 
 def turn(seconds):
@@ -104,32 +124,25 @@ def main():
 
     def after(what, act):
         before = buttons(window)
-        keeper.heard, keeper.stacks = [], []
+        keeper.heard, keeper.stacks, keeper.tried = [], [], []
         act()
         now = places(window)
         turn(2)
         others = [index for index, (one, other) in enumerate(zip(before, buttons(window), strict=True)) if one is not other]
         print(f"{what}: {now} within the call, {places(window)} 2 s later; other views: {others}; heard {keeper.heard}")
-        for stack in keeper.stacks[:2]:
+        print("    tried", keeper.tried)
+        for stack in keeper.stacks[-1:]:
             print("    " + "\n    ".join(stack))
         keeper.keep()
         print("    put back and watched again:", places(window))
 
+    names = iter(range(100))
+    for way in ("as the app", "whole frame", "elsewhere first", "run loop"):
+        keeper.way = way
+        after(f"another title, {way}", lambda: window.setTitle_(f"title {next(names)}"))
+        after(f"a size, {way}", lambda: window.setContentSize_((1000 + 10 * next(names), 700)))
+    keeper.way = "as the app"
     after("nothing", lambda: None)
-    after("another title", lambda: window.setTitle_("second, with a longer name"))
-    after("the title again", lambda: window.setTitle_("first"))
-    after("edited", lambda: window.setDocumentEdited_(True))
-    after("a file", lambda: window.setRepresentedURL_(NSURL.fileURLWithPath_("/tmp")))
-    after("a size", lambda: window.setContentSize_((1000, 700)))
-    number = str(window.windowNumber())
-    after("a picture of it", lambda: subprocess.run(["screencapture", "-x", "-l", number, "/tmp/one.png"], check=False))
-    recorder = subprocess.Popen(["screencapture", "-v", "-V", "8", "/tmp/screen.mov"])
-    after("a recording of the screen", lambda: None)
-    after("another title, recorded", lambda: window.setTitle_("third"))
-    recorder.wait()
-    after("the recording over", lambda: None)
-    after("full screen on", lambda: (window.toggleFullScreen_(None), turn(3)))
-    after("full screen off", lambda: (window.toggleFullScreen_(None), turn(3)))
 
 
 if __name__ == "__main__":

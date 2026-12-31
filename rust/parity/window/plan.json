@@ -1,14 +1,112 @@
 {
-  "from": 52966870062,
-  "from_macos": 52966870043,
-  "linux": [],
-  "windows": [],
+  "from": 53001301770,
+  "from_macos": 53001301610,
+  "linux": [
+    {
+      "name": "findings-files",
+      "run": "findings_mcp.py --items A2,D1",
+      "minutes": 45,
+      "files": true
+    },
+    {
+      "name": "deep-file",
+      "run": "findings_deep.py",
+      "minutes": 20,
+      "files": true
+    },
+    {
+      "name": "ui-dialogs",
+      "run": "findings_ui.py --only C1",
+      "minutes": 45,
+      "env": "SHOW=1",
+      "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
+    },
+    {
+      "name": "ui-window",
+      "run": "findings_ui.py --only C4,C6,B11",
+      "minutes": 45,
+      "env": "SHOW=1",
+      "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
+    },
+    {
+      "name": "ui-settings",
+      "run": "findings_ui.py --only D2,D3",
+      "minutes": 45,
+      "env": "SHOW=1",
+      "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
+    }
+  ],
+  "windows": [
+    {
+      "name": "findings-files",
+      "run": "findings_mcp.py --items A2,D1",
+      "minutes": 45,
+      "files": true
+    },
+    {
+      "name": "deep-file",
+      "run": "findings_deep.py",
+      "minutes": 20,
+      "files": true
+    },
+    {
+      "name": "ui-dialogs",
+      "run": "findings_ui.py --only C1",
+      "minutes": 45,
+      "env": "SHOW=1"
+    },
+    {
+      "name": "ui-window",
+      "run": "findings_ui.py --only C4,C6,B11",
+      "minutes": 45,
+      "env": "SHOW=1"
+    },
+    {
+      "name": "ui-settings",
+      "run": "findings_ui.py --only D2,D3",
+      "minutes": 45,
+      "env": "SHOW=1"
+    },
+    {
+      "name": "ui-menu",
+      "run": "findings_rest.py --only MENU,PASTE",
+      "minutes": 45,
+      "env": "SHOW=1"
+    }
+  ],
   "macos": [
     {
-      "name": "mac-buttons",
-      "run": "mac_buttons.py",
-      "minutes": 10,
-      "env": "PYTHONUNBUFFERED=1 PYTHONFAULTHANDLER=1"
+      "name": "findings-files",
+      "run": "findings_mcp.py --items A2,D1",
+      "minutes": 45,
+      "files": true
+    },
+    {
+      "name": "deep-file",
+      "run": "findings_deep.py",
+      "minutes": 20,
+      "files": true
+    },
+    {
+      "name": "ui-dialogs",
+      "run": "findings_ui.py --only C1",
+      "minutes": 45
+    },
+    {
+      "name": "ui-window",
+      "run": "findings_ui.py --only C4,C6,B11",
+      "minutes": 45
+    },
+    {
+      "name": "ui-settings",
+      "run": "findings_ui.py --only D2,D3",
+      "minutes": 45
+    },
+    {
+      "name": "mac-open",
+      "run": "mac.py",
+      "minutes": 45,
+      "files": true
     }
   ]
 }

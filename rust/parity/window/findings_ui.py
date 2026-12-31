@@ -1284,7 +1284,8 @@ def numbers_in_settings():
                 settle(app)
                 after = {(one.name, one.x, one.y): one for one in app.tree()}
                 choices = list(dict.fromkeys(name for name, x, y in after if x > left and name and (name, x, y) not in before))
-                own = [one for one in app.tree() if one.x > left and re.search(r"other|custom|own|type", one.name, re.I) and one.role in ("item", "button")]
+                # Only what the list brought: the page behind it has words such as "other" as well.
+                own = [one for key, one in after.items() if key not in before and one.x > left and re.match("custom", one.name, re.I)]
                 if own:
                     app.desk.click(own[0].cx, own[0].cy)
                     settle(app)
@@ -1322,7 +1323,16 @@ def numbers_in_settings():
         return verdict(missing, f"no number can be typed for {missing}; {'; '.join(seen)}")
 
 
-@item("D3")
+def fonts_kept(app):
+    """What the page of the fonts says it keeps, as `12 fonts · 3.4 MB`: how many, and the words."""
+    for one in app.tree():
+        found = re.search(r"(\d+) fonts? · [\d.,]+ MB", one.name)
+        if found:
+            return int(found[1]), found[0]
+    return None, "no count"
+
+
+@item("D3", 700)
 def downloaded_fonts_in_settings():
     with app_with(scenes.many_layers(new_folder() / "one.pen", 9)) as app:
         system.focus(app)
@@ -1334,7 +1344,6 @@ def downloaded_fonts_in_settings():
         settle(app)
         there += [one for one in app.tree() if one.x > left and holds(window, one) and one.name.strip()]
         picture(app, "fonts")
-        app.desk.key("esc")
         names = list(dict.fromkeys(one.name for one in there))
         reached(any("Google Fonts" in name for name in names), f"this is not the page of the fonts: {names[:20]}")
         buttons = {one.name for one in there if one.role == "button"}
@@ -1344,7 +1353,41 @@ def downloaded_fonts_in_settings():
             "a download of the fallback fonts": r"fallback|pack|download (?!missing)",
         }
         gone = [name for name, words in wanted.items() if not any(re.search(words, one, re.I) for one in buttons)]
-        return verdict(gone, f"missing {gone}; the page holds {names}")
+        if gone:
+            return verdict(gone, f"missing {gone}; the page holds {names}")
+
+        # The real services: the packs come, the window goes on meanwhile, and clearing takes them away again.
+        def button(words):
+            return next(one for one in app.tree() if one.role == "button" and one.x > left and re.search(words, one.name, re.I))
+
+        def press(words):
+            one = button(words)
+            app.desk.click(one.cx, one.cy)
+
+        before, slowest, begin = fonts_kept(app)[1], 0, time.perf_counter()
+        press(r"download (?!missing)|fallback|pack")
+        said = None
+        while not said and time.perf_counter() - begin < 300:
+            asked = time.perf_counter()
+            app.tool("list_documents")
+            slowest = max(slowest, time.perf_counter() - asked)
+            said = next((one.name for one in app.tree() if re.search(r"fallback fonts", one.name, re.I)), None)
+            time.sleep(0.2)
+        took = time.perf_counter() - begin
+        count, kept = fonts_kept(app)
+        picture(app, "fonts-downloaded")
+        press(r"clear|remove|delete")
+        left_over = until(lambda: fonts_kept(app)[0] == 0 and fonts_kept(app)[1], 20)
+        press(r"refresh")
+        settle(app, 1)
+        again = fonts_kept(app)[1]
+        picture(app, "fonts-cleared")
+        facts = (
+            f"before {before}; {said!r} after {took:.0f} s, a call took {slowest:.2f} s at most; then {kept}; "
+            f"cleared: {left_over}; after Refresh {again}"
+        )
+        good = said and "could not" not in said.lower() and count and left_over and again.startswith("0 ")
+        return verdict(not good, facts)
 
 
 # -- the run -----------------------------------------------------------------------------------------------------------------------------------

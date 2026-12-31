@@ -1233,6 +1233,11 @@ pub fn render_roots_fresh(
             .get(index)
             .copied()
             .unwrap_or((options.x, options.y));
+        if x.is_some() || y.is_some() {
+            // A place given to a layer that has no layout yet would hide what the layout changes, also from the
+            // instances that take over what was edited.
+            fresh(graph)?;
+        }
         if let Some(x) = x {
             let mut patch = JsObject::new();
             patch.insert("x", JsValue::Number(x));

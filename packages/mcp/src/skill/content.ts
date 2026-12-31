@@ -22,7 +22,7 @@ export const SKILL_FILES: Readonly<Record<SkillFilePath, SkillFile>> = {
     path: 'SKILL.md',
     title: 'Pairdraw agent skill',
     description:
-      'How to inspect, edit, and export designs in the running Pairdraw editor with these tools, the CLI, JSX, and eval. Read it first.',
+      'How to inspect, edit, and export designs in the running Pairdraw editor with these tools, the CLI, and JSX. Read it first.',
     text: skill
   },
   'references/design-authoring.md': {

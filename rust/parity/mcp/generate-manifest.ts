@@ -95,6 +95,17 @@ export async function generateManifest(filesystemEnabled = true): Promise<Record
   }
 }
 
+/** Core describes its tools by the names of the command line, which agents of this server do not have. */
+const SERVER_NAMES: [string, string][] = [
+  ['Use get_reactions to read them back.', 'Read them back with the reactions view of get_node.'],
+  ['so get_reactions reads it back', 'so get_node reads it back'],
+  ['A CSS gradient string from get_css, e.g.', 'A CSS gradient string from get_code, e.g.']
+]
+
+function withServerNames(manifest: string): string {
+  return SERVER_NAMES.reduce((text, [core, server]) => text.replaceAll(core, server), manifest)
+}
+
 if (fileURLToPath(import.meta.url) === resolve(process.argv[1] ?? '')) {
   const outPath = resolve(
     process.argv[2] ??
@@ -102,7 +113,7 @@ if (fileURLToPath(import.meta.url) === resolve(process.argv[1] ?? '')) {
   )
   const manifest = await generateManifest(true)
   await mkdir(dirname(outPath), { recursive: true })
-  await writeFile(outPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
+  await writeFile(outPath, `${withServerNames(JSON.stringify(manifest, null, 2))}\n`, 'utf8')
   const tools = manifest.tools as { name: string }[]
   console.log(`Wrote ${outPath} (${tools.length} tools)`)
 }

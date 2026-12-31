@@ -289,7 +289,6 @@ fn print_help() {
         PAIRDRAW_MCP_AUTH_TOKEN    Bearer token for RPC auth\n  \
         PAIRDRAW_MCP_ROOT          Allowed directory for file-scoped tools\n                               \
         (default: home directory on Windows, cwd elsewhere)\n  \
-        PAIRDRAW_MCP_EVAL          Set to 1 to enable the eval tool\n  \
         PAIRDRAW_MCP_DISABLED_TOOLS Comma-separated tool names to omit; defaults to the app setting\n  \
         PAIRDRAW_MCP_SCOPE         \"selection\" to read only the selected layers; defaults to the app setting\n"
     );

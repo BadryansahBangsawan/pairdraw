@@ -127,7 +127,7 @@ export const SKILL_FILES: Readonly<
     path: 'SKILL.md',
     title: 'Pairdraw agent skill',
     description:
-      'How to inspect, edit, and export designs in the running Pairdraw editor with these tools, the CLI, JSX, and eval. Read it first.',
+      'How to inspect, edit, and export designs in the running Pairdraw editor with these tools, the CLI, and JSX. Read it first.',
     text: readFileSync(join(SKILLS_DIR, 'SKILL.md'), 'utf8')
   },
   'references/design-authoring.md': {
@@ -1578,7 +1578,7 @@ export const CONSOLIDATED_TOOLS: readonly ConsolidatedToolSpec[] = [
         fix: v.optional(
           v.pipe(
             v.boolean(),
-            v.description('When true, apply automatic lint fixes (lint_fix) instead of reporting')
+            v.description('When true, apply automatic lint fixes instead of reporting')
           )
         ),
         ...optionalEntries(['lint', 'lint_fix']),

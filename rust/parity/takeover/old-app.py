@@ -110,23 +110,32 @@ class App:
         self.token = None
 
     def wait_ready(self, seconds=120):
-        deadline = time.time() + seconds
+        begin = time.time()
+        deadline = begin + seconds
         status = None
+        # The app waits 20 s for its server and does not try again, so a failure needs to say when that one answered.
+        answers = []
+
+        def heard(answer):
+            if not answers or answers[-1][1] != answer:
+                answers.append((round(time.time() - begin, 1), answer))
+
         while time.time() < deadline:
             if self.process.poll() is not None:
                 sys.exit(f"the app ended with {self.process.returncode}")
             try:
                 with urllib.request.urlopen(f"{BASE}/health", timeout=2) as answer:
                     status = json.load(answer)
+                heard(status.get("status"))
                 if status.get("status") == "ok" and self.layout.discovery.exists():
                     if status.get("version") != VERSION:
                         sys.exit(f"the automation server is {status.get('version')}, not {VERSION}")
                     self.token = json.loads(self.layout.discovery.read_text("utf-8"))["authToken"]
                     return
-            except (OSError, ValueError):
-                pass
+            except (OSError, ValueError) as error:
+                heard(type(error).__name__)
             time.sleep(1)
-        sys.exit(f"the app did not answer in {seconds} s; last health: {status}")
+        sys.exit(f"the app did not answer in {seconds} s; last health: {status}; answers after s: {answers}")
 
     def call(self, command, **args):
         body = json.dumps({"command": command, "args": args}).encode()

@@ -57,3 +57,17 @@ async fn a_page_of_the_app_itself_is_not_listed() {
         ["Components", "Examples"]
     );
 }
+
+/// A component made of a page stands beside the pages, right under the document.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_layer_beside_the_pages_is_listed_with_them() {
+    let host = design_system();
+    let list = tool(&host, "page", json!({ "action": "list" })).await;
+    let page = &list["pages"][1]["id"];
+    let make = json!({ "action": "create", "ids": [page] });
+    let made = tool(&host, "component", make).await;
+    let mut listed = tool(&host, "page", json!({ "action": "list" })).await;
+    let pages = listed["pages"].as_array_mut().expect("pages");
+    pages.retain(|one| one["id"] == made["converted"][0]["id"]);
+    assert_eq!(pages.len(), 1, "{made}");
+}

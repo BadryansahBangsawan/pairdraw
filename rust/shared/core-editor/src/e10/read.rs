@@ -47,7 +47,12 @@ pub fn select_nodes(host: &mut Host<'_>, input: &JsValue) -> R<V> {
 
 pub fn list_pages(host: &mut Host<'_>, _: &JsValue) -> R<V> {
     // Without the pages the app keeps for itself, which cannot be shown either.
-    let pages = host.g.get_pages(false);
+    let graph = &host.g;
+    let mut pages = graph.get_children(graph.root_id());
+    pages.retain(|id| {
+        let page = graph.node(id);
+        page.and_then(|page| page.internal_only.value()) != Some(&true)
+    });
     let current = host.current_page()?;
     let current = host.get(&current, "name")?;
     let mut list = Vec::new();

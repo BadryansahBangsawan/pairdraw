@@ -35,7 +35,8 @@ mod tests {
 
     use block2::{Block, RcBlock};
     use objc2_core_foundation::{
-        CFRetained, CFRunLoop, CFRunLoopMode, kCFRunLoopCommonModes, kCFRunLoopDefaultMode,
+        CFAbsoluteTime, CFRetained, CFRunLoop, CFRunLoopMode, CFRunLoopTimer,
+        kCFRunLoopCommonModes, kCFRunLoopDefaultMode,
     };
 
     use super::turn;
@@ -60,10 +61,28 @@ mod tests {
         ran
     }
 
+    unsafe extern "C-unwind" fn nothing(_: *mut CFRunLoopTimer, _: *mut std::ffi::c_void) {}
+
+    /// The app's run loop always holds something for every wait. One with nothing comes back at once, without a look at
+    /// what is queued.
+    fn hold_something() {
+        const NEVER: CFAbsoluteTime = 1e10;
+        // SAFETY: a timer of the default allocator without a context, whose callback uses nothing.
+        let timer = unsafe {
+            CFRunLoopTimer::new(None, NEVER, 0.0, 0, 0, Some(nothing), std::ptr::null_mut())
+        };
+        // SAFETY: a constant of the system.
+        let common = unsafe { kCFRunLoopCommonModes };
+        CFRunLoop::current()
+            .expect("run loop")
+            .add_timer(timer.as_deref(), common);
+    }
+
     #[test]
     fn a_wait_leaves_the_events_of_the_window_queued() {
         // SAFETY: constants of the system.
         let (default, common) = unsafe { (kCFRunLoopDefaultMode, kCFRunLoopCommonModes) };
+        hold_something();
         turn();
         let (event, answer) = (queue(default), queue(common));
         for _ in 0..3 {

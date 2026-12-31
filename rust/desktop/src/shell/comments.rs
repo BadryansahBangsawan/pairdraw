@@ -30,9 +30,9 @@ use super::panels::sync_rows;
 use super::u4::{js_str, now_iso, read_bool, read_f64, read_str, s_of, slint_color};
 use super::{Shell, ToastTone, locale, text_or};
 use crate::{
-    App, CommentAgentData, CommentBlockData, CommentEditData, CommentLabels, CommentPersonData,
-    CommentPinData, CommentReplyData, CommentStrokeData, CommentThreadRowData, MainWindow,
-    PointerKind, U4,
+    App, CommentAgentData, CommentBlockData, CommentEditData, CommentLabels, CommentPartData,
+    CommentPersonData, CommentPinData, CommentReplyData, CommentStrokeData, CommentThreadRowData,
+    MainWindow, PointerKind, U4,
 };
 
 /// How far a press must travel, in screen pixels, before it draws a region.
@@ -577,6 +577,43 @@ fn styled(text: &str) -> StyledText {
     StyledText::from_markdown(text).unwrap_or_else(|_| StyledText::from_plain_text(text))
 }
 
+fn part_row(part: super::comment_blocks::Part) -> CommentPartData {
+    use super::comment_blocks::Kind;
+    let number = |value: usize| i32::try_from(value.min(4)).unwrap_or_default();
+    let (kind, level, done) = match part.kind {
+        Kind::Words => (0, 0, false),
+        Kind::Heading(level) => (1, i32::from(level), false),
+        Kind::Code => (2, 0, false),
+        Kind::Row { head } => (3, i32::from(head), false),
+        Kind::Task(done) => (4, 0, done),
+        Kind::Rule => (5, 0, false),
+    };
+    // A heading is bold, unless its own marks would be read with these.
+    let words = if kind == 1 && !part.text.contains(['*', '_']) {
+        styled(&format!("**{}**", part.text))
+    } else if kind == 2 {
+        StyledText::default()
+    } else {
+        styled(&part.text)
+    };
+    let cells: Vec<StyledText> = part.cells.iter().map(|cell| styled(cell)).collect();
+    CommentPartData {
+        kind,
+        level,
+        done,
+        quote: number(part.quote),
+        indent: number(part.indent),
+        marker: part.marker.into(),
+        code: if kind == 2 {
+            part.text.into()
+        } else {
+            SharedString::new()
+        },
+        styled: words,
+        cells: ModelRc::new(VecModel::from(cells)),
+    }
+}
+
 /// Whether Markdown may read a line as the start of a list, a quote, a heading and the like.
 fn starts_block(line: &str) -> bool {
     let text = line.trim_start();
@@ -597,7 +634,15 @@ fn blocks(text: &str) -> ModelRc<CommentBlockData> {
         plain: false,
         text: SharedString::new(),
         styled: styled(text),
+        parts: ModelRc::default(),
     };
+    if let Some(parts) = super::comment_blocks::parts(text) {
+        let parts: Vec<CommentPartData> = parts.into_iter().map(part_row).collect();
+        return ModelRc::new(VecModel::from(vec![CommentBlockData {
+            parts: ModelRc::new(VecModel::from(parts)),
+            ..CommentBlockData::default()
+        }]));
+    }
     let mut paragraphs: Vec<Vec<&str>> = vec![Vec::new()];
     for line in text.lines() {
         match paragraphs.last_mut() {
@@ -622,6 +667,7 @@ fn blocks(text: &str) -> ModelRc<CommentBlockData> {
                     plain: true,
                     text: paragraph.as_str().into(),
                     styled: StyledText::default(),
+                    parts: ModelRc::default(),
                 }
             })
             .collect()

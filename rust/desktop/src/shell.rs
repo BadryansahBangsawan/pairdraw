@@ -40,6 +40,7 @@ mod canvas;
 pub mod canvas_input;
 mod code;
 pub mod commands;
+mod comment_blocks;
 mod comments;
 mod components;
 pub mod context_menu;

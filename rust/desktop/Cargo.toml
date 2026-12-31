@@ -130,6 +130,8 @@ pairdraw-mcp-host = { path = "../mcp/host" }
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# The blocks of a comment's Markdown; Slint brings it in already.
+pulldown-cmark = { version = "0.13", default-features = false }
 base64 = "0.23"
 url = "2"
 getrandom = "0.3"

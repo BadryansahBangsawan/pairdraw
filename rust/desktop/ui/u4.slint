@@ -65,11 +65,27 @@ export struct CommentStrokeData {
     stroke: length,
 }
 
+/// A block of a message that `StyledText` cannot draw. `kind`: 0 words, 1 heading, 2 code, 3 table
+/// row (`level` 1 for the head), 4 task, 5 rule.
+export struct CommentPartData {
+    kind: int,
+    level: int,
+    done: bool,
+    quote: int,
+    indent: int,
+    marker: string,
+    code: string,
+    styled: styled-text,
+    cells: [styled-text],
+}
+
 /// A paragraph of a message: plain words, or Markdown.
 export struct CommentBlockData {
     plain: bool,
     text: string,
     styled: styled-text,
+    /// Given: these are drawn in place of the rest.
+    parts: [CommentPartData],
 }
 
 export struct CommentReplyData {

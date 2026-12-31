@@ -2,12 +2,13 @@
 // (`u4.slint`), written by `src/shell/comments.rs`.
 
 import {
-    Theme, Type, Radius, Space, Shadow, Motion, Agents, Press, BodyText, StrongText, SmallText, Glyph, ButtonKind, RoundButton, SearchField,
+    Theme, Type, Radius, Space, Shadow, Motion, Agents, Press, BodyText, StrongText, SmallText, MonoText, Glyph, ButtonKind, RoundButton, SearchField,
     Chip, FloatingCard, Popover, MenuRow, Dialog, DialogHead, DialogButtons, PictureTile, PanelHead, AgentTile
 } from "parts/all.slint";
+import { Lang } from "language.slint";
 import { ContextMenuUi } from "context-menu.slint";
 import { Frame } from "frame.slint";
-import { U4, CommentEditData, CommentPersonData, CommentPinData, CommentThreadRowData, CommentBlockData } from "u4.slint";
+import { U4, CommentEditData, CommentPersonData, CommentPinData, CommentThreadRowData, CommentBlockData, CommentPartData } from "u4.slint";
 
 /// The bubble of a pin (`COMMENT_PIN_SIZE`), and the room between it and its card.
 global Pins {
@@ -461,6 +462,88 @@ export component CommentPinsLayer inherits Rectangle {
     }
 }
 
+component PartWords inherits StyledText {
+    default-font-family: Theme.font-ui;
+    default-font-size: Type.body;
+    default-color: Theme.ink;
+    link-color: Theme.accent-text;
+    accessible-role: none;
+    link-clicked(url) => { U4.comment-link(url); }
+}
+
+/// A heading, a quote, code, a table's row or a task, as the web app's Markdown shows them.
+component Part inherits HorizontalLayout {
+    in property <CommentPartData> part;
+    padding-left: root.part.indent * 16px;
+    spacing: 8px;
+    for bar in root.part.quote: Rectangle {
+        width: 2px;
+        background: Theme.line;
+    }
+    if root.part.marker != "": VerticalLayout {
+        alignment: start;
+        BodyText { text: root.part.marker; }
+    }
+    if root.part.kind == 4: VerticalLayout {
+        alignment: start;
+        padding-top: 2px;
+        Rectangle {
+            width: 13px;
+            height: 13px;
+            border-radius: 3px;
+            border-width: 1px;
+            border-color: root.part.done ? Theme.accent : Theme.ink-2;
+            background: root.part.done ? Theme.accent : transparent;
+            accessible-role: checkbox;
+            accessible-label: Lang.t("common", "task", "Task");
+            accessible-checkable: true;
+            accessible-checked: root.part.done;
+            accessible-enabled: false;
+            if root.part.done: Glyph { size: 11px; source: @image-url("icons/check.svg"); ink: Theme.on-accent; }
+        }
+    }
+    if root.part.kind == 0 || root.part.kind == 4: PartWords {
+        horizontal-stretch: 1;
+        text: root.part.styled;
+        default-color: root.part.quote > 0 ? Theme.ink-2 : Theme.ink;
+    }
+    if root.part.kind == 1: PartWords {
+        horizontal-stretch: 1;
+        text: root.part.styled;
+        default-font-size: root.part.level == 1 ? Type.dialog : root.part.level == 2 ? Type.name : Type.row;
+    }
+    if root.part.kind == 2: Rectangle {
+        horizontal-stretch: 1;
+        border-radius: Radius.row;
+        background: Theme.inset;
+        VerticalLayout {
+            padding: 8px;
+            MonoText { text: root.part.code; wrap: word-wrap; accessible-role: AccessibleRole.text; }
+        }
+    }
+    if root.part.kind == 3: Rectangle {
+        horizontal-stretch: 1;
+        preferred-height: cells.preferred-height;
+        cells := HorizontalLayout {
+            x: 0px;
+            spacing: 8px;
+            padding-top: 3px;
+            padding-bottom: 3px;
+            for cell in root.part.cells: PartWords {
+                width: (parent.width - (root.part.cells.length - 1) * 8px) / max(1, root.part.cells.length);
+                text: cell;
+                default-color: root.part.level == 1 ? Theme.ink-2 : Theme.ink;
+            }
+        }
+        Rectangle { y: parent.height - self.height; height: 1px; background: Theme.line; }
+    }
+    if root.part.kind == 5: Rectangle {
+        horizontal-stretch: 1;
+        height: 9px;
+        Rectangle { y: 4px; height: 1px; background: Theme.line; }
+    }
+}
+
 /// What someone said: the words, then who and when.
 component Message inherits Rectangle {
     in property <CommentPersonData> person;
@@ -491,7 +574,8 @@ component Message inherits Rectangle {
                     overflow: clip;
                     font-weight: root.first ? Theme.weight-semibold : Theme.weight-regular;
                 }
-                if !block.plain: StyledText {
+                for part in block.parts: Part { part: part; }
+                if !block.plain && block.parts.length == 0: StyledText {
                     // The font of code makes its line a pixel higher.
                     property <length> extra: mod(self.preferred-height, 16px);
                     height: self.preferred-height - (self.extra <= 3px ? self.extra : 0px);

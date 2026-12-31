@@ -4,7 +4,7 @@
 
 use std::time::Duration;
 
-use i_slint_backend_testing::{ElementHandle, mock_elapsed_time};
+use i_slint_backend_testing::{AccessibleRole, ElementHandle, mock_elapsed_time};
 use js_value::JsValue;
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
@@ -649,6 +649,19 @@ fn the_composer_writes_lines_and_markdown() {
     assert_eq!(u4.get_comment_reply_text(), "");
     assert_eq!(rows(&window)[0].reply_count, 1);
     assert_eq!(rows(&window)[0].replies, "Replies: 1");
+
+    // A task is drawn with its box, not as its marks.
+    type_text("- [x] ship it");
+    key(Key::Return);
+    let tasks: Vec<_> = ElementHandle::find_by_accessible_label(&*window, "Task")
+        .filter(|found| found.accessible_role() == Some(AccessibleRole::Checkbox))
+        .collect();
+    assert!(!tasks.is_empty(), "the task has its box");
+    assert!(
+        tasks
+            .iter()
+            .all(|task| task.accessible_checked() == Some(true))
+    );
     key(Key::Escape);
     assert!(!u4.get_comment_card_open());
     assert_eq!(steps(), 0);

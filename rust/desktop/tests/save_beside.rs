@@ -211,12 +211,7 @@ fn the_file_holds_one_moment() {
     let path = open("moment", 1_000);
     let ids: Vec<JsString> = with(|app| {
         let page = app.page_id.clone();
-        app.document
-            .graph()
-            .get_children(&page)
-            .iter()
-            .cloned()
-            .collect()
+        app.document.graph().get_children(&page).to_vec()
     });
     draw(1.0);
     dispatch("save");

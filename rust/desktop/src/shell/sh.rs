@@ -191,7 +191,20 @@ impl Shell {
         }
     }
 
+    /// The value still in the menu's field. Closing the menu keeps it, as leaving the field does in
+    /// the web app (`ZoomDropdown.vue`, `commitInput` on blur).
+    fn sh_zoom_typed(&self) -> Option<String> {
+        if !self.sh.borrow().zoom_editing {
+            return None;
+        }
+        Some(self.window()?.global::<SH>().get_zoom_input().into())
+    }
+
     fn sh_zoom_toggle(&mut self) {
+        if let Some(typed) = self.sh_zoom_typed() {
+            self.sh_zoom_commit_edit(&typed);
+            return;
+        }
         let mut st = self.sh.borrow_mut();
         st.zoom_open = !st.zoom_open;
         if !st.zoom_open {
@@ -202,6 +215,10 @@ impl Shell {
     }
 
     pub fn sh_zoom_close(&mut self) {
+        if let Some(typed) = self.sh_zoom_typed() {
+            self.sh_zoom_commit_edit(&typed);
+            return;
+        }
         let mut st = self.sh.borrow_mut();
         if !st.zoom_open && !st.zoom_editing {
             return;

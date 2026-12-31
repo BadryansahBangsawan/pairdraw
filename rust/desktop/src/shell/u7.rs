@@ -35,6 +35,11 @@ use super::{Shell, text_or};
 use crate::browser::{AppBrowserCanvas, AppBrowserEditor, BrowserHub, to_app_plugin_data};
 use crate::{MainWindow, U7};
 
+/// The browser card's zoom field: the value set last, else the window's own.
+fn zoom_shown(draft: Option<&str>, zoom: i32) -> String {
+    (draft.filter(|draft| !draft.is_empty())).map_or_else(|| zoom.to_string(), str::to_owned)
+}
+
 fn device_labels() -> [&'static str; 4] {
     [
         tr("panels", "framePresetCategoryDesktop", "Desktop"),
@@ -291,8 +296,20 @@ impl Shell {
     }
 
     pub fn browser_close_toolbar(&mut self) {
+        // A typed zoom is kept when the card closes, as the web app's `change` keeps it.
+        let typed = (self.window()).map(|window| window.global::<U7>().get_zoom_text());
+        if let Some(typed) = typed
+            && typed.as_str() != self.shown_browser_zoom()
+        {
+            self.browser_zoom_commit(&typed);
+        }
         self.u7.borrow_mut().toolbar_open = false;
         self.refresh_u7();
+    }
+
+    fn shown_browser_zoom(&self) -> String {
+        let draft = self.u7.borrow().zoom_draft.clone();
+        zoom_shown(draft.as_deref(), self.browser.state.borrow().zoom)
     }
 
     pub fn browser_pump(&mut self) {
@@ -725,12 +742,7 @@ impl Shell {
         u7.set_address(SharedString::from(shown_addr));
         u7.set_page_title(SharedString::from(state.title.as_str()));
         u7.set_zoom_percent(state.zoom);
-        let zoom_text = st
-            .zoom_draft
-            .as_deref()
-            .filter(|z| !z.is_empty())
-            .map(str::to_owned)
-            .unwrap_or_else(|| state.zoom.to_string());
+        let zoom_text = zoom_shown(st.zoom_draft.as_deref(), state.zoom);
         u7.set_zoom_text(SharedString::from(zoom_text));
         u7.set_device_index(device_index(&state.device));
         u7.set_device_label(SharedString::from(device_label(&state.device)));

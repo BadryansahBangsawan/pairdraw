@@ -826,6 +826,44 @@ fn every_tab_is_named_and_can_be_pressed_when_scrolled_away() {
     assert_eq!(tabs().len(), open, "the newest, now away, too");
 }
 
+/// A number typed for the zoom counts when the card around it is closed by a press beside it, in the
+/// canvas's zoom menu and in the browser's card.
+fn a_typed_zoom_is_kept_by_a_press_beside_its_card() {
+    open_with((1440.0, 900.0), LocalStorage::memory());
+    let window = window();
+    let zoom = window.global::<pairdraw_desktop::SH>();
+    zoom.invoke_zoom_toggle();
+    zoom.invoke_zoom_start_edit();
+    wait(20);
+    key("5");
+    key("0");
+    click(400.0, 300.0);
+    assert!(!zoom.get_zoom_open(), "the menu closed");
+    assert_eq!(zoom.get_zoom_percent(), 50);
+    // Escape still gives the typed number up.
+    zoom.invoke_zoom_toggle();
+    zoom.invoke_zoom_start_edit();
+    wait(20);
+    key("7");
+    key(Key::Escape);
+    click(400.0, 300.0);
+    assert_eq!(zoom.get_zoom_percent(), 50);
+
+    headless_shell()
+        .expect("shell")
+        .borrow_mut()
+        .browser_toggle_toolbar();
+    wait(400);
+    let browser = window.global::<pairdraw_desktop::U7>();
+    let (x, y, w, h) = find("Zoom: 100%").expect("the browser's zoom field");
+    click(x + w / 2.0, y + h / 2.0);
+    key("6");
+    key("0");
+    click(100.0, 800.0);
+    assert!(!browser.get_toolbar_open(), "the card closed");
+    assert_eq!(browser.get_zoom_percent(), 60);
+}
+
 fn the_selection_bar_stays_off_the_panels() {
     for (width, height) in [(640.0_f32, 480.0_f32), (900.0, 600.0)] {
         open_with(
@@ -1258,6 +1296,10 @@ fn frame() {
         (
             "every_tab_is_named_and_can_be_pressed_when_scrolled_away",
             every_tab_is_named_and_can_be_pressed_when_scrolled_away,
+        ),
+        (
+            "a_typed_zoom_is_kept_by_a_press_beside_its_card",
+            a_typed_zoom_is_kept_by_a_press_beside_its_card,
         ),
         (
             "the_selection_bar_stays_off_the_panels",

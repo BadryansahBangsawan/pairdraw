@@ -382,39 +382,8 @@ impl Doc {
         // `loadDocument` measures a format that lays out as it is read (`measureTextHeadlessly`):
         // the headless process loads its default faces and the measurer the read lays out with.
         core_font_host::install_shared().map_err(|error| format!("font host: {error}"))?;
-        // `detectMermaidDiagram` (`packages/mermaid/src/detect.ts`), before anything is parsed.
-        let code = mermaid::prepare_source(text).code;
-        let first = code.trim_start();
-        let flowchart = ["graph", "flowchart"].iter().any(|keyword| {
-            first.strip_prefix(keyword).is_some_and(|rest| {
-                !rest.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_')
-            })
-        });
-        if !flowchart {
-            return Err("Error: This file holds no Mermaid flowchart".to_owned());
-        }
-        let chart = mermaid::parse_flowchart(text).map_err(|error| format!("Error: {error}"))?;
         seed_pen_session();
-        let mut graph = core_editor::e9::fresh_pen_graph()?;
-        let page = graph
-            .get_pages(false)
-            .into_iter()
-            .next()
-            .ok_or_else(|| "A new document has no page".to_owned())?;
-        if let Some(title) = &chart.title {
-            graph.update_node(
-                &page,
-                NodePatch(vec![NodeField::Name(Slot::Value(JsString::from(
-                    title.as_str(),
-                )))]),
-            )?;
-        }
-        core_mermaid_layers::add_flowchart(
-            &mut graph,
-            &page,
-            &chart,
-            core_mermaid_layers::Placement::default(),
-        )?;
+        let graph = core_mermaid_layers::read_flowchart_document(text)?;
         let mut doc = Doc::from_graph(graph);
         doc.layout(None)?;
         Ok(doc)

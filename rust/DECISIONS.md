@@ -1265,15 +1265,16 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   recorded comparisons give the same with it. The driver crates (`rust/*-rs`) use the published crate. For a new version,
   copy it and apply `src/fields.rs` and the lines of `src/map.rs` that use it again.
 
-## ADR-079: the native app opens draw.io and HTML files and never writes them
+## ADR-079: the native app opens draw.io, HTML and Mermaid files and never writes them
 
 - Status: Accepted, 2026-12-31 (decided by the owner; changes the outcome of ADR-066 for File > Open)
-- Context: 0.22.5 opened `.drawio`, `.dio`, `.html`, `.htm` and `.xhtml`. The native app offered only `.fig`, `.jam` and
-  `.pen`, although its CLI had the readers.
+- Context: 0.22.5 opened `.drawio`, `.dio`, `.html`, `.htm`, `.xhtml`, `.mmd` and `.mermaid`. The native app offered only
+  `.fig`, `.jam` and `.pen`, although its CLI had the readers.
 - Decision: File > Open, a dropped file, Home, the last session and agents open them, each in a tab of its own, read on a
   thread beside the window (`rust/desktop/src/imported.rs`). The file is a source only: no autosave, no save in place, and
   what another program does to it changes nothing. Save asks for a `.fig` or `.pen`, and a save that names the original is
-  refused (`App::begin_file`). draw.io export stays removed (ADR-006). Mermaid is not part of this.
+  refused (`App::begin_file`). draw.io export stays removed (ADR-006). On 2027-01-01 the owner
+  said yes to Mermaid too: `.mmd` and `.mermaid`, as 0.22.5 took them, under the same rules.
 - Consequences: the original stays the tab's path, so the next start opens it again and unsaved changes find their way back
   to it. In 0.22.5 such a tab had no path: it did not come back, and its changes went into a draft without a word.
   `rust/desktop/tests/imported.rs` proves it.

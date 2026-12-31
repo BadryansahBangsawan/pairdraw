@@ -1,5 +1,5 @@
-//! Files of other formats that open as a design: draw.io diagrams and HTML pages. They are read beside the window, and
-//! the app never writes them: a document made from one asks for a `.fig` or `.pen` of its own.
+//! Files of other formats that open as a design: draw.io diagrams, HTML pages and Mermaid flowcharts. They are read
+//! beside the window, and the app never writes them: a document made from one asks for a `.fig` or `.pen` of its own.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -9,7 +9,9 @@ use core_editor::nesting;
 use scene_graph::scene::checkpoint::{GraphCheckpoint, capture_graph_checkpoint};
 
 /// What the dialog for opening a document offers: the app's own files, and those it only reads.
-pub const OPENS: [&str; 8] = ["fig", "jam", "pen", "drawio", "dio", "html", "htm", "xhtml"];
+pub const OPENS: [&str; 10] = [
+    "fig", "jam", "pen", "drawio", "dio", "html", "htm", "xhtml", "mmd", "mermaid",
+];
 
 /// The readers call themselves once per level, on every system with the same room.
 const STACK: usize = 120 << 20;
@@ -18,6 +20,7 @@ const STACK: usize = 120 << 20;
 enum Kind {
     Drawio,
     Html,
+    Mermaid,
 }
 
 fn kind_of(path: &str) -> Option<Kind> {
@@ -25,6 +28,7 @@ fn kind_of(path: &str) -> Option<Kind> {
     match ending.as_str() {
         "drawio" | "dio" => Some(Kind::Drawio),
         "html" | "htm" | "xhtml" => Some(Kind::Html),
+        "mmd" | "mermaid" => Some(Kind::Mermaid),
         _ => None,
     }
 }
@@ -95,6 +99,15 @@ fn read_here(path: &str) -> Read {
             let name = app_documents::files::document_name_from_fig_path(path);
             let text = text.trim_start_matches('\u{feff}');
             core_editor::e9::read_html_document(text, None, Some(name)).map(|(graph, _)| graph)
+        }
+        Kind::Mermaid => {
+            let text = String::from_utf8_lossy(&bytes);
+            let text = text.trim_start_matches('\u{feff}');
+            core_mermaid_layers::read_flowchart_document(text).map(|mut graph| {
+                let mut layout = core_editor::layout::State::default();
+                let _ = core_editor::layout::compute_all_layouts(&mut layout, &mut graph, None);
+                graph
+            })
         }
     };
     let graph = graph.map_err(|error| match error.strip_prefix("Error: ") {

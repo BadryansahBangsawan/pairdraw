@@ -1,5 +1,5 @@
-//! Files of other formats that open as a design: a draw.io diagram and an HTML page. They are read beside the window,
-//! and nothing the person or an agent does writes them.
+//! Files of other formats that open as a design: draw.io diagrams, HTML pages and Mermaid flowcharts. They are read
+//! beside the window, and nothing the person or an agent does writes them.
 
 use std::cell::RefCell;
 use std::io::{Read as _, Write as _};
@@ -22,6 +22,8 @@ use ui_theme::theme::AppTheme;
 
 const DIAGRAM: &str = include_str!("../../parity/fixtures/order-flow.drawio");
 const PAGE: &str = "<!doctype html><html><body style=\"margin:0\"><div id=\"card\" style=\"width:240px;height:120px;background:#dfe6ee\"><p>Hello page</p></div></body></html>";
+const CHART: &str =
+    "---\ntitle: Orders\n---\nflowchart TD\n  a[Hello chart] --> b{Paid?}\n  b -->|yes| c[Done]\n";
 const XHTML: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><html xmlns=\"http://www.w3.org/1999/xhtml\"><body><div style=\"width:240px;height:120px;background:#dfe6ee\"><p>Hello page</p></div></body></html>";
 
 fn shell() -> Rc<RefCell<Shell>> {
@@ -257,6 +259,8 @@ fn every_ending_opens_in_a_tab_of_its_own() {
         ("Page.html", PAGE),
         ("Page two.HTM", PAGE),
         ("Page three.xhtml", XHTML),
+        ("Chart.mmd", CHART),
+        ("Chart two.MERMAID", CHART),
     ];
     for (count, (name, text)) in files.into_iter().enumerate() {
         let path = write(&dir, name, text);
@@ -266,8 +270,10 @@ fn every_ending_opens_in_a_tab_of_its_own() {
         read_it();
         assert_eq!(front_path().as_ref(), Some(&path), "{:?}", toasts());
         assert_eq!(tabs().last().map(String::as_str), name.split('.').next());
-        let html = !text.contains("mxfile");
-        assert!(has_text("Hello page") == html, "{:?}", layer_names());
+        for word in ["Hello page", "Hello chart"] {
+            let holds = text.contains(word);
+            assert_eq!(has_text(word), holds, "{name}: {:?}", layer_names());
+        }
         assert!(with(|app| app.document.graph().nodes().len() > 3));
         assert!(!with(|app| app.has_unsaved_changes()), "{name}");
         assert_eq!(recent().first(), Some(&path));
@@ -312,6 +318,7 @@ fn the_original_is_never_written() {
         ("Flow.drawio", DIAGRAM, "Flow.fig"),
         ("Page.html", PAGE, "Page.fig"),
         ("Page two.html", PAGE, "Page two.pen"),
+        ("Chart.mmd", CHART, "Chart.fig"),
     ] {
         let path = write(&dir, name, text);
         shell().borrow_mut().open_path(&path);
@@ -350,6 +357,7 @@ fn save_offers_a_name_beside_the_original() {
     for (name, text, offered) in [
         ("Flow.drawio", DIAGRAM, "Flow.fig"),
         ("Page.v2.html", PAGE, "Page.v2.fig"),
+        ("Chart.mermaid", CHART, "Chart.fig"),
     ] {
         let path = write(&dir, name, text);
         shell().borrow_mut().open_path(&path);
@@ -377,6 +385,10 @@ fn a_broken_file_says_so() {
         ("Words.dio", "no diagram"),
         ("Hidden.html", "<!-- nothing --><script>let a</script>"),
         ("Nested.html", &nested),
+        ("Empty.mmd", ""),
+        ("Words.mermaid", "no diagram"),
+        ("Sequence.mmd", "sequenceDiagram\n  A->>B: hello"),
+        ("Half.mmd", "flowchart TD\n  a[never closed"),
     ];
     for (name, text) in files {
         let path = write(&dir, name, text);
@@ -424,14 +436,24 @@ fn a_deep_diagram_does_not_end_the_app() {
     assert_eq!(front_path(), Some(path), "{:?}", toasts());
 }
 
-/// Mermaid stays closed until the owner decides.
-fn mermaid_is_still_refused() {
+/// A flowchart is read as the CLI reads it: its title names the page, and its nodes keep their labels.
+fn a_flowchart_opens_with_its_title_and_labels() {
     let dir = start("mermaid");
-    let path = write(&dir, "Flow.mmd", "graph TD; a-->b");
+    let path = write(&dir, "Flow.mmd", &format!("\u{feff}{CHART}"));
     shell().borrow_mut().open_file(Path::new(&path));
-    assert_eq!(tabs(), Vec::<String>::new());
-    let told = toasts().join(" ");
-    assert!(told.contains("Unsupported document format"), "{told}");
+    assert!(is_loading(), "read on the window's thread");
+    read_it();
+    assert_eq!(front_path(), Some(path), "{:?}", toasts());
+    assert!(
+        has_text("Hello chart") && has_text("Done"),
+        "{:?}",
+        layer_names()
+    );
+    assert!(
+        layer_names().contains(&"Orders".to_owned()),
+        "{:?}",
+        layer_names()
+    );
 }
 
 /// The next start opens it again, from the file, and still does not write it.
@@ -568,7 +590,7 @@ fn files_of_other_formats_open_and_are_never_written() {
         ("names", save_offers_a_name_beside_the_original),
         ("broken", a_broken_file_says_so),
         ("deep", a_deep_diagram_does_not_end_the_app),
-        ("mermaid", mermaid_is_still_refused),
+        ("mermaid", a_flowchart_opens_with_its_title_and_labels),
         ("session", it_comes_back_with_the_next_start),
         ("crash", unsaved_changes_come_back_after_a_crash),
         ("changes", the_original_may_change_and_go),

@@ -8,6 +8,7 @@ use std::collections::VecDeque;
 use std::rc::Rc;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
+use app_documents::files::document_name_from_fig_path;
 use desktop_services::autosave::SaveOutcome;
 use desktop_services::recovery::{
     RecoveryEffect, RecoverySnapshotInput, RecoveryWriteRequest, StoredSourceIdentity,
@@ -146,7 +147,7 @@ impl Shell {
     }
 
     /// Runs `work` once nothing of the document is being written.
-    pub(super) fn when_saved(&mut self, app: &Document, work: impl FnOnce(&mut Shell) + 'static) {
+    pub(crate) fn when_saved(&mut self, app: &Document, work: impl FnOnce(&mut Shell) + 'static) {
         if self.is_saving(app) {
             let waiting = &mut self.services_ui.saves.waiting;
             waiting.push_back((Rc::clone(app), Box::new(work)));
@@ -309,6 +310,74 @@ impl Shell {
                 };
                 shell.apply_recovery_effect(&app, left);
                 then(shell, written);
+            },
+        );
+    }
+
+    /// Writes the document of a tab to `path` for an agent, which hears from `then` how it ended.
+    /// The document is not being written now; its `own` file is written over only as it was last read
+    /// or written.
+    pub(crate) fn write_for_agent(
+        &mut self,
+        tab_id: &str,
+        app: &Document,
+        path: &str,
+        own: bool,
+        then: impl FnOnce(Result<(), String>) + 'static,
+    ) {
+        let begun = {
+            let app = &mut *app.borrow_mut();
+            app.write_warnings.clear();
+            app.begin_file(path)
+                .inspect(|_| app.services.note_write_started())
+        };
+        let begun = match begun {
+            Ok(begun) => begun,
+            Err(error) => {
+                app.borrow_mut().services.note_encode_failed(&error);
+                return then(Err(error));
+            }
+        };
+        let (mark, warnings) = (begun.mark, begun.warnings);
+        let last = app.borrow().services.last_fingerprint;
+        let job = FileJob {
+            path: path.to_owned(),
+            contents: begun.contents,
+            over: if own { Over::Same(last) } else { Over::Any },
+        };
+        let (of, tab_id, path) = (Rc::clone(app), tab_id.to_owned(), path.to_owned());
+        self.save_beside(
+            app,
+            move || job.run(),
+            move |shell, end| {
+                let end = end.unwrap_or_else(|| FileEnd::Unmade(STOPPED.to_owned()));
+                then(match end {
+                    FileEnd::Written(write) => {
+                        let _ = of.borrow_mut().file_saved(&path, warnings, mark, write);
+                        shell.after_save(&of, &path);
+                        let mut workspace = shell.workspace.borrow_mut();
+                        workspace.sync_tabs();
+                        if let Some(tab) = workspace.registry.get_tab_mut(&tab_id) {
+                            tab.name = document_name_from_fig_path(&path);
+                            tab.path = Some(path);
+                            tab.blank = false;
+                            // Another agent, or the person, can have changed it meanwhile.
+                            tab.dirty = of.borrow().has_unsaved_changes();
+                        }
+                        drop(workspace);
+                        shell.refresh_after_mcp_change();
+                        Ok(())
+                    }
+                    FileEnd::Refused(_) => Err(crate::mcp::ANOTHER_FILE.to_owned()),
+                    FileEnd::Unmade(error) => {
+                        of.borrow_mut().services.note_encode_failed(&error);
+                        Err(error)
+                    }
+                    FileEnd::Failed(error) => {
+                        of.borrow_mut().services.note_save_failed(&error);
+                        Err(error.message)
+                    }
+                });
             },
         );
     }

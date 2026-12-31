@@ -103,13 +103,14 @@ impl Shell {
 
     /// `closeTab` with `keepCopies`: an agent closes the document without its changes and nobody
     /// is there to answer for them, so its draft or recovery copy is written now and stays.
+    /// It is there once nothing of the document is being written.
     pub(crate) fn keep_copies(&mut self, app: &Rc<RefCell<App>>) {
-        self.finish_saves_of(app);
         self.persist_draft(app);
-        self.finish_saves_of(app);
-        let effect = app.borrow_mut().services.recovery.persist_now();
-        self.apply_recovery_effect(app, effect);
-        self.finish_saves_of(app);
+        let of = Rc::clone(app);
+        self.when_saved(app, move |shell| {
+            let effect = of.borrow_mut().services.recovery.persist_now();
+            shell.apply_recovery_effect(&of, effect);
+        });
     }
 
     /// Makes and writes the draft beside the window, from the document as it is now.

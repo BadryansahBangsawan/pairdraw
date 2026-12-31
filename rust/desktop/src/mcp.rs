@@ -11,7 +11,7 @@ use std::time::Duration;
 use app_documents::agents::read_agent_session;
 use app_documents::files::{
     assert_automation_save_destination, assert_automation_source_save_destination,
-    document_name_from_fig_path, unsaved_close_error, unsaved_document_error,
+    unsaved_close_error, unsaved_document_error,
 };
 use app_documents::recent::RecentDocument;
 use app_documents::registry::{DocumentCommand, ResolveOptions, SessionDocumentState};
@@ -104,6 +104,9 @@ pub struct DesktopToolHost {
 
 /// The answer of a call that is taken back; nobody hears it.
 pub(crate) const WAITS: &str = "The call waits for what it needs";
+
+/// Why a save wrote nothing: its file is not the one last read or written any more.
+pub(crate) const ANOTHER_FILE: &str = "The file is another one by now";
 
 const KEYS_WITHHELD: &str = "The system's credential store did not answer. Ask the user to unlock it, or to allow Pairdraw to use it, and try again.";
 
@@ -323,6 +326,56 @@ pub struct DesktopMcpBridge {
     browser_clipboard: std::rc::Rc<std::cell::RefCell<crate::clipboard::DesktopClipboard>>,
     /// The document and the page of the call that runs, when it found one open.
     went_to: Option<(String, String)>,
+    /// The file the call that runs has to wait for.
+    writes: Option<Writes>,
+}
+
+type Writing = std::rc::Rc<std::cell::RefCell<crate::App>>;
+type Next<T> = Box<dyn FnOnce(&mut DesktopMcpBridge, &mut Shell, T) -> ToolCallReply>;
+
+/// A call whose document is being written beside the window. It goes on where it was, unlike a call that lacks
+/// something: running it again from the start would write the file again.
+pub(crate) struct Writes {
+    app: Writing,
+    /// What came of it, once it is over.
+    end: std::rc::Rc<std::cell::RefCell<Option<Result<(), String>>>>,
+    next: Next<Result<(), String>>,
+}
+
+impl Writes {
+    pub(crate) fn is_over(&self) -> bool {
+        self.end.borrow().is_some()
+    }
+}
+
+/// The document an agent saved, and the page it named.
+struct Saved {
+    tab_id: String,
+    page_id: String,
+    page_name: String,
+}
+
+/// Who asks for a save or a close: its arguments, session, and whether it came over the command line.
+#[derive(Clone)]
+struct Asked {
+    args: Map<String, Value>,
+    session: Option<String>,
+    cli_facing: bool,
+}
+
+impl Asked {
+    /// The same for `tab_id`, whatever document is in front or belongs to the session by then.
+    fn of(&self, tab_id: &str) -> Self {
+        let mut asked = self.clone();
+        let id = Value::String(tab_id.to_owned());
+        asked.args.insert("document_id".to_owned(), id);
+        asked
+    }
+
+    fn path(&self) -> Option<&str> {
+        let path = self.args.get("path").and_then(Value::as_str);
+        path.filter(|path| !path.is_empty())
+    }
 }
 
 impl Default for DesktopMcpBridge {
@@ -336,6 +389,7 @@ impl Default for DesktopMcpBridge {
                 crate::clipboard::DesktopClipboard::new(),
             )),
             went_to: None,
+            writes: None,
         }
     }
 }
@@ -761,144 +815,231 @@ impl DesktopMcpBridge {
         &mut self,
         shell: &mut Shell,
         path: Option<&str>,
-        session_id: Option<&str>,
-    ) -> Result<String, String> {
+        session: Option<String>,
+    ) -> ToolCallReply {
         shell.leave_document();
-        let tab_id = shell.workspace.borrow_mut().new_design()?;
-        if let Some(path) = path {
-            let app = shell
-                .workspace
-                .borrow()
-                .app_of(&tab_id)
-                .ok_or_else(|| "New document missing".to_owned())?;
-            app.borrow_mut().save_to(path)?;
-            shell.after_save(&app, path);
-            shell.workspace.borrow_mut().sync_tabs();
-        }
-        self.display_of(&tab_id);
-        Self::remember_opened(shell, &tab_id, session_id, true);
+        let made = shell.workspace.borrow_mut().new_design();
+        let tab_id = match made {
+            Ok(tab_id) => tab_id,
+            Err(message) => return ToolCallReply::err(message),
+        };
+        let made = tab_id.clone();
+        let next = move |bridge: &mut Self, shell: &mut Shell, written: Result<(), String>| {
+            if let Err(message) = written {
+                return ToolCallReply::err(message);
+            }
+            bridge.display_of(&made);
+            Self::remember_opened(shell, &made, session.as_deref(), true);
+            shell.refresh_after_mcp_change();
+            bridge.target_reply(shell, &made, None, vec![("created", Value::Bool(true))])
+        };
+        let Some(path) = path else {
+            return next(self, shell, Ok(()));
+        };
+        let app = shell.workspace.borrow().app_of(&tab_id);
+        let Some(app) = app else {
+            return ToolCallReply::err("New document missing");
+        };
         shell.refresh_after_mcp_change();
-        Ok(tab_id)
+        self.write(shell, &tab_id, &app, path, false, Box::new(next))
+    }
+
+    /// Writes `app` to `path` beside the window and goes on with `next`. Its own file is written over only as it was
+    /// last read or written: where it is another one by then, `next` hears [`ANOTHER_FILE`].
+    fn write(
+        &mut self,
+        shell: &mut Shell,
+        tab_id: &str,
+        app: &Writing,
+        path: &str,
+        own: bool,
+        next: Next<Result<(), String>>,
+    ) -> ToolCallReply {
+        self.wait(app, next, |then| {
+            shell.write_for_agent(tab_id, app, path, own, then);
+        })
+    }
+
+    /// Goes on with `next` once nothing of `app` is being written, so that it has the document to itself.
+    fn when_written(
+        &mut self,
+        shell: &mut Shell,
+        app: &Writing,
+        next: Next<Result<(), String>>,
+    ) -> ToolCallReply {
+        self.wait(app, next, |then| shell.when_saved(app, |_| then(Ok(()))))
+    }
+
+    /// The call that runs is taken back until `start` says what came of a write.
+    fn wait(
+        &mut self,
+        app: &Writing,
+        next: Next<Result<(), String>>,
+        start: impl FnOnce(Box<dyn FnOnce(Result<(), String>)>),
+    ) -> ToolCallReply {
+        let end = std::rc::Rc::default();
+        let told = std::rc::Rc::clone(&end);
+        self.writes = Some(Writes {
+            app: std::rc::Rc::clone(app),
+            end,
+            next,
+        });
+        start(Box::new(move |came| *told.borrow_mut() = Some(came)));
+        ToolCallReply::err(WAITS)
+    }
+
+    /// Goes on with a call whose file is written, or failed to be.
+    fn go_on(&mut self, shell: &mut Shell, writes: Writes) -> ToolCallReply {
+        let came = writes.end.borrow_mut().take();
+        let came = came.unwrap_or_else(|| Err("The file was not written.".to_owned()));
+        (writes.next)(self, shell, came)
+    }
+
+    fn save_command(&mut self, shell: &mut Shell, asked: Asked) -> ToolCallReply {
+        let path = asked.path().map(str::to_owned);
+        let next = move |bridge: &mut Self, shell: &mut Shell, saved: Result<Saved, String>| {
+            let saved = match saved {
+                Ok(saved) => saved,
+                Err(message) => return ToolCallReply::err(message),
+            };
+            let mut entries = vec![("saved", Value::Bool(true))];
+            if let Some(path) = path {
+                entries.push(("path", Value::String(path)));
+            }
+            let page = (saved.page_id.as_str(), saved.page_name.as_str());
+            bridge.target_reply(shell, &saved.tab_id, Some(page), entries)
+        };
+        self.save_document(shell, asked, Box::new(next))
+    }
+
+    /// Which document a save writes, and where.
+    fn save_target(
+        &self,
+        shell: &Shell,
+        asked: &Asked,
+    ) -> Result<(Saved, Writing, String, bool), String> {
+        shell.workspace.borrow_mut().sync_tabs();
+        let args = &asked.args;
+        let document_id =
+            self.map_document_id(shell, args.get("document_id").and_then(Value::as_str));
+        let page_id = args.get("page_id").and_then(Value::as_str);
+        let options = ResolveOptions {
+            edit: false,
+            front_tab_id: None,
+            session_id: asked.session.clone(),
+            document_command: Some(DocumentCommand::Save),
+            names_node: false,
+            cli_facing: asked.cli_facing,
+            selection_only: false,
+        };
+        let target = shell
+            .workspace
+            .borrow_mut()
+            .registry
+            .resolve_automation_target(document_id.as_deref(), page_id, &options)?;
+        let missing = || format!("Document \"{}\" not found", target.tab_id);
+        let workspace = shell.workspace.borrow();
+        let tab = workspace
+            .registry
+            .get_tab(&target.tab_id)
+            .ok_or_else(missing)?;
+        let kind = &tab.document_kind;
+        let path = match asked.path() {
+            Some(path) => {
+                assert_automation_save_destination(path, kind, tab.path.as_deref())?;
+                path.to_owned()
+            }
+            None => {
+                let Some(current) = tab.path.clone().filter(|p| !p.is_empty()) else {
+                    return Err(unsaved_document_error(&tab.name, kind, tab.path.as_deref()));
+                };
+                assert_automation_source_save_destination(&tab.name, &current, kind)?;
+                current
+            }
+        };
+        let own = tab.path.as_deref().is_some_and(|own| same_file(own, &path));
+        let app = workspace.app_of(&target.tab_id).ok_or_else(missing)?;
+        let saved = Saved {
+            tab_id: target.tab_id,
+            page_id: target.page_id,
+            page_name: target.page_name,
+        };
+        Ok((saved, app, path, own))
     }
 
     fn save_document(
         &mut self,
         shell: &mut Shell,
-        args: &Map<String, Value>,
-        session_id: Option<&str>,
-        cli_facing: bool,
-    ) -> Result<(String, String, String), String> {
-        shell.workspace.borrow_mut().sync_tabs();
-        let document_id =
-            self.map_document_id(shell, args.get("document_id").and_then(Value::as_str));
-        let page_id = args.get("page_id").and_then(Value::as_str);
-        let options = ResolveOptions {
-            edit: false,
-            front_tab_id: None,
-            session_id: session_id.map(str::to_owned),
-            document_command: Some(DocumentCommand::Save),
-            names_node: false,
-            cli_facing,
-            selection_only: false,
+        asked: Asked,
+        next: Next<Result<Saved, String>>,
+    ) -> ToolCallReply {
+        let (saved, app, path, own) = match self.save_target(shell, &asked) {
+            Ok(target) => target,
+            Err(message) => return next(self, shell, Err(message)),
         };
-        let target = shell
-            .workspace
-            .borrow_mut()
-            .registry
-            .resolve_automation_target(document_id.as_deref(), page_id, &options)?;
-        let tab = shell
-            .workspace
-            .borrow()
-            .registry
-            .get_tab(&target.tab_id)
-            .cloned()
-            .ok_or_else(|| format!("Document \"{}\" not found", target.tab_id))?;
-        let kind = tab.document_kind.clone();
-        let requested = args
-            .get("path")
-            .and_then(Value::as_str)
-            .filter(|p| !p.is_empty())
-            .map(str::to_owned);
-        let path = match requested {
-            Some(path) => {
-                assert_automation_save_destination(&path, &kind, tab.path.as_deref())?;
-                path
-            }
-            None => {
-                let Some(current) = tab.path.clone().filter(|p| !p.is_empty()) else {
-                    return Err(unsaved_document_error(
-                        &tab.name,
-                        &kind,
-                        tab.path.as_deref(),
-                    ));
-                };
-                assert_automation_source_save_destination(&tab.name, &current, &kind)?;
-                current
-            }
-        };
-        let app = shell
-            .workspace
-            .borrow()
-            .app_of(&target.tab_id)
-            .ok_or_else(|| format!("Document \"{}\" not found", target.tab_id))?;
-        shell.finish_saves_of(&app);
-        let file = app.borrow_mut().build_file(&path)?;
-        if tab.path.as_deref().is_some_and(|own| same_file(own, &path)) {
-            match shell.disk_before_save(&target.tab_id, &app, &path) {
-                DiskBeforeSave::Same => {}
+        let again = asked.of(&saved.tab_id);
+        if shell.is_saving(&app) {
+            let next = move |bridge: &mut Self, shell: &mut Shell, _| {
+                bridge.save_document(shell, again, next)
+            };
+            return self.when_written(shell, &app, Box::new(next));
+        }
+        if own {
+            let refused = match shell.disk_before_save(&saved.tab_id, &app, &path) {
+                DiskBeforeSave::Same => None,
                 DiskBeforeSave::Changed if app.borrow().services.disk_change.is_pending() => {
-                    return Err(format!(
+                    Some(format!(
                         "\"{path}\" was changed by another program, so it was not overwritten. The app asks the user which version to keep."
-                    ));
+                    ))
                 }
-                DiskBeforeSave::Changed => {
-                    return Err(format!(
-                        "\"{path}\" was changed by another program and the document had no changes to save, so it was reloaded."
-                    ));
-                }
+                DiskBeforeSave::Changed => Some(format!(
+                    "\"{path}\" was changed by another program and the document had no changes to save, so it was reloaded."
+                )),
                 // Named by its path, the file is made again; otherwise the document says where.
-                DiskBeforeSave::Elsewhere if args.contains_key("path") => {}
-                DiskBeforeSave::Elsewhere => {
-                    return self.save_document(shell, args, session_id, cli_facing);
-                }
+                DiskBeforeSave::Elsewhere if asked.args.contains_key("path") => None,
+                DiskBeforeSave::Elsewhere => return self.save_document(shell, again, next),
+            };
+            if let Some(message) = refused {
+                return next(self, shell, Err(message));
             }
         }
-        app.borrow_mut().write_file(&path, file)?;
-        shell.after_save(&app, &path);
-        shell.workspace.borrow_mut().sync_tabs();
-        if let Some(tab) = shell
-            .workspace
-            .borrow_mut()
-            .registry
-            .get_tab_mut(&target.tab_id)
-        {
-            tab.name = document_name_from_fig_path(&path);
-            tab.path = Some(path);
-            tab.blank = false;
-            tab.dirty = false;
-        }
-        shell.refresh_after_mcp_change();
-        Ok((target.tab_id, target.page_id, target.page_name))
+        let tab_id = saved.tab_id.clone();
+        let next = move |bridge: &mut Self, shell: &mut Shell, written: Result<(), String>| {
+            match written {
+                // Nothing was written: looked at again, the file says why.
+                Err(message) if message == ANOTHER_FILE => bridge.save_document(shell, again, next),
+                written => next(bridge, shell, written.map(|()| saved)),
+            }
+        };
+        // A file that is gone is made again, so there is none to compare with.
+        let own = own && std::path::Path::new(&path).exists();
+        self.write(shell, &tab_id, &app, &path, own, Box::new(next))
     }
 
-    fn close_document(
+    fn close_document(&mut self, shell: &mut Shell, asked: Asked) -> ToolCallReply {
+        self.try_close(shell, asked, None)
+            .unwrap_or_else(ToolCallReply::err)
+    }
+
+    /// `kept` is the version of the document its copies hold, when it closes without its changes.
+    fn try_close(
         &mut self,
         shell: &mut Shell,
-        args: &Map<String, Value>,
-        session_id: Option<&str>,
-        cli_facing: bool,
-    ) -> Result<(), String> {
+        asked: Asked,
+        kept: Option<u64>,
+    ) -> Result<ToolCallReply, String> {
         shell.workspace.borrow_mut().sync_tabs();
+        let args = &asked.args;
         let document_id =
             self.map_document_id(shell, args.get("document_id").and_then(Value::as_str));
         let page_id = args.get("page_id").and_then(Value::as_str);
         let options = ResolveOptions {
             edit: false,
             front_tab_id: None,
-            session_id: session_id.map(str::to_owned),
+            session_id: asked.session.clone(),
             document_command: Some(DocumentCommand::Close),
             names_node: false,
-            cli_facing,
+            cli_facing: asked.cli_facing,
             selection_only: false,
         };
         let target = shell
@@ -906,36 +1047,60 @@ impl DesktopMcpBridge {
             .borrow_mut()
             .registry
             .resolve_automation_target(document_id.as_deref(), page_id, &options)?;
+        let missing = || format!("Document \"{}\" not found", target.tab_id);
         let app = shell
             .workspace
             .borrow()
             .app_of(&target.tab_id)
-            .ok_or_else(|| format!("Document \"{}\" not found", target.tab_id))?;
-        shell.finish_saves_of(&app);
+            .ok_or_else(missing)?;
+        // It is looked at again after every write, since it can change and even close during one.
+        let again = |kept: Option<u64>| -> Next<Result<(), String>> {
+            let (asked, tab_id) = (asked.of(&target.tab_id), target.tab_id.clone());
+            Box::new(move |bridge, shell, written| {
+                if let Err(message) = written {
+                    return ToolCallReply::err(message);
+                }
+                if shell.workspace.borrow().app_of(&tab_id).is_none() {
+                    return ToolCallReply::ok(json!({"closed": true}));
+                }
+                bridge
+                    .try_close(shell, asked, kept)
+                    .unwrap_or_else(ToolCallReply::err)
+            })
+        };
+        if shell.is_saving(&app) {
+            return Ok(self.when_written(shell, &app, again(kept)));
+        }
         shell.settle(&app);
         shell.notice_missing_file(&target.tab_id, &app);
         let (dirty, name) = {
             let ws = shell.workspace.borrow();
-            let tab = ws
-                .registry
-                .get_tab(&target.tab_id)
-                .ok_or_else(|| format!("Document \"{}\" not found", target.tab_id))?;
+            let tab = ws.registry.get_tab(&target.tab_id).ok_or_else(missing)?;
             (app.borrow().has_unsaved_changes(), tab.name.clone())
         };
         let unsaved = args
             .get("unsaved")
             .and_then(Value::as_str)
             .unwrap_or("error");
-        if dirty {
+        let revision = app.borrow().revision();
+        if dirty && kept != Some(revision) {
             if unsaved == "error" {
                 return Err(unsaved_close_error(&name));
             }
             if unsaved == "save" {
-                self.save_document(shell, args, session_id, cli_facing)?;
-            } else {
-                shell.keep_copies(&app);
+                let next = again(None);
+                let next =
+                    move |bridge: &mut Self, shell: &mut Shell, saved: Result<Saved, String>| {
+                        next(bridge, shell, saved.map(|_| ()))
+                    };
+                return Ok(self.save_document(shell, asked.of(&target.tab_id), Box::new(next)));
+            }
+            shell.keep_copies(&app);
+            if shell.is_saving(&app) {
+                return Ok(self.when_written(shell, &app, again(Some(revision))));
             }
         }
+        let session_id = asked.session.as_deref();
         let known = session_id.map(|s| shell.workspace.borrow_mut().registry.session_document(s));
         shell.workspace.borrow_mut().remove_tab(&target.tab_id);
         self.prune_closed(shell);
@@ -950,7 +1115,7 @@ impl DesktopMcpBridge {
                 .mark_session_document_closed(session);
         }
         shell.refresh_after_mcp_change();
-        Ok(())
+        Ok(ToolCallReply::ok(json!({"closed": true})))
     }
 
     fn activate_document(
@@ -1021,6 +1186,11 @@ impl DesktopMcpBridge {
             None => (None, false),
         };
         let session_ref = session_id.as_deref();
+        let asked = || Asked {
+            args: args.clone(),
+            session: session_id.clone(),
+            cli_facing,
+        };
         match name {
             "document" => {
                 let action = args
@@ -1052,34 +1222,10 @@ impl DesktopMcpBridge {
                             .get("path")
                             .and_then(Value::as_str)
                             .filter(|p| !p.is_empty());
-                        match self.new_document(shell, path, session_ref) {
-                            Ok(tab_id) => self.target_reply(
-                                shell,
-                                &tab_id,
-                                None,
-                                vec![("created", Value::Bool(true))],
-                            ),
-                            Err(message) => ToolCallReply::err(message),
-                        }
+                        self.new_document(shell, path, session_id)
                     }
-                    "save" => match self.save_document(shell, &args, session_ref, cli_facing) {
-                        Ok((tab_id, page_id, page_name)) => {
-                            let mut entries = vec![("saved", Value::Bool(true))];
-                            if let Some(path) = args
-                                .get("path")
-                                .and_then(Value::as_str)
-                                .filter(|p| !p.is_empty())
-                            {
-                                entries.push(("path", Value::String(path.to_owned())));
-                            }
-                            self.target_reply(shell, &tab_id, Some((&page_id, &page_name)), entries)
-                        }
-                        Err(message) => ToolCallReply::err(message),
-                    },
-                    "close" => match self.close_document(shell, &args, session_ref, cli_facing) {
-                        Ok(()) => ToolCallReply::ok(json!({"closed": true})),
-                        Err(message) => ToolCallReply::err(message),
-                    },
+                    "save" => self.save_command(shell, asked()),
+                    "close" => self.close_document(shell, asked()),
                     "activate" => {
                         if args.get("document_id").and_then(Value::as_str).is_none() {
                             return ToolCallReply::err(
@@ -1124,34 +1270,10 @@ impl DesktopMcpBridge {
                     .get("path")
                     .and_then(Value::as_str)
                     .filter(|p| !p.is_empty());
-                match self.new_document(shell, path, session_ref) {
-                    Ok(tab_id) => self.target_reply(
-                        shell,
-                        &tab_id,
-                        None,
-                        vec![("created", Value::Bool(true))],
-                    ),
-                    Err(message) => ToolCallReply::err(message),
-                }
+                self.new_document(shell, path, session_id)
             }
-            "save_file" => match self.save_document(shell, &args, session_ref, cli_facing) {
-                Ok((tab_id, page_id, page_name)) => {
-                    let mut entries = vec![("saved", Value::Bool(true))];
-                    if let Some(path) = args
-                        .get("path")
-                        .and_then(Value::as_str)
-                        .filter(|p| !p.is_empty())
-                    {
-                        entries.push(("path", Value::String(path.to_owned())));
-                    }
-                    self.target_reply(shell, &tab_id, Some((&page_id, &page_name)), entries)
-                }
-                Err(message) => ToolCallReply::err(message),
-            },
-            "close_file" => match self.close_document(shell, &args, session_ref, cli_facing) {
-                Ok(()) => ToolCallReply::ok(json!({"closed": true})),
-                Err(message) => ToolCallReply::err(message),
-            },
+            "save_file" => self.save_command(shell, asked()),
+            "close_file" => self.close_document(shell, asked()),
             "activate_document" => match self.activate_document(shell, &args) {
                 Ok(tab_id) => {
                     self.target_reply(shell, &tab_id, None, vec![("activated", Value::Bool(true))])
@@ -1215,6 +1337,10 @@ impl DesktopMcpBridge {
         // Nothing can wait for this answer, so what it needs is downloaded here.
         let _here = core_font_host::download_here();
         let mut reply = self.answer(shell, req);
+        while let Some(writes) = self.writes.take() {
+            shell.finish_saves_of(&writes.app);
+            reply = self.go_on(shell, writes);
+        }
         shell.agent_call_over();
         name_images_page(&mut reply);
         reply
@@ -1234,7 +1360,9 @@ impl DesktopMcpBridge {
             shell.agent_call_over();
             return Some(ToolCallReply::err("Request cancelled"));
         }
-        let mut reply = if can_run_again(&call.request)
+        let mut reply = if let Some(writes) = call.writes.take() {
+            self.go_on(shell, writes)
+        } else if can_run_again(&call.request)
             || asks_for_a_key(&call.request)
             || opens_a_file(&call.request)
         {
@@ -1253,6 +1381,11 @@ impl DesktopMcpBridge {
         } else {
             self.answer(shell, call.request.clone())
         };
+        if let Some(writes) = self.writes.take() {
+            call.writes = Some(writes);
+            call.running = agents::pause_call();
+            return None;
+        }
         shell.agent_call_over();
         name_images_page(&mut reply);
         Some(reply)

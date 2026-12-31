@@ -5,7 +5,7 @@
 use std::cell::RefCell;
 use std::io::{Read as _, Write as _};
 use std::net::{TcpListener, TcpStream};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Condvar, Mutex};
@@ -18,12 +18,14 @@ use core_web_font::{
 use desktop_media::http::{HttpClient, HttpError, HttpRequest, RawResponse, UreqHttp};
 use desktop_services::credentials::{BackendError, CredentialBackend, CredentialStore};
 use i_slint_backend_testing::mock_elapsed_time;
+use pairdraw_desktop::document::Document;
 use pairdraw_desktop::services::DynCredentialBackend;
 use pairdraw_desktop::shell::dialogs::{dialog_open, keeps_out};
 use pairdraw_desktop::shell::{FilePicker, NoFilePicker, Shell};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{headless_app, headless_shell, open_headless_session, web_fonts};
 use pairdraw_mcp_host::HttpClientSource;
+use scene_graph::types::decode_node_patch;
 use serde_json::{Value, json};
 use slint::winit_030::winit::event::{DeviceId, ElementState, MouseButton, WindowEvent};
 use ui_theme::theme::AppTheme;
@@ -874,11 +876,152 @@ fn a_picture_is_not_fetched_from_this_computer() {
     desk.never_stood_still();
 }
 
+/// Layers that no two bytes of the file repeat much of, so making the file takes its time.
+fn crowd(count: usize) {
+    let app = headless_app().expect("app");
+    let mut app = app.borrow_mut();
+    let page = app.page_id.clone();
+    let mut seed = 0x9e37_79b9_u32;
+    for _ in 0..count {
+        let mut next = || {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            f64::from(seed) / f64::from(u32::MAX)
+        };
+        let patch = json!({
+            "name": format!("{:x}", (next() * 1e12) as u64),
+            "x": next() * 9e3,
+            "y": next() * 9e3,
+            "width": next() * 90.0 + 1.0,
+            "height": next() * 90.0 + 1.0,
+        });
+        let patch = decode_node_patch(&patch.to_string()).expect("a patch");
+        let graph = app.document.graph_mut();
+        let _ = graph.create_node("RECTANGLE", &page, &patch);
+    }
+}
+
+/// How many layers the first page of the file has.
+fn layers_in(path: &Path) -> usize {
+    let document = Document::open(&path.to_string_lossy()).expect("a whole file");
+    let page = document.first_page().expect("a page");
+    document.graph().get_children(&page).len()
+}
+
+fn on_page() -> usize {
+    let app = headless_app().expect("app");
+    let app = app.borrow();
+    app.document.graph().get_children(&app.page_id).len()
+}
+
+fn unsaved() -> bool {
+    let app = headless_app().expect("app");
+    let app = app.borrow();
+    app.has_unsaved_changes()
+}
+
+fn is_saving() -> bool {
+    let app = headless_app().expect("app");
+    shell().borrow().is_saving(&app)
+}
+
+/// An agent's save is made and written beside the window, once, and answered when it is on the disk. What another
+/// agent changes meanwhile is not in it, and stays to be saved.
+fn a_save_does_not_hold_the_window() {
+    let _net = recorded();
+    let desk = Desk::open("save");
+    crowd(6_000);
+    let count = on_page();
+    let path = desk.folder.join("Big.fig");
+    let saves = json!({ "action": "save", "path": path });
+    let frame = json!({ "jsx": "<Frame w={10} h={10} />" });
+    let save = desk.tool("a", "document", &saves);
+    let own = desk.tool("a", "render", &frame);
+    desk.until("the window waited for the file", || {
+        assert!(save.try_recv().is_err(), "the window waited for the file");
+        is_saving()
+    });
+    assert_eq!(desk.answers(&desk.tool("b", "render", &frame))["ok"], true);
+    let reply = desk.answers(&save);
+    assert_eq!(reply["result"]["saved"], true, "{reply}");
+    assert_eq!(layers_in(&path), count, "one moment, written once");
+    assert_eq!(desk.answers(&own)["ok"], true, "after its save");
+    assert_eq!(on_page(), count + 2);
+    assert!(unsaved(), "what came meanwhile is not lost");
+
+    let save = desk.tool("b", "document", &json!({ "action": "save" }));
+    assert_eq!(desk.answers(&save)["ok"], true);
+    assert_eq!(layers_in(&path), count + 2);
+    assert!(!unsaved());
+}
+
+/// The agent hears of a file that could not be written, and nothing counts as saved.
+fn a_save_that_fails_is_told() {
+    let _net = recorded();
+    let desk = Desk::open("fails");
+    let made = desk.tool("a", "render", &json!({ "jsx": "<Frame w={10} h={10} />" }));
+    assert_eq!(desk.answers(&made)["ok"], true);
+    // Its folder is a file.
+    let path = desk.folder.join("board.pen").join("Work.fig");
+    let save = desk.tool("a", "document", &json!({ "action": "save", "path": path }));
+    let reply = desk.answers(&save);
+    assert!(
+        reply["ok"] == false && !error_of(&reply).is_empty(),
+        "{reply}"
+    );
+    assert!(unsaved());
+    let path = desk.folder.join("board.pen").join("New.fig");
+    let new = desk.tool("a", "document", &json!({ "action": "new", "path": path }));
+    let reply = desk.answers(&new);
+    assert!(
+        reply["ok"] == false && !error_of(&reply).is_empty(),
+        "{reply}"
+    );
+}
+
+/// A document that closes with its changes closes once they are written, those made meanwhile too.
+fn a_close_waits_for_its_file() {
+    let _net = recorded();
+    let desk = Desk::open("close");
+    let path = desk.folder.join("New.fig");
+    let new = desk.tool("a", "document", &json!({ "action": "new", "path": path }));
+    let reply = desk.answers(&new);
+    assert_eq!(reply["result"]["created"], true, "{reply}");
+    assert!(path.exists() && !unsaved());
+    let id = reply["result"]["target"]["documentId"].clone();
+    crowd(6_000);
+    let made = desk.tool("a", "render", &json!({ "jsx": "<Frame w={10} h={10} />" }));
+    assert_eq!(desk.answers(&made)["ok"], true);
+    let count = on_page();
+    let tabs = || shell().borrow().workspace.borrow().document_tabs().len();
+    let open = tabs();
+    let close = json!({ "action": "close", "unsaved": "save", "document_id": id });
+    let close = desk.tool("a", "document", &close);
+    desk.until("the window waited for the file", || {
+        assert!(close.try_recv().is_err(), "the window waited for the file");
+        is_saving()
+    });
+    // The person draws while the file is being made.
+    let app = headless_app().expect("app");
+    let drawn = app.borrow_mut().add_rectangle(0.0, 0.0, 10.0, 10.0);
+    drawn.expect("a rectangle");
+    drop(app);
+    let reply = desk.answers(&close);
+    assert_eq!(reply["result"]["closed"], true, "{reply}");
+    assert_eq!(tabs(), open - 1);
+    assert_eq!(
+        layers_in(&path),
+        count + 1,
+        "with what came during the save"
+    );
+}
+
 const WINDOW: &str = "window";
 
 #[test]
 fn calls_of_agents() {
-    let scenes: [(&str, fn()); 12] = [
+    let scenes: [(&str, fn()); 15] = [
         ("silent", a_silent_network_does_not_hold_the_window),
         ("font", a_call_waits_for_its_font_and_keeps_its_place),
         ("dialog", calls_are_answered_while_a_dialog_is_open),
@@ -891,6 +1034,9 @@ fn calls_of_agents() {
         ("deep", a_design_nested_too_deep_is_refused),
         ("long", a_long_script_does_not_hold_the_window),
         ("picture", a_picture_is_not_fetched_from_this_computer),
+        ("write", a_save_does_not_hold_the_window),
+        ("write fails", a_save_that_fails_is_told),
+        ("write, close", a_close_waits_for_its_file),
     ];
     let only = std::env::var("CALLS_ONLY").unwrap_or_default();
     let window = std::thread::Builder::new()

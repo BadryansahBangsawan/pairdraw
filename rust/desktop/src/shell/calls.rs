@@ -39,6 +39,8 @@ pub(crate) struct Call {
     /// What the panel of agents knows of it, once it started.
     pub(crate) running: Option<agents::Running>,
     pub(crate) started: bool,
+    /// The file it waits for, as long as that takes: the answer says what is on the disk.
+    pub(crate) writes: Option<crate::mcp::Writes>,
     runs: usize,
     since: Instant,
     /// The window it runs in, which stays its window.
@@ -71,6 +73,7 @@ pub(super) fn arrived(request: ToolCallRequest, reply: oneshot::Sender<ToolCallR
             later: Later::default(),
             running: None,
             started: false,
+            writes: None,
             runs: 0,
             since: Instant::now(),
             shell: None,
@@ -136,6 +139,15 @@ pub(super) fn run(owner: &Rc<RefCell<Shell>>) {
 
 impl Call {
     fn is_ready(&mut self) -> bool {
+        if let Some(writes) = &self.writes {
+            // While a dialog of the system is open nothing else takes in what was written.
+            if let Some(shell) = self.shell.as_ref().and_then(Weak::upgrade)
+                && let Ok(mut shell) = shell.try_borrow_mut()
+            {
+                shell.take_in_saves();
+            }
+            return self.request.is_cancelled() || writes.is_over();
+        }
         if self.request.is_cancelled() || self.later.is_ready() {
             return true;
         }

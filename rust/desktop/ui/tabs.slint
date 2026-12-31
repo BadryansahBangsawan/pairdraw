@@ -243,7 +243,7 @@ export component TabStrip inherits Island {
             for tab in root.tabs: slot := Rectangle {
                 property <bool> active: tab.active;
                 property <int> reveal: root.reveal;
-                // Where it stands in the row's window: partly out it is cut, wholly out it waits above the
+                // Where it stands in the row's window: partly out it is cut, wholly out it waits below the
                 // window, where the pointer cannot reach it and a screen reader still does.
                 property <length> left: self.x + list.x;
                 property <bool> away: !tab.home && (self.left + self.width <= 0px || self.left >= root.room);
@@ -254,13 +254,14 @@ export component TabStrip inherits Island {
                 changed active => { if (self.active) { settle.running = true; } }
                 changed reveal => { if (tab.active && !tab.home) { root.show-tab(self.x, self.width); } }
                 part := Rectangle {
-                    x: slot.cut ? max(0px, -slot.left) : 0px;
-                    y: slot.away ? -10000px : 0px;
+                    // Parked, it is under the row's start: left of the window counts as cut off too.
+                    x: slot.away ? -slot.left : slot.cut ? max(0px, -slot.left) : 0px;
+                    y: slot.away ? 10000px : 0px;
                     width: slot.cut ? min(slot.width, root.room - slot.left) - self.x : slot.width;
                     height: parent.height;
                     clip: slot.cut;
                     inner := DocumentTab {
-                        x: -part.x;
+                        x: slot.cut ? -part.x : 0px;
                         data: tab;
                         label: tab.new-file ? root.new-file-label : tab.name;
                         unsaved-label: root.unsaved-label;

@@ -27,7 +27,7 @@ use pairdraw_desktop::shell::dialogs::{dialog_open, keeps_out};
 use pairdraw_desktop::shell::{FilePicker, NoFilePicker, Shell};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
-    U8, headless_app, headless_shell, headless_window, open_headless_session, web_fonts,
+    U7, U8, headless_app, headless_shell, headless_window, open_headless_session, web_fonts,
 };
 use pairdraw_mcp_host::HttpClientSource;
 use scene_graph::types::{JsString, decode_node_patch};
@@ -946,10 +946,39 @@ fn a_call_that_fails_leaves_the_document_as_it_was() {
     assert_eq!((layers(), steps()), (before.0, before.1 + 1));
 }
 
-/// A page of the built-in browser whose element holds 40 others in one another.
-struct DeepPage;
+/// What the browser hands over of an element that holds others in one another, `levels` in all.
+fn captured(levels: usize, version: u32) -> String {
+    let mut root = Value::Null;
+    for level in 0..levels {
+        let side = format!("{}px", 100 + level);
+        let color = format!("rgb({}, 0, 0)", level % 256);
+        let style = json!({ "display": "block", "width": side, "height": side, "padding-top": "1px", "background-color": color });
+        let children: Vec<Value> = (!root.is_null()).then_some(root).into_iter().collect();
+        root = json!({ "type": "element", "tagName": "div", "attrs": {}, "computedStyle": style, "children": children });
+    }
+    let capture = json!({
+        "format": "pairdraw/web-capture", "version": version, "scope": "element",
+        "source": { "url": "https://example.com/", "title": "Deep" },
+        "capturedAt": "2026-01-01T00:00:00.000Z",
+        "viewport": { "width": 800, "height": 600, "devicePixelRatio": 1 },
+        "root": root, "fonts": [], "truncated": false,
+    });
+    encode_web_capture_clipboard(&capture).html
+}
 
-impl Webview for DeepPage {
+/// The browser window shows a page that is captured as `html`.
+fn shows(html: String) {
+    let shell = shell();
+    let shell = shell.borrow();
+    let browser = shell.browser_hub();
+    browser.set_webview(Rc::new(Page(html)));
+    browser.state.borrow_mut().open = true;
+}
+
+/// A page in the browser window, and what it is captured as.
+struct Page(String);
+
+impl Webview for Page {
     fn open(&self, _: &str) -> Result<(), String> {
         Ok(())
     }
@@ -975,22 +1004,7 @@ impl Webview for DeepPage {
         Ok(())
     }
     fn evaluate(&self, _: &ScriptRequest) -> Result<Value, String> {
-        let mut root = Value::Null;
-        for level in 0..40 {
-            let side = format!("{}px", 100 + level);
-            let color = format!("rgb({level}, 0, 0)");
-            let style = json!({ "display": "block", "width": side, "height": side, "padding-top": "1px", "background-color": color });
-            let children: Vec<Value> = (!root.is_null()).then_some(root).into_iter().collect();
-            root = json!({ "type": "element", "tagName": "div", "attrs": {}, "computedStyle": style, "children": children });
-        }
-        let capture = json!({
-            "format": "pairdraw/web-capture", "version": 1, "scope": "element",
-            "source": { "url": "https://example.com/", "title": "Deep" },
-            "capturedAt": "2026-01-01T00:00:00.000Z",
-            "viewport": { "width": 800, "height": 600, "devicePixelRatio": 1 },
-            "root": root, "fonts": [], "truncated": false,
-        });
-        Ok(json!(encode_web_capture_clipboard(&capture).html))
+        Ok(json!(self.0))
     }
     fn screenshot(&self, _: &str) -> Result<Value, String> {
         Ok(json!(
@@ -1013,13 +1027,7 @@ impl Webview for DeepPage {
 fn no_tool_nests_layers_deeper_than_400() {
     let _net = recorded();
     let desk = Desk::open("levels");
-    {
-        let shell = shell();
-        let shell = shell.borrow();
-        let browser = shell.browser_hub();
-        browser.set_webview(Rc::new(DeepPage));
-        browser.state.borrow_mut().open = true;
-    }
+    shows(captured(40, 1));
     let ask = |name: &str, args: Value| desk.answers(&desk.tool("a", name, &args));
     let ok = |name: &str, args: Value| {
         let reply = ask(name, args.clone());
@@ -1453,11 +1461,44 @@ fn same(at: &str, before: &Value, after: &Value) {
     }
 }
 
+/// A captured page that cannot be read is told, to the agent and in the browser's panel, and not as imported.
+fn a_page_that_cannot_be_read_is_told() {
+    let _net = recorded();
+    let desk = Desk::open("captured");
+    let count = layers();
+    let window = headless_window().expect("window");
+    let imports = || {
+        window.global::<U7>().invoke_import_page();
+        let panel = window.global::<U7>();
+        (panel.get_notice_tone(), panel.get_notice_text().to_string())
+    };
+    let unreadable = "<!--(pairdraw-web-capture)?(/pairdraw-web-capture)-->".to_owned();
+    for (html, why) in [
+        (
+            unreadable,
+            "The copied web capture could not be read. Capture the page again.",
+        ),
+        (
+            captured(2, 2),
+            "The copied web capture is from a newer capture extension. Update Pairdraw to paste it.",
+        ),
+    ] {
+        shows(html);
+        let reply = desk.answers(&desk.tool("a", "browser", &json!({ "action": "element" })));
+        assert_eq!(error_of(&reply), why, "{reply}");
+        assert_eq!(imports(), (2, why.to_owned()));
+        assert_eq!(layers(), count);
+    }
+    shows(captured(2, 1));
+    assert_eq!(imports(), (0, String::new()));
+    assert_eq!(layers(), count + 2);
+}
+
 const WINDOW: &str = "window";
 
 #[test]
 fn calls_of_agents() {
-    let scenes: [(&str, fn()); 21] = [
+    let scenes: [(&str, fn()); 22] = [
         ("silent", a_silent_network_does_not_hold_the_window),
         ("font", a_call_waits_for_its_font_and_keeps_its_place),
         ("twice", a_call_is_not_done_twice_for_a_font_of_the_document),
@@ -1472,6 +1513,7 @@ fn calls_of_agents() {
         ("deep", a_design_nested_too_deep_is_refused),
         ("fails", a_call_that_fails_leaves_the_document_as_it_was),
         ("levels", no_tool_nests_layers_deeper_than_400),
+        ("captured", a_page_that_cannot_be_read_is_told),
         ("long", a_long_script_does_not_hold_the_window),
         ("picture", a_picture_is_not_fetched_from_this_computer),
         ("write", a_save_does_not_hold_the_window),

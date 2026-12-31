@@ -489,7 +489,7 @@ impl CodeBuilder for DesktopCodeBuilder {
 }
 
 /// What `notice` says in the language in effect (`notice.ts`, `paste/content.ts`).
-fn notice_text(notice: &Notice) -> String {
+pub(crate) fn notice_text(notice: &Notice) -> String {
     let said = |namespace: &str, key: &str, values: &[(&str, &str)]| {
         crate::shell::text(namespace, key).map(|text| fill(&text, values))
     };
@@ -1417,6 +1417,21 @@ pub fn run_paste_web_html(
     }
     tell_problem(clipboard, &mut notices);
     Some((None, notices.notices))
+}
+
+/// Imports the page or element the browser captured as `html`, and says what there is to say of it. False when it draws
+/// nothing.
+pub fn run_paste_capture(
+    app: &mut App,
+    clipboard: &mut DesktopClipboard,
+    html: &str,
+) -> (bool, Vec<Notice>) {
+    let mut notices = Vec::new();
+    let mut host = DesktopClipboardHost { app, clipboard };
+    let mut web = WebCaptureSupport;
+    let drawn =
+        app_clipboard::paste_web_clipboard_html(&mut host, &mut web, &mut notices, html, None);
+    (drawn, notices)
 }
 
 /// `pasteClipboardToReplace(store)`: the clipboard's layers take the selection's place.

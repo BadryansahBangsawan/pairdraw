@@ -652,17 +652,21 @@ impl Shell {
                 return;
             }
         };
-        let placed = {
+        let (placed, told) = {
             let mut app = app.borrow_mut();
             let mut canvas = AppBrowserCanvas {
                 app: &mut app,
                 clipboard: &mut self.u6.clipboard,
+                told: None,
             };
-            import_browser_capture(&mut canvas, &html)
+            let placed = import_browser_capture(&mut canvas, &html);
+            (placed, canvas.told)
         };
         match placed {
             Ok(true) => {
-                self.set_browser_notice(0, "");
+                // Part of a very large page is left out, which is no error.
+                let left_out = told.map(|(_, text)| text).unwrap_or_default();
+                self.set_browser_notice(i32::from(!left_out.is_empty()), left_out);
                 self.after_panel_edit();
             }
             Ok(false) => {
@@ -672,7 +676,8 @@ impl Shell {
                 );
             }
             Err(err) => {
-                self.set_browser_notice(2, capture_failure_text(&err));
+                let why = told.map(|(_, text)| text);
+                self.set_browser_notice(2, why.unwrap_or_else(|| capture_failure_text(&err)));
             }
         }
         self.refresh_u7();
@@ -711,6 +716,7 @@ impl Shell {
             let mut canvas = AppBrowserCanvas {
                 app: &mut app,
                 clipboard: &mut self.u6.clipboard,
+                told: None,
             };
             place_browser_screenshot(&mut canvas, &png, shot_label(kind))
         };

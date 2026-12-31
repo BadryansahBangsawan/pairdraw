@@ -26,6 +26,7 @@ use app_browser::node::session::BrowserNodeOutcome;
 use app_browser::shot::{BrowserCanvas, BrowserImageFile};
 use app_browser::state::{BrowserSessionState, mark_closed, mark_load_failed, mark_page_loaded};
 use app_browser::webview::{Webview, WebviewChannel};
+use app_clipboard::NoticeLevel;
 use app_editor_extras::place::files::PlacedFile;
 pub use asking::PAGE_ANSWER;
 pub(crate) use asking::PageOfCall;
@@ -43,7 +44,7 @@ use crate::shell::canvas_input::drops::{bring_back, place_files};
 use url::Url;
 
 use crate::App;
-use crate::clipboard::{DesktopClipboard, run_paste_html, too_deep_here};
+use crate::clipboard::{DesktopClipboard, notice_text, run_paste_capture, too_deep_here};
 
 /// On macOS, the browser window's own website data store: sixteen bytes, persistent, and not the editor's.
 pub const BROWSER_DATA_STORE: [u8; 16] = *b"pairdraw-browser";
@@ -701,6 +702,8 @@ fn is_importable_raster(mime: &str) -> bool {
 pub struct AppBrowserCanvas<'a> {
     pub app: &'a mut App,
     pub clipboard: &'a mut DesktopClipboard,
+    /// What the person is told of a capture: an error when nothing came in.
+    pub told: Option<(NoticeLevel, String)>,
 }
 
 impl BrowserCanvas for AppBrowserCanvas<'_> {
@@ -728,14 +731,21 @@ impl BrowserCanvas for AppBrowserCanvas<'_> {
     }
 
     fn paste_web_clipboard_html(&mut self, html: &str) -> Result<bool, String> {
-        let (handled, (_prompt, _notices)) = run_paste_html(self.app, self.clipboard, html, None)?;
+        let (drawn, notices) = run_paste_capture(self.app, self.clipboard, html);
         if let Some(refused) = self.clipboard.refused.take() {
             return Err(refused);
         }
-        if handled {
+        if let Some(notice) = notices.first() {
+            self.told = Some((notice.level, notice_text(notice)));
+            // The shared paste says of a page it could not read that it dealt with it.
+            if notice.level == NoticeLevel::Error {
+                return Err(notice.message_en());
+            }
+        }
+        if drawn {
             self.app.dirty = true;
         }
-        Ok(handled)
+        Ok(drawn)
     }
 }
 
@@ -1040,6 +1050,7 @@ fn run_desktop_browser_command(
         let mut canvas = AppBrowserCanvas {
             app: &mut app,
             clipboard: &mut clipboard,
+            told: None,
         };
         let mut state = ctx.browser.state.borrow_mut();
         run_window_command(command, args, true, &mut state, &webview, &mut canvas)?

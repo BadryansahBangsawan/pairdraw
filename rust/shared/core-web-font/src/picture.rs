@@ -121,7 +121,8 @@ fn fetch(
         ),
         error => format!("Unable to fetch image: {error}"),
     };
-    let mut response = agent.get(url).call().map_err(said)?;
+    let url = url::Url::parse(url).map_err(|error| format!("Unable to fetch image: {error}"))?;
+    let mut response = agent.get(url.as_str()).call().map_err(said)?;
     if response
         .body()
         .content_length()
@@ -198,6 +199,27 @@ mod tests {
             assert_eq!(said, Err(INSIDE.to_owned()), "{host}");
         }
         assert!(listener.accept().is_err());
+    }
+
+    #[test]
+    fn an_address_with_a_space_is_asked_for_as_a_browser_does() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("a listener");
+        let port = listener.local_addr().expect("an address").port();
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().expect("a request");
+            let mut asked = [0; 2048];
+            let length = stream.read(&mut asked).expect("what was asked");
+            let _ = stream
+                .write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\nconnection: close\r\n\r\nok");
+            String::from_utf8_lossy(&asked[..length]).into_owned()
+        });
+        let url = format!("http://127.0.0.1:{port}/My photo é.png");
+        assert_eq!(fetch(&url, 100, |_| true, TIME), Ok(b"ok".to_vec()));
+        let asked = server.join().expect("the server");
+        assert!(
+            asked.starts_with("GET /My%20photo%20%C3%A9.png "),
+            "{asked}"
+        );
     }
 
     /// Answers every request with the next of `answers`, and says how many came.

@@ -17,7 +17,7 @@ Pairdraw sends no usage data: no daily ping, analytics, or usage statistics. The
 
 ## What it does
 
-- **Opens `.fig` and `.pen` files** — read and write native Figma files, open Pencil documents, and copy and paste layers between Figma and Pairdraw
+- **Opens `.fig` and `.pen` files** — read and write native Figma files, open Pencil documents, and copy and paste layers between Figma and Pairdraw; draw.io and HTML files open as designs too
 - **Your coding agent draws with you** — Claude Code, Codex, Gemini, Cursor, omp, or any MCP client works in the document you have open, with its own pointer on the canvas. Follow it, answer its questions, pause it, and undo any step ([Coding agents](packages/docs/programmable/coding-agents.md))
 - **Components, variants, and variables** — reusable components with instances and overrides, slots, and design tokens with modes
 - **Auto layout and CSS Grid** — gap, padding, alignment, and track sizing

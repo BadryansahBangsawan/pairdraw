@@ -1263,3 +1263,50 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   processor time instead of 99. `rust/app/tests/json_map.rs` compares the map with an `IndexMap` step for step; the
   recorded comparisons give the same with it. The driver crates (`rust/*-rs`) use the published crate. For a new version,
   copy it and apply `src/fields.rs` and the lines of `src/map.rs` that use it again.
+
+## ADR-079: the native app opens draw.io and HTML files and never writes them
+
+- Status: Accepted, 2026-12-31 (decided by the owner; changes the outcome of ADR-066 for File > Open)
+- Context: 0.22.5 opened `.drawio`, `.dio`, `.html`, `.htm` and `.xhtml`. The native app offered only `.fig`, `.jam` and
+  `.pen`, although its CLI had the readers.
+- Decision: File > Open, a dropped file, Home, the last session and agents open them, each in a tab of its own, read on a
+  thread beside the window (`rust/desktop/src/imported.rs`). The file is a source only: no autosave, no save in place, and
+  what another program does to it changes nothing. Save asks for a `.fig` or `.pen`, and a save that names the original is
+  refused (`App::begin_file`). draw.io export stays removed (ADR-006). Mermaid is not part of this.
+- Consequences: the original stays the tab's path, so the next start opens it again and unsaved changes find their way back
+  to it. In 0.22.5 such a tab had no path: it did not come back, and its changes went into a draft without a word.
+  `rust/desktop/tests/imported.rs` proves it.
+
+## ADR-080: Settings take a typed number again
+
+- Status: Accepted, 2026-12-31 (decided by the owner; changes the outcome of ADR-066 for Settings)
+- Context: the native Settings offered fixed choices for the recent files, the two nudge distances and the length of the
+  problem log. 0.22.5 also took any number within limits.
+- Decision: each of these lists ends in "Custom…", which shows a field with the limits of 0.22.5: 1 to 1,000 files, 0.1 to
+  1,000 px, 50 to 20,000 entries. A stored number that is none of the choices shows in that field. Enter, leaving the field
+  and whatever else is done in Settings apply it. A refused number leaves the old value and says why under the field. The
+  zoom speed stays a list. A comma is the decimal mark only in the languages that write it so.
+- Consequences: `rust/desktop/src/shell/settings/number.rs` holds the limits; `tests/settings_new.rs` proves them.
+
+## ADR-081: downloaded fonts are kept on disk, and Settings show them
+
+- Status: Accepted, 2026-12-31 (decided by the owner; changes the outcome of ADR-066 for Settings)
+- Context: the native app kept no downloaded font, so every start downloaded the same ones again, and Settings had nothing
+  to show or to clear.
+- Decision: they are kept in the folder and the layout of the web app (`cache/v1/font-cache/v1` of the app's local data). The
+  threads of ADR-067 look there before they ask a provider, also with online fonts switched off, as no request is made for it.
+  The window's thread never reads or writes the folder. Settings > Fonts counts it, clears it, and downloads the
+  fallback packs into it; a pack counts as downloaded only if a file of it draws its script.
+- Consequences: the folder has no limit, as in the web app. Clearing it leaves the fonts of open documents in place until the
+  app ends. `rust/desktop/tests/font_cache.rs` proves it with fetches made for the test.
+
+## ADR-082: a document's file is made and written beside the window
+
+- Status: Accepted, 2026-12-31 (decided by the agent to repair finding C18 of the owner)
+- Context: joining, compressing and writing a `.fig` ran on the window's thread, for autosave too: a change in a file of 57 MB
+  held the window for 4 to 5 s.
+- Decision: the window's thread takes what the document holds, and another thread makes and writes the file
+  (`rust/desktop/src/saving.rs`, `shell/saving.rs`). A document has one write at a time; what is asked meanwhile follows with
+  the document as it is then. Closing a tab, quitting, and an agent's call on the file wait for it.
+- Consequences: a change made during a save stays unsaved. The bytes are the same as before in 66 of 66 cases. A test or a tool
+  that reads a file right after Save must call `finish_saves()` first. `rust/desktop/tests/save_beside.rs` proves it.

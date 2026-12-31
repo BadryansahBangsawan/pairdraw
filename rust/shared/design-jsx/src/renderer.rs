@@ -786,9 +786,7 @@ pub fn element_overrides(
     parent_id: &JsString,
     lookup: Lookup<'_>,
     ids: &mut PropertyIds,
-    fresh: Fresh<'_>,
 ) -> Result<(JsObject, Vec<(String, String)>), String> {
-    fresh(graph)?;
     let parent_layout = graph
         .node(parent_id)
         .and_then(|node| node.layout_mode.value().copied())
@@ -885,7 +883,6 @@ pub fn single_element_overrides(
         parent_id,
         &lookup,
         &mut PropertyIds::new(None),
-        &mut |_| Ok(()),
     )
 }
 
@@ -1229,7 +1226,7 @@ pub fn render_roots_fresh(
     let order = RenderOrder::of(&roots);
     let mut nodes: Vec<Option<JsString>> = vec![None; roots.len()];
     for index in order {
-        assert_alive(graph, &parent_id, fresh)?;
+        assert_alive(graph, &parent_id)?;
         let id = render_node(graph, roots[index], &parent_id, &mut context, None, fresh)?;
         let (x, y) = options
             .positions
@@ -1575,7 +1572,6 @@ fn render_node(
     fresh: Fresh<'_>,
 ) -> Result<JsString, String> {
     let node = render_node_content(graph, tree, parent_id, context, scope, fresh)?;
-    fresh(graph)?;
     let name = graph
         .node(&node)
         .and_then(|node| node.name.value().cloned())
@@ -1599,7 +1595,7 @@ fn render_node_content(
     mut scope: Option<&mut RekaScope>,
     fresh: Fresh<'_>,
 ) -> Result<JsString, String> {
-    assert_alive(graph, parent_id, fresh)?;
+    assert_alive(graph, parent_id)?;
     if tree.kind == "icon" || tree.kind == "svg" {
         return render_artwork_node(graph, tree, parent_id, context);
     }
@@ -1618,26 +1614,19 @@ fn render_node_content(
         return render_instance_node(graph, tree, parent_id, context, fresh);
     }
     if tree.kind == "sticky" {
-        return render_own_layer_sticky(graph, tree, parent_id, fresh);
+        return render_own_layer_sticky(graph, tree, parent_id);
     }
     if tree.kind == "shape" {
-        return render_own_layer_shape(graph, tree, parent_id, fresh);
+        return render_own_layer_shape(graph, tree, parent_id);
     }
     if tree.kind == "connector" {
-        return render_own_layer_connector(graph, tree, parent_id, fresh);
+        return render_own_layer_connector(graph, tree, parent_id);
     }
     let node_type =
         kind_of(&tree.kind).ok_or_else(|| format!("Unknown element: <{}>", tree.kind))?;
     let lookup = |graph: &Graph, name: &JsString| resolve_component_named(graph, name, None);
-    let (overrides, bindings) = element_overrides(
-        graph,
-        node_type,
-        tree,
-        parent_id,
-        &lookup,
-        &mut context.ids,
-        fresh,
-    )?;
+    let (overrides, bindings) =
+        element_overrides(graph, node_type, tree, parent_id, &lookup, &mut context.ids)?;
     let node = create_node(graph, node_type, parent_id, &overrides)?;
     apply_bindings(graph, &node, &bindings)?;
     if node_type == "VECTOR" {
@@ -1662,7 +1651,7 @@ fn render_node_content(
             }
             return Err(format!("<{}> cannot be inside <Text>", child.kind));
         }
-        assert_alive(graph, &node, fresh)?;
+        assert_alive(graph, &node)?;
         render_node(graph, child, &node, context, scope.as_deref_mut(), fresh)?;
     }
     if node_type == "COMPONENT_SET" {
@@ -1676,9 +1665,7 @@ fn render_own_layer_sticky(
     graph: &mut Graph,
     tree: &TreeNode,
     parent_id: &JsString,
-    fresh: Fresh<'_>,
 ) -> Result<JsString, String> {
-    fresh(graph)?;
     let parent_layout = graph
         .node(parent_id)
         .and_then(|node| node.layout_mode.value().copied())
@@ -1727,9 +1714,7 @@ fn render_own_layer_shape(
     graph: &mut Graph,
     tree: &TreeNode,
     parent_id: &JsString,
-    fresh: Fresh<'_>,
 ) -> Result<JsString, String> {
-    fresh(graph)?;
     let parent_layout = graph
         .node(parent_id)
         .and_then(|node| node.layout_mode.value().copied())
@@ -1778,9 +1763,7 @@ fn render_own_layer_connector(
     graph: &mut Graph,
     tree: &TreeNode,
     parent_id: &JsString,
-    fresh: Fresh<'_>,
 ) -> Result<JsString, String> {
-    fresh(graph)?;
     let parent_layout = graph
         .node(parent_id)
         .and_then(|node| node.layout_mode.value().copied())
@@ -1863,7 +1846,7 @@ fn render_reka_node(
             } else {
                 "COMPONENT"
             };
-            let root = create_reka_element(graph, root_type, &stripped, parent_id, context, fresh)?;
+            let root = create_reka_element(graph, root_type, &stripped, parent_id, context)?;
             let mut own = crate::reka::create_scope(kind, root.clone());
             for child in crate::reka::wrap_repeated_parts(tree, kind) {
                 let TreeChild::Node(child) = child else {
@@ -1887,7 +1870,6 @@ fn render_reka_node(
                 &laid_out(named(tree, &part_name)),
                 parent_id,
                 context,
-                fresh,
             )?;
             if let Some(scope) = scope {
                 for child in &tree.children {
@@ -1903,7 +1885,6 @@ fn render_reka_node(
                 }
             }
             if container == "panels" {
-                fresh(graph)?;
                 let siblings = graph.get_children(parent_id);
                 let hidden = object_of(&tree.props)
                     .and_then(|props| props.get("visible"))
@@ -1920,14 +1901,8 @@ fn render_reka_node(
             let Some(scope) = scope else {
                 return Err(format!("<{}> must be inside its Root", tree.kind));
             };
-            let text = create_reka_element(
-                graph,
-                "TEXT",
-                &named(tree, "Text"),
-                parent_id,
-                context,
-                fresh,
-            )?;
+            let text =
+                create_reka_element(graph, "TEXT", &named(tree, "Text"), parent_id, context)?;
             let property_name = match object_of(&tree.props).and_then(|props| props.get("name")) {
                 Some(JsValue::String(units)) => String::from_utf16_lossy(units),
                 _ => "Text".to_owned(),
@@ -1949,7 +1924,6 @@ fn render_reka_node(
                 &laid_out(named(tree, &part_name)),
                 parent_id,
                 context,
-                fresh,
             )?;
             if let Some(scope) = scope {
                 for child in &tree.children {
@@ -1986,7 +1960,6 @@ fn render_reka_part(
         &laid_out(named(tree, &part_name)),
         parent_id,
         context,
-        fresh,
     )?;
     for child in &tree.children {
         if let TreeChild::Node(child) = child {
@@ -2079,25 +2052,18 @@ fn create_reka_element(
     tree: &TreeNode,
     parent_id: &JsString,
     context: &mut RenderContext<'_>,
-    fresh: Fresh<'_>,
 ) -> Result<JsString, String> {
     let lookup = |graph: &Graph, name: &JsString| resolve_component_named(graph, name, None);
-    let (overrides, bindings) = element_overrides(
-        graph,
-        node_type,
-        tree,
-        parent_id,
-        &lookup,
-        &mut context.ids,
-        fresh,
-    )?;
+    let (overrides, bindings) =
+        element_overrides(graph, node_type, tree, parent_id, &lookup, &mut context.ids)?;
     let node = create_node(graph, node_type, parent_id, &overrides)?;
     apply_bindings(graph, &node, &bindings)?;
     Ok(node)
 }
 
-fn assert_alive(graph: &mut Graph, id: &JsString, fresh: Fresh<'_>) -> Result<(), String> {
-    fresh(graph)?;
+/// Reads no layout, so it asks for none: a layout for every layer that is added makes the time of a render grow with
+/// the square of the layers in one row.
+fn assert_alive(graph: &Graph, id: &JsString) -> Result<(), String> {
     if graph.node(id).is_none() {
         return Err("Render aborted: target parent was removed while rendering".to_owned());
     }

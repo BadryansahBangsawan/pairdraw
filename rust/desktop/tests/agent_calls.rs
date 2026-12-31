@@ -735,6 +735,34 @@ fn a_dialog_that_holds_its_thread_holds_no_call() {
     shell().borrow_mut().file_picker = Box::new(NoFilePicker);
 }
 
+/// The time of a render grows with its layers, not with their square, also when one row lays all of them out.
+fn a_row_of_many_layers_is_laid_out_once() {
+    let _net = recorded();
+    let desk = Desk::open("row");
+    let row = |count: usize| {
+        let jsx = format!(
+            "<Frame flex=\"row\" wrap w={{2000}} gap={{4}}>{{Array.from({{ length: {count} }}, (_, i) => <Rectangle key={{i}} w={{10}} h={{10}} />)}}</Frame>"
+        );
+        let before = layers();
+        let started = Instant::now();
+        let reply = desk.answers(&desk.tool("a", "render", &json!({ "jsx": jsx })));
+        let took = started.elapsed();
+        assert_eq!(reply["ok"], true, "{reply}");
+        assert_eq!(layers(), before + count + 1);
+        println!(
+            "{count} layers in a row: {took:?}, still for {:?}",
+            desk.longest.take()
+        );
+        took
+    };
+    row(100);
+    let (few, many) = (row(1000), row(8000));
+    assert!(
+        many < few * 24,
+        "8 times the layers: {few:?}, then {many:?}"
+    );
+}
+
 /// Neither a script that never ends nor one that calls itself for ever takes the window or the app with it.
 fn no_script_of_an_agent_ends_or_holds_the_app() {
     let _net = recorded();
@@ -850,7 +878,7 @@ const WINDOW: &str = "window";
 
 #[test]
 fn calls_of_agents() {
-    let scenes: [(&str, fn()); 11] = [
+    let scenes: [(&str, fn()); 12] = [
         ("silent", a_silent_network_does_not_hold_the_window),
         ("font", a_call_waits_for_its_font_and_keeps_its_place),
         ("dialog", calls_are_answered_while_a_dialog_is_open),
@@ -858,6 +886,7 @@ fn calls_of_agents() {
         ("keyring", a_locked_keyring_does_not_hold_the_window),
         ("vectorize", a_locked_keyring_does_not_hold_the_person),
         ("order", a_picture_is_ordered_once_and_holds_no_window),
+        ("row", a_row_of_many_layers_is_laid_out_once),
         ("scripts", no_script_of_an_agent_ends_or_holds_the_app),
         ("deep", a_design_nested_too_deep_is_refused),
         ("long", a_long_script_does_not_hold_the_window),

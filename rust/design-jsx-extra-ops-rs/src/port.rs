@@ -1159,7 +1159,6 @@ pub fn run_extra_ops_script(script: String) -> Result<String, String> {
                 &parent,
                 &lookup,
                 &mut property_ids,
-                &mut |_: &mut Graph| Ok(()),
             ) {
                 Ok((overrides, bindings)) => {
                     let mut binding_entries = Vec::new();
@@ -1262,7 +1261,6 @@ pub fn run_extra_ops_script(script: String) -> Result<String, String> {
                 &parent,
                 &lookup,
                 &mut property_ids,
-                &mut |_: &mut Graph| Ok(()),
             ) {
                 Ok(value) => value,
                 Err(error) => return Ok(encode(&error_json(clean_error(&error)))),

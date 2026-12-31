@@ -884,6 +884,9 @@ impl DocumentRegistry {
                 opened_for_call: opened,
             });
         }
+        if tab.pages.is_empty() && !tab.is_document() {
+            return Err(self.no_document(options.cli_facing));
+        }
         let Some(page) = tab.pages.iter().find(|page| page.id == resolved_page_id) else {
             return Err(format!(
                 "Page \"{resolved_page_id}\" not found in document \"{}\"",
@@ -898,6 +901,22 @@ impl DocumentRegistry {
             page_name: page.name.clone(),
             opened_for_call: opened,
         })
+    }
+
+    /// What a caller is told when it named no document and none is in front.
+    fn no_document(&self, cli_facing: bool) -> String {
+        if !self.tabs.iter().any(Tab::is_document) {
+            return "No document is open. Open or create one first with open_file or new_document."
+                .to_owned();
+        }
+        let id_name = if cli_facing {
+            "--document-id"
+        } else {
+            "document_id"
+        };
+        format!(
+            "No document is in front. Call list_documents and pass a {id_name}, or call new_document or open_file."
+        )
     }
 
     fn untargeted_tab(
@@ -955,13 +974,14 @@ impl DocumentRegistry {
             if options.names_node {
                 return Err("That layer is not in a document this session has open.".to_owned());
             }
+            let Some(make_page) = self.blank_document_page else {
+                return Err(self.no_document(options.cli_facing));
+            };
             let id = self.create_tab(false);
-            if let Some(make_page) = self.blank_document_page {
-                let page = make_page(&id);
-                if let Some(tab) = self.get_tab_mut(&id) {
-                    tab.current_page_id = page.id.clone();
-                    tab.pages.push(page);
-                }
+            let page = make_page(&id);
+            if let Some(tab) = self.get_tab_mut(&id) {
+                tab.current_page_id = page.id.clone();
+                tab.pages.push(page);
             }
             return Ok((Some(id), true));
         }

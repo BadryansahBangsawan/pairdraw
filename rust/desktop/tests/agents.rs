@@ -541,6 +541,39 @@ fn a_page_of_the_app_itself_is_not_switched_to() {
     desk.draws("a", "After", 600.0, 200.0);
 }
 
+fn without_a_document_an_agent_is_told_to_open_one() {
+    let mut desk = Desk::open();
+    let shell = headless_shell().expect("shell");
+    let open = {
+        let shell = shell.borrow();
+        let tabs = shell.workspace.borrow().document_tabs();
+        tabs.into_iter().map(|(id, _, _)| id).collect::<Vec<_>>()
+    };
+    let tabs = |shell: &std::cell::RefCell<pairdraw_desktop::shell::Shell>| {
+        let shell = shell.borrow();
+        let workspace = shell.workspace.borrow();
+        workspace.registry.tabs().len()
+    };
+    shell.borrow().workspace.borrow_mut().show_home();
+    // Home is in front of a document that is open.
+    let jsx = json!({ "jsx": "<Frame name=\"Lost\" w={50} h={50} />" });
+    let reply = desk.call("a", "render", jsx.clone());
+    let said = reply.error.unwrap_or_default();
+    assert!(said.contains("document_id"), "{said}");
+    assert!(!said.contains("tab-"), "{said}");
+    for id in open {
+        shell.borrow().workspace.borrow_mut().remove_tab(&id);
+    }
+    shell.borrow().workspace.borrow_mut().show_home();
+    let before = tabs(&shell);
+    for (tool, args) in [("render", jsx), ("get_page_tree", json!({}))] {
+        let reply = desk.call("a", tool, args);
+        let said = reply.error.unwrap_or_default();
+        assert!(said.starts_with("No document is open"), "{tool}: {said}");
+        assert_eq!(tabs(&shell), before);
+    }
+}
+
 /// A file of a megabyte, which opens behind the loading screen, and a place for drafts. It is read once
 /// the answer says that the window has drawn.
 fn a_file_on_its_way(
@@ -1263,6 +1296,10 @@ fn agents_on_the_canvas() {
         (
             "a_page_of_the_app_itself_is_not_switched_to",
             a_page_of_the_app_itself_is_not_switched_to,
+        ),
+        (
+            "without_a_document_an_agent_is_told_to_open_one",
+            without_a_document_an_agent_is_told_to_open_one,
         ),
         (
             "work_waits_for_a_file_that_is_still_loading",

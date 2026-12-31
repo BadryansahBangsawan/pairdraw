@@ -323,8 +323,8 @@ class Beat:
 LEAF = "<Frame w={10} h={10} />"
 
 
-def nested(count):
-    return f"let t = {LEAF}\nfor (let i = 1; i < {count}; i++) t = <Frame w={{10}} h={{10}}>{{t}}</Frame>\nreturn t"
+def nested(count, more=""):
+    return f"let t = {LEAF}\nfor (let i = 1; i < {count}; i++) t = <Frame w={{10}} h={{10}}{more}>{{t}}</Frame>\nreturn t"
 
 
 def one_render(jsx, settle=2.0):
@@ -373,6 +373,8 @@ def a1():
 
     for name, jsx in cases.items():
         run(name, jsx)
+    for count in (500, 600):
+        run(f"nested auto layout {count}", nested(count, ' flex="col"'))
     alive, dead = 0, None
     for count in (500, 600, 2000, 5000, 20000):
         if run(f"nested {count}", nested(count))["died"]:
@@ -1058,8 +1060,8 @@ def c7():
             with Pinger(app) as ping:
                 if count == 1000:
                     facts["control: a 1.5 s hold measures s"] = round(ping.control(), 2)
-                jsx = (f'<Frame name="Many" w={{2000}} h={{2000}} flex="row" wrap>{{Array.from({{ length: {count} }}, (_, i) =>'
-                       ' <Rectangle key={i} w={8} h={8} bg="#3366FF" />)}</Frame>')  # fmt: skip
+                jsx = (f'<Frame name="Many" w={{1000}} h={{1000}}>{{Array.from({{ length: {count} }}, (_, i) =>'
+                       ' <Rectangle key={i} x={(i % 100) * 10} y={Math.floor(i / 100) * 10} w={8} h={8} bg="#3366FF" />)}</Frame>')  # fmt: skip
                 at = time.perf_counter()
                 ok, text = client.raw("render", jsx=jsx)
                 answered = time.perf_counter() - at
@@ -1075,9 +1077,11 @@ def c7():
                     facts[f"{count} layers"]["layers found"] = text.count('"RECTANGLE"') if listed else short(text, 80)
         finally:
             app.kill()
+    if facts["10000 layers"]["window still s"] >= 2:
+        return "happens", facts
     if facts["10000 layers"]["render"] != "ok":
         return "cannot test: the 10,000 layers were not made", facts
-    return ("happens" if facts["10000 layers"]["window still s"] >= 2 else "not here"), facts
+    return "not here", facts
 
 
 def c18():

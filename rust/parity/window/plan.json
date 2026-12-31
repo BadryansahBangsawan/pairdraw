@@ -3,56 +3,23 @@
   "from_macos": 52814746168,
   "linux": [
     {
-      "name": "findings-a1",
-      "run": "findings_mcp.py --items A1",
-      "minutes": 30
-    },
-    {
-      "name": "findings-calls",
-      "run": "findings_mcp.py --items A3,A4,B1,B2,B3,B4,B5,B6,B7,B8,B9,B12,C7",
-      "minutes": 30
-    },
-    {
-      "name": "findings-files",
-      "run": "findings_mcp.py --items A2,A5,C18,D1",
-      "files": true,
-      "minutes": 30
+      "name": "findings-a1-c7",
+      "run": "findings_mcp.py --items A1,C7",
+      "minutes": 40
     }
   ],
   "windows": [
     {
-      "name": "findings-a1",
-      "run": "findings_mcp.py --items A1",
-      "minutes": 30
-    },
-    {
-      "name": "findings-calls",
-      "run": "findings_mcp.py --items A3,A4,B1,B2,B3,B4,B5,B6,B7,B8,B9,B12,C7",
-      "minutes": 30
-    },
-    {
-      "name": "findings-files",
-      "run": "findings_mcp.py --items A2,A5,C18,D1",
-      "files": true,
-      "minutes": 30
+      "name": "findings-a1-c7",
+      "run": "findings_mcp.py --items A1,C7",
+      "minutes": 40
     }
   ],
   "macos": [
     {
-      "name": "findings-a1",
-      "run": "findings_mcp.py --items A1",
-      "minutes": 30
-    },
-    {
-      "name": "findings-calls",
-      "run": "findings_mcp.py --items A3,A4,B1,B2,B3,B4,B5,B6,B7,B8,B9,B12,C7",
-      "minutes": 30
-    },
-    {
-      "name": "findings-files",
-      "run": "findings_mcp.py --items A2,A5,C18,D1",
-      "files": true,
-      "minutes": 30
+      "name": "findings-a1-c7",
+      "run": "findings_mcp.py --items A1,C7",
+      "minutes": 40
     }
   ]
 }

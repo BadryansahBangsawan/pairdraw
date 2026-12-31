@@ -263,6 +263,9 @@ then tried again on the three. "Not here" is a result with its proof. A box is t
 - [ ] **A3** After undoing a new page, or deleting the page in use, every call of an agent fails with "Page not found".
 - [ ] **A4** A long text holds the window at every save, with the square of its length.
 - [ ] **A5** Calls while a large file loads reach the empty tab that stands in for it; the work is lost without a message and an empty draft stays.
+- [ ] **A6** Found by the probes: the built-in browser ends the app on macOS as soon as an address is sent.
+- [ ] **A7** Found by the probes: on macOS the canvas stays empty after a start with a file, until a click.
+- [ ] **A8** Found by the probes: an agent's call reads the system's store of keys on the window's thread.
 
 **B. Wrong results**
 
@@ -320,52 +323,56 @@ then tried again on the three. "Not here" is a result with its proof. A box is t
 other apps. Tried on Linux and Windows with the rest.
 
 Runs before the repairs, on the packages of [52814746328](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52814746328) and [52814746168](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52814746168): agent calls
-[52929962823](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52929962823), A1 and C7 [52931181713](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52931181713). They are red because the findings happen. Times are how
+[52929962823](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52929962823), A1 and C7 [52931181713](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52931181713). The interface
+and the parts never tried on a Mac: [52944937526](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52944937526). They are red because the findings happen. Times are how
 long the window's thread did not answer.
 
 What happened in the app before the repairs (_before_) and after them (_after_):
 
-| Item | macOS                                                                                 | Linux                                            | Windows                                                 |
-| ---- | ------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------- |
-| A1   | before: dies (endless function; 10,000 deep; 1,212 nested frames); `while(true)` 61 s | before: lives with a message; `while(true)` 61 s | before: dies at 4,625 nested frames; `while(true)` 61 s |
-| A2   | before: stands still 30.2 s                                                           | before: 30.7 s                                   | before: 30.3 s                                          |
-| A3   | before: happens                                                                       | before: happens                                  | before: happens                                         |
-| A4   | before: 2.2, 9.7 and 24.2 s for 25, 50 and 100 thousand characters                    | before: 0.6, 1.7 and 5.6 s                       | before: 1.4, 4.3 and 15.1 s                             |
-| A5   | before: happens                                                                       | before: happens                                  | before: happens                                         |
-| B1   | before: happens                                                                       | before: happens                                  | before: happens                                         |
-| B2   | before: happens                                                                       | before: happens                                  | before: happens                                         |
-| B3   | before: happens                                                                       | before: happens                                  | before: happens                                         |
-| B4   | before: happens                                                                       | before: happens                                  | before: happens                                         |
-| B5   | before: both happen                                                                   | before: only `render`                            | before: only `render`                                   |
-| B6   | before: happens                                                                       | before: happens                                  | before: happens                                         |
-| B7   | before: happens                                                                       | before: happens                                  | before: happens                                         |
-| B8   | before: happens                                                                       | before: happens                                  | before: happens                                         |
-| B9   | before: happens                                                                       | before: happens                                  | before: happens                                         |
-| B10  | open                                                                                  | open                                             | open                                                    |
-| B11  | open                                                                                  | open                                             | open                                                    |
-| B12  | before: happens                                                                       | before: happens                                  | before: happens                                         |
-| C1   | open                                                                                  | open                                             | open                                                    |
-| C2   | open                                                                                  | open                                             | open                                                    |
-| C3   | open                                                                                  | open                                             | open                                                    |
-| C4   | open                                                                                  | open                                             | open                                                    |
-| C5   | open                                                                                  | open                                             | open                                                    |
-| C6   | open                                                                                  | open                                             | open                                                    |
-| C7   | before: 1.5 and 17.6 s for 1,000 and 10,000 layers                                    | before: 0.8 and 10.0 s                           | before: 0.7 and 13.4 s                                  |
-| C8   | open                                                                                  | open                                             | open                                                    |
-| C9   | open                                                                                  | open                                             | open                                                    |
-| C10  | open                                                                                  | open                                             | open                                                    |
-| C11  | open                                                                                  | open                                             | open                                                    |
-| C12  | open                                                                                  | open                                             | open                                                    |
-| C13  | open                                                                                  | open                                             | open                                                    |
-| C14  | open                                                                                  | open                                             | open                                                    |
-| C15  | open                                                                                  | open                                             | open                                                    |
-| C16  | open                                                                                  | open                                             | open                                                    |
-| C17  | open                                                                                  | open                                             | open                                                    |
-| C18  | before: 1.1 to 2.1 s for one change in 57 MB                                          | before: 1.2 s                                    | before: 2.1 s                                           |
-| D1   | before: none of the five opens                                                        | before: none of the five opens                   | before: none of the five opens                          |
-| D2   | open                                                                                  | open                                             | open                                                    |
-| D3   | open                                                                                  | open                                             | open                                                    |
-| F    | open                                                                                  | open                                             | open                                                    |
+| Item | macOS                                                                                 | Linux                                                         | Windows                                                       |
+| ---- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------- |
+| A1   | before: dies (endless function; 10,000 deep; 1,212 nested frames); `while(true)` 61 s | before: lives with a message; `while(true)` 61 s              | before: dies at 4,625 nested frames; `while(true)` 61 s       |
+| A2   | before: stands still 30.2 s                                                           | before: 30.7 s                                                | before: 30.3 s                                                |
+| A3   | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| A4   | before: 2.2, 9.7 and 24.2 s for 25, 50 and 100 thousand characters                    | before: 0.6, 1.7 and 5.6 s                                    | before: 1.4, 4.3 and 15.1 s                                   |
+| A5   | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| A6   | before: aborts                                                                        | not here                                                      | not here                                                      |
+| A7   | before: empty in 6 of 6 starts on GitHub's Mac                                        | not here                                                      | not here                                                      |
+| A8   | open                                                                                  | before: up to 20 s with a stuck keyring                       | open                                                          |
+| B1   | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| B2   | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| B3   | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| B4   | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| B5   | before: both happen                                                                   | before: only `render`                                         | before: only `render`                                         |
+| B6   | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| B7   | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| B8   | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| B9   | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| B10  | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| B11  | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| B12  | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| C1   | before: happens, also when recording starts                                           | not here at 100, 125 and 150 %, maximized, with another title | not here at 100, 125 and 150 %, maximized, with another title |
+| C2   | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| C3   | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| C4   | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| C5   | before: all three                                                                     | before: Layers and Design Panel                               | before: all three                                             |
+| C6   | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| C7   | before: 1.5 and 17.6 s for 1,000 and 10,000 layers                                    | before: 0.8 and 10.0 s                                        | before: 0.7 and 13.4 s                                        |
+| C8   | before: happens with all four dialogs                                                 | before: happens with all four dialogs                         | before: happens with all four dialogs                         |
+| C9   | not here: Z is let go                                                                 | before: happens                                               | before: happens                                               |
+| C10  | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| C11  | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| C12  | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| C13  | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| C14  | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| C15  | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| C16  | the same text everywhere                                                              | the same text everywhere                                      | the same text everywhere                                      |
+| C17  | before: happens                                                                       | before: happens                                               | before: happens                                               |
+| C18  | before: 1.1 to 2.1 s for one change in 57 MB                                          | before: 1.2 s                                                 | before: 2.1 s                                                 |
+| D1   | before: none of the five opens                                                        | before: none of the five opens                                | before: none of the five opens                                |
+| D2   | before: missing                                                                       | before: missing                                               | before: missing                                               |
+| D3   | before: missing                                                                       | before: missing                                               | before: missing                                               |
+| F    | works, but the browser (A6)                                                           | works                                                         | works                                                         |
 
 ## The owner decides
 

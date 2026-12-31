@@ -9,7 +9,6 @@ use std::time::Duration;
 
 use app_browser::browser_node::read_browser_node;
 use app_browser::import::import_browser_capture;
-use app_browser::node::command::refresh_browser_node;
 use app_browser::node::failure::{
     BrowserNodeFailureCopy, browser_node_failure_english, browser_node_failure_heading,
     code as failure_code,
@@ -35,6 +34,7 @@ use slint::{ComponentHandle as _, SharedString};
 
 use super::windows::when_free;
 use super::{Shell, text_or};
+use crate::browser::snapshot::refresh_snapshot;
 use crate::browser::{
     AppBrowserCanvas, AppBrowserEditor, BrowserHub, PageOfCall, to_app_plugin_data,
 };
@@ -608,7 +608,10 @@ impl Shell {
                 Answer::Picture(screenshot_browser(&page, kind), kind.clone())
             }
             Wish::Refresh { id, request } => {
-                Answer::Refreshed(self.refresh_snapshot(&app, id, &page), id.clone(), *request)
+                let mut app = app.borrow_mut();
+                let mut editor = AppBrowserEditor::new(&mut app);
+                let outcome = refresh_snapshot(&mut editor, id, &self.browser);
+                Answer::Refreshed(outcome, id.clone(), *request)
             }
         };
         asked.later = held.end();
@@ -813,19 +816,6 @@ impl Shell {
         };
         self.refresh_u7();
         self.ask_page_for(Wish::Refresh { id, request });
-    }
-
-    fn refresh_snapshot(
-        &self,
-        app: &Rc<RefCell<App>>,
-        id: &str,
-        page: &PageOfCall,
-    ) -> BrowserNodeOutcome {
-        let now_iso = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
-        let mut app = app.borrow_mut();
-        let mut editor = AppBrowserEditor::new(&mut app);
-        let mut state = self.browser.state.borrow_mut();
-        refresh_browser_node(&mut editor, id, page, &mut state, true, &now_iso)
     }
 
     fn snapshot_refreshed(

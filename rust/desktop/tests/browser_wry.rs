@@ -65,11 +65,19 @@ fn start_server() -> (String, Arc<AtomicBool>, std::thread::JoinHandle<()>) {
     let stop = Arc::new(AtomicBool::new(false));
     let stop_flag = Arc::clone(&stop);
     let handle = std::thread::spawn(move || {
+        let mut unanswered = Vec::new();
         while !stop_flag.load(Ordering::Acquire) {
             match listener.accept() {
                 Ok((mut stream, _)) => {
                     let mut buf = [0u8; 1024];
                     let _ = stream.read(&mut buf);
+                    if buf.starts_with(b"GET /never") {
+                        unanswered.push(stream);
+                        continue;
+                    }
+                    if buf.starts_with(b"GET /slow") {
+                        std::thread::sleep(Duration::from_millis(1500));
+                    }
                     let resp = format!(
                         "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{TEST_PAGE}",
                         TEST_PAGE.len()
@@ -219,6 +227,7 @@ fn run_test() {
     the_person_picks_an_element(&shell);
     a_busy_page_does_not_hold_the_window(&shell);
     a_busy_page_does_not_hold_the_person(&shell);
+    a_snapshot_waits_for_its_page(&shell, &url);
     a_refused_page_is_said(&shell);
 
     let _ = shell.borrow().browser_hub().close();
@@ -480,6 +489,77 @@ fn a_busy_page_does_not_hold_the_person(shell: &Rc<RefCell<Shell>>) {
     assert!(took > Duration::from_secs(1), "a busy page, {took:?}");
     assert!(!ui.get_node_refreshing() && ui.get_node_error().is_empty());
     assert_eq!(steps_and_layers(&app), (steps + 1, layers));
+}
+
+/// A snapshot whose page is not the one in the window: the window goes there, and the picture is taken once the page
+/// has loaded, for the person as for an agent. A page that does not come leaves the snapshot after 10 seconds.
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
+fn a_snapshot_waits_for_its_page(shell: &Rc<RefCell<Shell>>, url: &str) {
+    let window = headless_window().expect("window");
+    let ui = window.global::<pairdraw_desktop::U7>();
+    let slow = format!("{url}slow");
+    let shown = |address: &str| {
+        let state = shell.borrow().browser_hub().state.borrow().clone();
+        !state.loading && state.url.as_deref() == Some(address)
+    };
+    let go = |address: &str| {
+        shell.borrow_mut().browser_submit_address(address);
+        turn_until(address, || shown(address));
+    };
+    let desk = AgentDesk::open(shell);
+    let ask = |args: serde_json::Value| {
+        let call = desk.browser(args);
+        let mut answer = None;
+        let (took, longest) = turns_until("an answer", || {
+            answer = call.try_recv().ok();
+            answer.is_some()
+        });
+        (answer.unwrap_or_default(), took, longest)
+    };
+    go(&slow);
+    let (made, ..) = ask(json!({ "action": "snapshot" }));
+    assert!(made.contains(r#""ok":true"#), "{made}");
+    let app = pairdraw_desktop::headless_app().expect("app");
+    let id = app.borrow().editor.state.selected_ids[0].spelled();
+    let before = steps_and_layers(&app);
+
+    go(url);
+    let (answer, took, longest) = ask(json!({ "action": "snapshot", "id": id }));
+    assert!(answer.contains(r#""ok":true"#), "{answer}");
+    assert!(took > Duration::from_secs(1), "a slow page, {took:?}");
+    assert!(longest < Duration::from_secs(1), "held for {longest:?}");
+    assert!(shown(&slow), "the window shows the page of the snapshot");
+    assert_eq!(steps_and_layers(&app), (before.0 + 1, before.1));
+
+    go(url);
+    shell.borrow_mut().refresh_u7();
+    assert!(ui.get_node_visible());
+    let refreshed = || {
+        let pressed = Instant::now();
+        ui.invoke_node_refresh();
+        let pressed = pressed.elapsed();
+        assert!(ui.get_node_refreshing(), "{}", ui.get_node_error());
+        ui.invoke_node_refresh();
+        let (took, longest) = turns_until("the refresh", || !ui.get_node_refreshing());
+        assert!(longest.max(pressed) < Duration::from_secs(1), "{longest:?}");
+        took
+    };
+    let took = refreshed();
+    assert!(took > Duration::from_secs(1), "a slow page, {took:?}");
+    assert_eq!(ui.get_node_error(), "");
+    assert!(shown(&slow));
+    assert_eq!(steps_and_layers(&app), (before.0 + 2, before.1));
+
+    ui.invoke_node_commit_address(format!("{url}never").into());
+    let before = steps_and_layers(&app);
+    let took = refreshed();
+    assert!(
+        (Duration::from_secs(9)..Duration::from_secs(12)).contains(&took),
+        "{took:?}"
+    );
+    assert!(ui.get_node_error().contains("did not finish loading"));
+    assert_eq!(steps_and_layers(&app), before);
+    shell.borrow_mut().stop_local_mcp_server();
 }
 
 /// The app's own server, for the calls of an agent.

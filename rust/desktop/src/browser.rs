@@ -10,6 +10,7 @@
 mod asking;
 #[cfg(not(target_os = "macos"))]
 mod portable;
+pub mod snapshot;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -19,7 +20,7 @@ use std::time::{Duration, Instant};
 
 use app_browser::browser_node::PluginDataEntry as AppPluginDataEntry;
 use app_browser::editor::{BrowserEditor, ImageNodeProps, NodePatch as AppNodePatch, NodeSnapshot};
-use app_browser::node::command::{create_browser_node, refresh_browser_node};
+use app_browser::node::command::create_browser_node;
 use app_browser::node::failure::browser_node_failure_heading;
 use app_browser::node::session::BrowserNodeOutcome;
 use app_browser::shot::{BrowserCanvas, BrowserImageFile};
@@ -36,6 +37,7 @@ use scene_graph::types::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+use snapshot::refresh_snapshot;
 
 use crate::shell::canvas_input::drops::{bring_back, place_files};
 use url::Url;
@@ -985,12 +987,12 @@ fn run_desktop_browser_command(
         let outcome = {
             let mut app = ctx.app.borrow_mut();
             let mut editor = AppBrowserEditor::new(&mut app);
-            let mut state = ctx.browser.state.borrow_mut();
             match node_id {
-                Some(id) => {
-                    refresh_browser_node(&mut editor, id, &webview, &mut state, true, &now_iso)
+                Some(id) => refresh_snapshot(&mut editor, id, &ctx.browser),
+                None => {
+                    let state = ctx.browser.state.borrow();
+                    create_browser_node(&mut editor, &webview, &state, true, &now_iso)
                 }
-                None => create_browser_node(&mut editor, &webview, &state, true, &now_iso),
             }
         };
         return match outcome {

@@ -46,11 +46,8 @@ pub fn select_nodes(host: &mut Host<'_>, input: &JsValue) -> R<V> {
 }
 
 pub fn list_pages(host: &mut Host<'_>, _: &JsValue) -> R<V> {
-    let root = match host.api_get("root")? {
-        V::Node(id) => id,
-        _ => return Err("TypeError: figma.root is not a layer".to_owned()),
-    };
-    let pages = host.nodes(&root, "children")?;
+    // Without the pages the app keeps for itself, which cannot be shown either.
+    let pages = host.g.get_pages(false);
     let current = host.current_page()?;
     let current = host.get(&current, "name")?;
     let mut list = Vec::new();

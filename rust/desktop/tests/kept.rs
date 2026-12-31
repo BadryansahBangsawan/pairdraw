@@ -630,6 +630,44 @@ fn gpu_canvas() -> Option<GpuCanvas> {
     Some(GpuCanvas::new(device, queue, width, height).expect("canvas"))
 }
 
+/// Draws the document: how many layers it took, and what the canvas shows then.
+fn frame(gpu: &mut GpuCanvas) -> (u64, Vec<u8>) {
+    with_app(|app| {
+        let over = Over {
+            pane: "pane-1",
+            overlays: None,
+            play: None,
+        };
+        let App {
+            document,
+            render,
+            page_id,
+            viewport,
+            ..
+        } = app;
+        let before = render.drawn_layers();
+        gpu.render(render, document.graph(), page_id, viewport, 2.0, over)
+            .expect("frame");
+        (
+            render.drawn_layers() - before,
+            gpu.read_pixels().expect("pixels"),
+        )
+    })
+}
+
+/// A file that is open from the start is drawn once, and nothing is drawn again until something changes.
+fn the_first_frame_on_the_gpu_shows() {
+    open("first", PAGE);
+    let Some(mut gpu) = gpu_canvas() else {
+        eprintln!("no GPU here");
+        return;
+    };
+    let (first, second) = (frame(&mut gpu).1, frame(&mut gpu).1);
+    let lost = first.iter().zip(&second).filter(|(a, b)| a != b).count();
+    assert_eq!(lost, 0, "of {}", second.len());
+    assert!(second.iter().any(|value| *value != 0), "a page is drawn");
+}
+
 /// The GPU draws edges and texts its own way, and an edit still shows what a full draw shows, to the
 /// last level of a colour.
 fn an_edit_on_the_gpu_is_a_full_draw() {
@@ -638,29 +676,7 @@ fn an_edit_on_the_gpu_is_a_full_draw() {
         eprintln!("no GPU here");
         return;
     };
-    let mut frame = || {
-        with_app(|app| {
-            let over = Over {
-                pane: "pane-1",
-                overlays: None,
-                play: None,
-            };
-            let App {
-                document,
-                render,
-                page_id,
-                viewport,
-                ..
-            } = app;
-            let before = render.drawn_layers();
-            gpu.render(render, document.graph(), page_id, viewport, 2.0, over)
-                .expect("frame");
-            (
-                render.drawn_layers() - before,
-                gpu.read_pixels().expect("pixels"),
-            )
-        })
-    };
+    let mut frame = || frame(&mut gpu);
     for zoom in [1.0, 0.37] {
         with_app(|app| app.viewport.zoom = zoom);
         let (all, _) = frame();
@@ -702,6 +718,7 @@ fn the_kept_scene() {
         ("stale", nothing_stale_is_shown),
         ("panes", scenes_are_kept_for_the_panes_in_view),
         ("prototype", a_prototype_is_not_kept),
+        ("first", the_first_frame_on_the_gpu_shows),
         ("gpu", an_edit_on_the_gpu_is_a_full_draw),
     ];
     let mut failed = Vec::new();

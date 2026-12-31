@@ -16,6 +16,7 @@ use scene_graph::scene::Graph;
 use scene_graph::scene::coordinate::Bounds;
 use scene_graph::types::JsString;
 use skia_safe::{AlphaType, Canvas, Color4f, ColorType, EncodedImageFormat, ImageInfo, surfaces};
+use slint::wgpu_30::wgpu;
 
 use core_editor::e3::viewport::Viewport;
 use core_prototype::play::Vector;
@@ -590,27 +591,46 @@ pub struct GpuCanvas {
     skia: skia_safe::gpu::DirectContext,
     #[cfg(not(target_os = "macos"))]
     backing: crate::canvas_backing::Backing,
-    texture: slint::wgpu_30::wgpu::Texture,
-    queue: slint::wgpu_30::wgpu::Queue,
-    device: slint::wgpu_30::wgpu::Device,
+    texture: wgpu::Texture,
+    queue: wgpu::Queue,
+    device: wgpu::Device,
     width: u32,
     height: u32,
     /// The last frame's CPU time in ms: page draw, overlay draw, Skia flush and submit.
     pub spans: [f64; 3],
 }
 
+/// Clears the texture through wgpu, so that wgpu knows it holds something: one it never saw written it would clear
+/// itself, over what Skia has drawn.
+pub(crate) fn clear(device: &wgpu::Device, queue: &wgpu::Queue, texture: &wgpu::Texture) {
+    let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+    drop(encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+        label: Some("pairdraw canvas"),
+        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+            view: &view,
+            depth_slice: None,
+            resolve_target: None,
+            ops: wgpu::Operations {
+                load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+                store: wgpu::StoreOp::Store,
+            },
+        })],
+        ..wgpu::RenderPassDescriptor::default()
+    }));
+    queue.submit([encoder.finish()]);
+}
+
 impl GpuCanvas {
     pub fn new(
-        device: slint::wgpu_30::wgpu::Device,
-        queue: slint::wgpu_30::wgpu::Queue,
+        device: wgpu::Device,
+        queue: wgpu::Queue,
         width: u32,
         height: u32,
     ) -> Result<Self, String> {
         #[cfg(target_os = "macos")]
         {
             use skia_safe::gpu::{self, mtl};
-            use slint::wgpu_30::wgpu;
-
             let texture = device.create_texture(&wgpu::TextureDescriptor {
                 label: Some("pairdraw canvas"),
                 size: wgpu::Extent3d {
@@ -627,6 +647,7 @@ impl GpuCanvas {
                     | wgpu::TextureUsages::COPY_SRC,
                 view_formats: &[],
             });
+            clear(&device, &queue, &texture);
             // SAFETY: wgpu keeps owning the device, queue and texture; `GpuCanvas` holds them
             // for as long as Skia's context and surface use them, and Ganesh takes its own
             // references.
@@ -714,11 +735,11 @@ impl GpuCanvas {
         self.backing.name()
     }
 
-    pub fn device(&self) -> slint::wgpu_30::wgpu::Device {
+    pub fn device(&self) -> wgpu::Device {
         self.device.clone()
     }
 
-    pub fn queue(&self) -> slint::wgpu_30::wgpu::Queue {
+    pub fn queue(&self) -> wgpu::Queue {
         self.queue.clone()
     }
 
@@ -787,7 +808,6 @@ impl GpuCanvas {
 
     /// Copies the whole texture back to the CPU as RGBA rows (the window check's evidence).
     pub fn read_pixels(&self) -> Result<Vec<u8>, String> {
-        use slint::wgpu_30::wgpu;
         let row_bytes = (self.width * 4).div_ceil(256) * 256;
         let buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
             label: None,
@@ -835,7 +855,6 @@ impl GpuCanvas {
 
     /// Copies one pixel of the texture back to the CPU (the window check only).
     pub fn read_pixel(&self, x: u32, y: u32) -> Result<[u8; 4], String> {
-        use slint::wgpu_30::wgpu;
         let buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
             label: None,
             size: 256,

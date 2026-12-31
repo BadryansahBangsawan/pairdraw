@@ -86,7 +86,7 @@ fn in_texture(
     size: (i32, i32),
 ) -> Result<(Surface, Rc<Context>), String> {
     let context = context(device, queue)?;
-    clear(device, queue, texture);
+    crate::render::clear(device, queue, texture);
     hand_to_skia(device, queue, texture);
     let target = system::target(device, texture, size)?;
     let surface = gpu::surfaces::wrap_backend_texture(
@@ -214,27 +214,6 @@ impl Backing {
             }
         }
     }
-}
-
-/// Clears the texture through wgpu, so that wgpu knows it holds something: one it never saw written it would clear
-/// itself, over what Skia has drawn.
-fn clear(device: &wgpu::Device, queue: &wgpu::Queue, texture: &wgpu::Texture) {
-    let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
-    drop(encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-        label: Some("pairdraw canvas"),
-        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-            view: &view,
-            depth_slice: None,
-            resolve_target: None,
-            ops: wgpu::Operations {
-                load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
-                store: wgpu::StoreOp::Store,
-            },
-        })],
-        ..wgpu::RenderPassDescriptor::default()
-    }));
-    queue.submit([encoder.finish()]);
 }
 
 /// Puts the texture in the state in which Skia is told it finds it.

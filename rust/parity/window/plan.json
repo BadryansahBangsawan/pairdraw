@@ -3,56 +3,62 @@
   "from_macos": 52814746168,
   "linux": [
     {
-      "name": "findings-a1",
-      "run": "findings_mcp.py --items A1",
-      "minutes": 40
+      "name": "ui-dialogs",
+      "run": "findings_ui.py --only C8,C1",
+      "minutes": 45,
+      "env": "SHOW=1",
+      "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
     },
     {
-      "name": "findings-calls",
-      "run": "findings_mcp.py --items A3,A4,B1,B2,B3,B4,B5,B6,B7,B8,B9,B12,C7",
-      "minutes": 40
+      "name": "ui-window",
+      "run": "findings_ui.py --only C2,C3,C4,C5,C6,C9,C10,C11,C12",
+      "minutes": 45,
+      "env": "SHOW=1",
+      "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
     },
     {
-      "name": "findings-files",
-      "run": "findings_mcp.py --items A2,A5,C18,D1",
-      "files": true,
-      "minutes": 40
+      "name": "ui-panels",
+      "run": "findings_ui.py --only C13,C14,C15,C17,B10,B11,D2,D3",
+      "minutes": 45,
+      "env": "SHOW=1",
+      "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
     }
   ],
   "windows": [
     {
-      "name": "findings-a1",
-      "run": "findings_mcp.py --items A1",
-      "minutes": 40
+      "name": "ui-dialogs",
+      "run": "findings_ui.py --only C8,C1",
+      "minutes": 45,
+      "env": "SHOW=1"
     },
     {
-      "name": "findings-calls",
-      "run": "findings_mcp.py --items A3,A4,B1,B2,B3,B4,B5,B6,B7,B8,B9,B12,C7",
-      "minutes": 40
+      "name": "ui-window",
+      "run": "findings_ui.py --only C2,C3,C4,C5,C6,C9,C10,C11,C12",
+      "minutes": 45,
+      "env": "SHOW=1"
     },
     {
-      "name": "findings-files",
-      "run": "findings_mcp.py --items A2,A5,C18,D1",
-      "files": true,
-      "minutes": 40
+      "name": "ui-panels",
+      "run": "findings_ui.py --only C13,C14,C15,C17,B10,B11,D2,D3",
+      "minutes": 45,
+      "env": "SHOW=1"
     }
   ],
   "macos": [
     {
-      "name": "findings-a1",
-      "run": "findings_mcp.py --items A1",
-      "minutes": 40
+      "name": "ui-dialogs",
+      "run": "findings_ui.py --only C8,C1",
+      "minutes": 45
     },
     {
-      "name": "findings-calls",
-      "run": "findings_mcp.py --items A3,A4,B1,B2,B3,B4,B5,B6,B7,B8,B9,B12,C7",
-      "minutes": 40
+      "name": "ui-window",
+      "run": "findings_ui.py --only C2,C3,C4,C5,C6,C9,C10,C11,C12",
+      "minutes": 45
     },
     {
-      "name": "findings-files",
-      "run": "findings_mcp.py --items A2,A5,C18,D1",
-      "files": true,
-      "minutes": 40
+      "name": "ui-panels",
+      "run": "findings_ui.py --only C13,C14,C15,C17,B10,B11,D2,D3",
+      "minutes": 45
     }
   ]
 }

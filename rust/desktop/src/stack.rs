@@ -3,19 +3,13 @@
 //! thread it starts on.
 
 /// What the thread of the window and the threads that draw beside it get.
-#[cfg(not(target_os = "macos"))]
 pub const BYTES: usize = 120 << 20;
-#[cfg(target_os = "macos")]
-pub const BYTES: usize = 8 << 20;
 
 /// How many brackets a document may open at once: a layer in a layer is two. Drawing takes up to 12 KB a level.
-#[cfg(not(target_os = "macos"))]
 const MOST_BRACKETS: usize = 10_000;
-#[cfg(target_os = "macos")]
-const MOST_BRACKETS: usize = 1_000;
 
 /// Before the window starts. Linux lets the first thread's stack grow to the limit of the moment, and leaves 128 MB
-/// free for it; Windows takes the size from the program file (`build.rs`).
+/// free for it; Windows and macOS take the size from the program file (`build.rs`).
 pub fn make_room() {
     #[cfg(target_os = "linux")]
     {

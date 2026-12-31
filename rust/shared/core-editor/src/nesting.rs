@@ -1,7 +1,7 @@
 //! How deep an agent may nest layers. The layout, the canvas, the files and undo call themselves once per level, on
-//! the thread of the window, and the least that thread has is the 8 MB of a Mac: there a design of about 1,200 levels
-//! ends the app. The limit is the same on every system, so that a file opens on all of them; a `.pen` opens on a Mac
-//! up to 498 levels.
+//! the thread of the window. It has room for thousands (`rust/desktop/src/stack.rs`); on the 8 MB another program
+//! gives its first thread, or the app itself where a Linux allows no more, a design of about 1,200 levels ends it. The
+//! limit is the same on every system, so that a file opens on all of them.
 
 use std::collections::HashMap;
 

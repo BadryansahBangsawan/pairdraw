@@ -5,6 +5,8 @@ few keys reach. Before the repairs it says where each happens; after them a gree
 
 Each item says `happens`, `not here` (with the control that shows the probe reached the place) or
 `cannot test: why`, with what was measured. The exit status is 0 only when every item asked for is `not here`.
+`not here` needs the right answer to have been seen: a refusal counts only with the words it should have, so a call
+that fails for another reason is a finding too.
 
 A window "stands still" when what only its own thread answers gets no answer: `_NET_WM_PING` on X11, `WM_NULL`
 on Windows, the window's title through the accessibility API on macOS. It is asked every 50 ms, apart from the
@@ -54,6 +56,16 @@ class Gone(Exception):
 def short(text, limit=220):
     text = " ".join(str(text).split())
     return text if len(text) <= limit else text[:limit] + "..."
+
+
+def refused(ok, text, *words):
+    """Whether the call was refused, and for the reason that `words` belong to."""
+    return not ok and any(word in text for word in words)
+
+
+def judged(bad, asked=()):
+    """`asked`: what the owner has not decided yet (`docs/specs/native-remaining.md`), so it is neither wrong nor right."""
+    return "happens" if bad else f"waits for the owner: {', '.join(asked)}" if asked else "not here"
 
 
 # -- the agent -------------------------------------------------------------------------------------------
@@ -321,23 +333,28 @@ class Beat:
 # -- A1 --------------------------------------------------------------------------------------------------
 
 LEAF = "<Frame w={10} h={10} />"
+# The most layers an agent may nest (`rust/shared/core-editor/src/nesting.rs`).
+MOST_NESTED = 400
+# How long the window may stand still while an agent works.
+STILL = 2.0
 
 
 def nested(count, more=""):
     return f"let t = {LEAF}\nfor (let i = 1; i < {count}; i++) t = <Frame w={{10}} h={{10}}{more}>{{t}}</Frame>\nreturn t"
 
 
-def one_render(jsx, settle=2.0):
-    """One render in an app of its own: does it live, what is said, how long the window stands still."""
+def one_render(jsx, *words, settle=2.0):
+    """One render in an app of its own: does it live, is it refused with one of the `words` or, without any, drawn, and
+    how long the window stands still."""
     app, client = fresh()
-    said = {"died": False}
+    said = {"died": False, "right": False}
     try:
         with Pinger(app) as ping:
             at = time.perf_counter()
             try:
                 ok, text = client.raw("render", jsx=jsx)
                 said["answer"] = ("ok" if ok else "error: " + short(text, 160))
-                said["ok"] = ok
+                said["right"] = refused(ok, text, *words) if words else ok
                 said["answered_s"] = round(time.perf_counter() - at, 2)
                 time.sleep(settle)
                 # The canvas and the panels draw what was made after the answer.
@@ -356,46 +373,36 @@ def one_render(jsx, settle=2.0):
 
 def a1():
     facts, bad = {}, []
+    deep, long = ("nested",), ("time limit",)
+    stack = ("call stack", "recursion", "nested")
     cases = {
-        "endless function": "function f(n) { return f(n + 1) }\nreturn f(0)",
-        "endless component": "const Loop = () => <Frame><Loop /></Frame>\nreturn <Loop />",
-        "depth 2000": f"function d(n) {{ return n === 0 ? {LEAF} : d(n - 1) }}\nreturn d(2000)",
-        "depth 10000": f"function d(n) {{ return n === 0 ? {LEAF} : d(n - 1) }}\nreturn d(10000)",
-        "while(true)": "while (true) {}\nreturn <Frame />",
+        # The control: what an agent may do is drawn, in the same way.
+        f"nested {MOST_NESTED}": (nested(MOST_NESTED), ()),
+        f"nested auto layout {MOST_NESTED}": (nested(MOST_NESTED, ' flex="col"'), ()),
+        f"nested {MOST_NESTED + 1}": (nested(MOST_NESTED + 1), deep),
+        "endless function": ("function f(n) { return f(n + 1) }\nreturn f(0)", stack),
+        "endless component": ("const Loop = () => <Frame><Loop /></Frame>\nreturn <Loop />", stack),
+        "depth 2000": (f"function d(n) {{ return n === 0 ? {LEAF} : d(n - 1) }}\nreturn d(2000)", None),
+        "depth 10000": (f"function d(n) {{ return n === 0 ? {LEAF} : d(n - 1) }}\nreturn d(10000)", None),
+        "while(true)": ("while (true) {}\nreturn <Frame />", long),
+        "nested auto layout 600": (nested(600, ' flex="col"'), deep),
+        "nested 2000": (nested(2000), deep),
+        "nested 20000": (nested(20_000), deep + stack),
     }
-
-    def run(name, jsx):
-        facts[name] = said = one_render(jsx)
+    for name, (jsx, words) in cases.items():
+        # A function that calls itself that often fits on the stack or not; both are right, as the app lives.
+        said = one_render(jsx, *(words or ()))
+        if words is None and not said["died"]:
+            said["right"] = said["right"] or any(word in said["answer"] for word in stack)
+        facts[name] = said
         print(f"A1 {name}: {said}", flush=True)
-        if said["died"] or said["window_still_s"] >= 5:
+        if said["died"] or not said["right"] or said["window_still_s"] >= STILL:
             bad.append(name)
-        return said
-
-    for name, jsx in cases.items():
-        run(name, jsx)
-    for count in (500, 600):
-        run(f"nested auto layout {count}", nested(count, ' flex="col"'))
-    alive, dead = 0, None
-    for count in (500, 600, 2000, 5000, 20000):
-        if run(f"nested {count}", nested(count))["died"]:
-            dead = count
-            break
-        alive = count
-    for _ in range(6):
-        if dead is None or dead - alive <= max(25, alive // 20):
-            break
-        middle = (alive + dead) // 2
-        if run(f"nested {middle}", nested(middle))["died"]:
-            dead = middle
-        else:
-            alive = middle
-    facts["limit"] = f"nested frames: the app lives at {alive}, " + (f"ends at {dead}" if dead else "none ended it")
     brief = "; ".join(
-        f"{name}: {'APP ENDED' if said['died'] else said['answer'][:60]} (still {said['window_still_s']} s)"
+        f"{name}: {'APP ENDED' if said['died'] else said['answer'][:120]} (after {said['answered_s']} s, still {said['window_still_s']} s)"
         for name, said in facts.items()
-        if name != "limit"
     )
-    return ("happens" if bad else "not here"), f"{facts['limit']}; {brief}"
+    return ("happens" if bad else "not here"), f"wrong: {bad}; {brief}"
 
 
 # -- A2 --------------------------------------------------------------------------------------------------
@@ -503,7 +510,8 @@ def a2():
     asked = [line.split()[1] for line in log.read_text().splitlines()]
     facts["connections held, by host"] = {name: asked.count(name) for name in sorted(set(asked))}
     worst = max(facts["first session: window still s"], facts["second session: window still s"])
-    if worst >= 5:
+    drawn = [facts[f"{turn} session: answer"] == "ok" for turn in ("first", "second")]
+    if worst >= STILL or not all(drawn):
         return "happens", facts
     if not asked:
         return "cannot test: the app never connected to the blocked hosts", facts
@@ -526,11 +534,14 @@ def a3():
                 raise Lost(f"the switch did not take: {now}")
             if way == "undo after a new page":
                 client.tool("history", action="undo")
+                pages = [one["name"] for one in client.tool("page", action="list")["pages"]]
+                bad = bad or "Two" in pages
             else:
                 page = next(one["id"] for one in now["pages"] if one["name"] == "Two")
                 ok, text = client.raw("delete_node", id=page)
                 facts[f"{way}: delete_node on the page"] = "ok" if ok else short(text, 120)
                 if not ok:
+                    bad = True
                     continue
             calls = {}
             for name, tool, more in (
@@ -542,7 +553,8 @@ def a3():
             ):
                 ok, text = client.raw(tool, **more)
                 calls[name] = "ok" if ok else short(text, 100)
-                bad = bad or "not found" in text and "Page" in text and not ok
+                # An undo by another session than the change is refused; everything else works on the page that is left.
+                bad = bad or not ok
             facts[way] = calls
         finally:
             app.kill()
@@ -660,6 +672,7 @@ def a5_once(way):
         if not loaded:
             raise Lost(f"{way}: the file was not there after 120 s")
         time.sleep(8)
+        works, _ = client.raw("render", jsx='<Frame name="AgentLater" w={40} h={40} />')
         ok, found = client.raw("find_nodes", name="AgentWork")
         kept = found.count('"AgentWork"') if ok else 0
         drafts = {
@@ -674,11 +687,14 @@ def a5_once(way):
             "calls that met the loading": sum(call["listed"] != "not asked" or call["waited_s"] >= 0.3 for call in calls),
             "renders answered ok then": accepted,
             "of them in the loaded document": kept,
+            "refused without saying that it loads": [call["render"] for call in calls
+                                                     if call["render"] != "ok" and "still loading" not in call["render"]][:3],
+            "a render once it is there": works,
             "first such calls": calls[:3],
             "drafts left": drafts,
         }
         print(f"A5 {way}: {facts}", flush=True)
-        return accepted > kept, facts
+        return accepted != kept or not works or bool(drafts) or bool(facts["refused without saying that it loads"]), facts
     finally:
         app.kill()
         if way != "start with the file" and second and second.poll() is None:
@@ -724,10 +740,12 @@ def b1():
         facts = {"control: before A's undo (FromA, FromB)": before, "A's undo": short(text, 100), "after it (FromA, FromB)": after}
         if before != (True, True):
             return "cannot test: the two renders are not both there", facts
-        lost = not after[1]
-        ok, text = two.raw("history", action="redo")
-        facts["B's redo then"] = short(text, 100)
-        return ("happens" if lost else "not here"), facts
+        # A takes its own step back and leaves B's, which B can then take back itself.
+        right = after == (False, True)
+        ok, text = two.raw("history", action="undo")
+        facts["B's undo then"] = short(text, 100)
+        facts["after that (FromA, FromB)"] = last = named(one, "FromA"), named(one, "FromB")
+        return ("happens" if not right or last != (False, False) else "not here"), facts
     finally:
         app.kill()
 
@@ -795,7 +813,7 @@ def b2():
 
 
 def b3():
-    facts, bad, seen_one = {}, False, False
+    facts, bad, listed_still, reached = {}, [], [], False
     fixtures = [None, "component-pages.fig", "design-system.fig", "slots.fig", "ref4-variants.fig", "gold-preview.fig"]
     for fixture in fixtures:
         app, client = fresh(document=fixture is None)
@@ -803,27 +821,38 @@ def b3():
             if fixture:
                 path = shutil.copy(ROOT / "rust/parity/fixtures" / fixture, app.home / fixture)
                 client.tool("document", action="open", path=str(path))
-            listed = client.tool("page", action="list")
-            names = [one["name"] for one in listed["pages"]]
-            internal = [name for name in names if "internal" in name.lower()]
+            names = [one["name"] for one in client.tool("page", action="list")["pages"]]
             facts[fixture or "new design"] = names
-            if not internal or seen_one:
+            if not fixture:
                 continue
-            seen_one, bad = True, True
-            calls = {}
+            internal = "Internal Only Canvas"
+            if internal in names:
+                listed_still.append(fixture)
+            ok, text = client.raw("page", action="switch", page=internal)
+            # A file without such a page says so.
+            if "not found" in text:
+                continue
+            reached = True
+            calls = {"switch to it": "ok" if ok else short(text, 100)}
+            if not refused(ok, text, "kept by the app for itself"):
+                bad.append(f"{fixture}: switch to it")
             for name, tool, more in (
-                ("switch to it", "page", {"action": "switch", "page": internal[0]}),
                 ("then page list", "page", {"action": "list"}),
-                ("then switch back", "page", {"action": "switch", "page": names[0]}),
+                ("then switch", "page", {"action": "switch", "page": names[0]}),
                 ("then render", "render", {"jsx": LEAF}),
                 ("then close", "document", {"action": "close", "unsaved": "discard"}),
             ):
                 ok, text = client.raw(tool, **more)
                 calls[name] = "ok" if ok else short(text, 100)
+                if not ok:
+                    bad.append(f"{fixture}: {name}")
             facts[f"{fixture}: calls"] = calls
         finally:
             app.kill()
-    return ("happens" if bad else "not here"), facts
+    if not reached:
+        return "cannot test: no file here has an internal page", facts
+    facts["wrong"] = bad
+    return judged(bad, [f"page list shows it in {listed_still}"] if listed_still else []), facts
 
 
 def b4():
@@ -875,10 +904,8 @@ def b5():
     app, client = fresh(document=False)
     try:
         ok, text = client.raw("render", jsx=LEAF)
-        facts["render with no document open"] = short(text, 160)
-        if ok:
-            facts["render with no document open"] = "ok: " + short(text, 160)
-        elif 'Page ""' in text:
+        facts["render with no document open"] = ("ok: " if ok else "") + short(text, 160)
+        if not refused(ok, text, "No document is open"):
             bad.append("render without a document")
     finally:
         app.kill()
@@ -896,9 +923,11 @@ def b5():
     store = "credential store is unavailable"
     if store in asked and store in control:
         facts["vectorize"] = "cannot test: this machine gives the app no store of secrets"
-    elif store in asked:
-        bad.append("vectorize")
+    else:
+        bad += [action for action, said in (("remove_background", control), ("vectorize", asked)) if "API key is saved" not in said]
     facts["wrong"] = bad
+    if not bad and "vectorize" in facts:
+        return facts["vectorize"], facts
     return ("happens" if bad else "not here"), facts
 
 
@@ -966,7 +995,10 @@ def b7():
 
 
 class Pictures(http.server.BaseHTTPRequestHandler):
+    asked = 0
+
     def do_GET(self):
+        Pictures.asked += 1
         body = png(8, 8)
         self.send_response(200)
         self.send_header("Content-Type", "image/png")
@@ -994,11 +1026,16 @@ def b8():
                     facts[f"control: the probe reads {name}, bytes"] = len(answer.read())
             except OSError as error:
                 facts[f"control: the probe reads {name}"] = short(error)
+            before = Pictures.asked
             ok, text = client.raw("set_image_fill", id=box, url=url)
             facts[name] = "ok" if ok else short(text, 160)
+            if name == "loopback http":
+                # A picture of this computer is refused, and nobody asks for it.
+                inside_kept = refused(ok, text, "does not fetch pictures from this computer") and Pictures.asked == before
         if f"control: the probe reads public https, bytes" not in facts:
             return "cannot test: the public picture cannot be read from this machine", facts
-        return ("happens" if facts["public https"] != "ok" else "not here"), facts
+        facts["a picture of this computer stays unread"] = inside_kept
+        return ("happens" if facts["public https"] != "ok" or not inside_kept else "not here"), facts
     finally:
         app.kill()
         server.shutdown()
@@ -1012,13 +1049,22 @@ def b9():
         facts = {}
         ok, text = client.raw("set_image_fill", id=box, image_data=base64.b64encode(png(8, 8)).decode())
         facts["control: a picture of 8 x 8"] = "ok" if ok else short(text)
-        ok, text = client.raw("set_image_fill", id=box, url=f"data:image/png;base64,{huge}")
-        facts["100000 x 100000 as a data URL"] = "ok" if ok else short(text, 120)
-        ok, text = client.raw("set_image_fill", id=box, image_data=huge)
-        facts["100000 x 100000 as image_data"] = "ok" if ok else short(text, 120)
+        if not ok:
+            return "cannot test: no picture at all is taken", facts
+        bad = []
+        wide = base64.b64encode(png(4097, 8)).decode()
+        for name, more in (
+            ("100000 x 100000 as a data URL", {"url": f"data:image/png;base64,{huge}"}),
+            ("100000 x 100000 as image_data", {"image_data": huge}),
+            ("4097 x 8 as image_data", {"image_data": wide}),
+        ):
+            ok, text = client.raw("set_image_fill", id=box, **more)
+            facts[name] = "ok" if ok else short(text, 120)
+            if not refused(ok, text, "Image is too large"):
+                bad.append(name)
         time.sleep(1)
         facts["the app after"] = "lives" if app.process.poll() is None else f"ended with {app.process.poll()}"
-        return ("happens" if ok else "not here"), facts
+        return ("happens" if bad or app.process.poll() is not None else "not here"), facts
     finally:
         app.kill()
 
@@ -1030,7 +1076,7 @@ def b12():
         child = next(one["id"] for one in layers(client) if one.get("name") == "Child")
         gone = made(client, '<Frame name="Gone" x={200} w={20} h={20} />')
         client.tool("delete_node", id=gone)
-        facts, bad = {}, []
+        facts, bad, asked = {}, [], []
 
         def page():
             return json.dumps(client.tool("get_page_tree"), sort_keys=True)
@@ -1047,10 +1093,40 @@ def b12():
             ok, text = client.raw(tool, **more)
             changed = page() != before
             facts[name] = {"answer": ("ok: " if ok else "error: ") + short(text, 120), "document changed": changed}
-            if ok or changed or "No visible nodes to export" in text:
-                bad.append(name)
+            if tool == "export_image":
+                if not refused(ok, text, "Invalid value: Expected >="):
+                    bad.append(name)
+            elif ok:
+                # 0.22.5 answers the same, and the owner decides whether it stays.
+                asked.append(name)
+            elif changed:
+                bad.append(f"{name}: refused, yet the document changed")
         facts["wrong"] = bad
-        return ("happens" if bad else "not here"), facts
+        return judged(bad, asked), facts
+    finally:
+        app.kill()
+
+
+def b13():
+    """Numbers that are not whole, and texts and lists over their length: refused with the words of 0.22.5."""
+    app, client = fresh()
+    try:
+        cases = {
+            "quality 1.5": ("export_image", {"quality": 1.5}, "Invalid integer: Received 1.5"),
+            "selection depth 1.5": ("selection", {"action": "get", "depth": 1.5}, "Invalid integer: Received 1.5"),
+            "scale abc": ("export_image", {"scale": "abc"}, 'Invalid type: Expected number but received "abc"'),
+            "no ids": ("export_image", {"ids": []}, "Invalid length: Expected >=1 but received 0"),
+            "65 colors": ("design_memory", {"action": "check", "colors": ["#fff"] * 65}, "Invalid length: Expected <=64 but received 65"),
+            "selector of 501": ("browser", {"action": "read_element", "selector": "x" * 501}, "Invalid length: Expected <=500 but received 501"),
+            "empty path": ("document", {"action": "new", "path": ""}, "Invalid length: Expected >=1 but received 0"),
+        }
+        facts, bad = {}, []
+        for name, (tool, args, words) in cases.items():
+            ok, text = client.raw(tool, **args)
+            facts[name] = ("ok: " if ok else "") + short(text, 160)
+            if not refused(ok, text, words):
+                bad.append(name)
+        return judged(bad), facts
     finally:
         app.kill()
 
@@ -1174,7 +1250,7 @@ def d1():
 
 ITEMS = {
     "A1": a1, "A2": a2, "A3": a3, "A4": a4, "A5": a5, "B1": b1, "B2": b2, "B3": b3, "B4": b4, "B5": b5, "B6": b6,
-    "B7": b7, "B8": b8, "B9": b9, "B12": b12, "C7": c7, "C18": c18, "D1": d1,
+    "B7": b7, "B8": b8, "B9": b9, "B12": b12, "B13": b13, "C7": c7, "C18": c18, "D1": d1,
 }  # fmt: skip
 
 

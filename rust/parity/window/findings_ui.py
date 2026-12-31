@@ -297,6 +297,13 @@ def mac_buttons():
         look("recorded, after a resize")
         app.tool("document", action="activate", document_id=documents[1]["id"])
         look("recorded, after another tab came to the front")
+        # In full screen the system takes the buttons into its own bar; they must come back to their place.
+        window = system.main_window(app)
+        for on in (True, False):
+            system.AX.AXUIElementSetAttributeValue(window, "AXFullScreen", on)
+            reached(until(lambda: bool(system.ask(window, "AXFullScreen")) == on, 10), f"full screen does not turn {'on' if on else 'off'}")
+            time.sleep(2)
+        look("after full screen")
         picture(app, "title", corner(app))
     return verdict(wrong, f"expected (34,38), (54,38), (74,38); {'; '.join(seen)}")
 
@@ -677,7 +684,9 @@ def one_dialog(way, start, seen, wrong):
         ends = "alive" if app.process.poll() is None else f"ended with {app.process.poll()}"
         seen.append(f"{way} {name}: {words}; {moving} pictures in 0.5 s before, {during} while it was open; closed {closed}, then "
                     f"list_documents {after[0]:.1f} s {'no answer' if after[1] is None else 'ok'}, {ends}")  # fmt: skip
-        if silent or ends != "alive" or after[1] is None:
+        # An answer that is an error is no work done.
+        failed = [tool for tool, _, said in answers if said is not None and ('"isError": true' in said or "Error:" in said[:40])]
+        if silent or failed or ends != "alive" or after[1] is None:
             wrong.append(way)
         reached(moving > 2 or way in wrong, f"the label did not move: {moving} pictures")
 

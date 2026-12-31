@@ -6,6 +6,7 @@ Judged by the document, a written file or the clipboard, not by a picture. `not 
 `happens` that a part does not do its work. How it runs and what it prints is `findings_ui.py`.
 """
 
+import contextlib
 import functools
 import http.server
 import io
@@ -18,7 +19,7 @@ import findings_system as system
 import scenes
 from app import Lost
 from findings_ui import (
-    HAPPENS, app_with, chosen, command, holds, item, main, named, new_folder, nodes_of, picture, pixels, press_layer, reached, settle, tree_of,
+    HAPPENS, app_with, chosen, command, holds, item, main, named, new_folder, nodes_of, picture, pixels, press_layer, reached, settle, timed, tree_of,
     until, verdict,
 )  # fmt: skip
 
@@ -85,12 +86,12 @@ def drawing_at_the_start():
     return verdict([one for one in late if "nothing" in one], f"the magenta layer shows after {late}")
 
 
-def mark(app):
-    """The points of the magenta layer on the screen."""
+def mark(app, colour=(255, 0, 255)):
+    """The points of the magenta layer, or of another colour, on the screen."""
     shown = pixels(app, (0, 0, 9999, 9999))
     w, h = shown.size
     data = shown.load()
-    return [(x, y) for x in range(0, w, 4) for y in range(0, h, 4) if data[x, y][0] > 230 and data[x, y][1] < 40 and data[x, y][2] > 230]
+    return [(x, y) for x in range(0, w, 4) for y in range(0, h, 4) if all(abs(a - b) < 26 for a, b in zip(data[x, y], colour))]
 
 
 @part("MENU")
@@ -322,8 +323,9 @@ PAGE = """<!doctype html><title>Page of the check</title><body style="margin:0;b
 <button style="width:300px;height:80px" onclick="fetch('/pressed')">Press</button>"""
 
 
-@part("BROWSER")
-def built_in_browser():
+@contextlib.contextmanager
+def pages(content):
+    """A server of the check with one page, and what was asked of it."""
     asked = []
 
     class Page(http.server.BaseHTTPRequestHandler):
@@ -332,27 +334,45 @@ def built_in_browser():
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.end_headers()
-            self.wfile.write(PAGE.encode())
+            self.wfile.write(content.encode())
 
         def log_message(self, *_):
             pass
 
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    seen = {}
     try:
+        yield f"http://127.0.0.1:{server.server_port}/first", asked
+    finally:
+        server.shutdown()
+
+
+def open_card(app):
+    app.press("More", "button")
+    settle(app)
+    at = reached(entry(app, "Open the browser"), "no entry for the browser")
+    app.desk.click(at.cx, at.cy)
+    settle(app)
+
+
+def open_page(app, address):
+    """Writes the address into the card's field and gives the field."""
+    field = app.find("Address", "field")
+    app.desk.click(field.cx, field.cy)
+    app.desk.key("ctrl+a")
+    app.desk.type(address)
+    app.desk.key("enter")
+    return field
+
+
+@part("BROWSER")
+def built_in_browser():
+    seen = {}
+    with pages(PAGE) as (address, asked):
         with app_with(scenes.many_layers(new_folder() / "one.pen", 9)) as app:
             system.focus(app)
-            app.press("More", "button")
-            settle(app)
-            at = reached(entry(app, "Open the browser"), "no entry for the browser")
-            app.desk.click(at.cx, at.cy)
-            settle(app)
-            field = app.find("Address", "field")
-            app.desk.click(field.cx, field.cy)
-            app.desk.key("ctrl+a")
-            app.desk.type(f"http://127.0.0.1:{server.server_port}/first")
-            app.desk.key("enter")
+            open_card(app)
+            field = open_page(app, address)
             seen["the page is asked for"] = bool(until(lambda: "/first" in asked, 30))
             seen["its title shows on the card"] = bool(until(lambda: named(app, "Page of the check"), 15))
             time.sleep(2)
@@ -391,13 +411,80 @@ def built_in_browser():
                 seen["Close ends the page"] = False
             except Exception as error:
                 print(f"-- after Close an agent hears: {error}", flush=True)
-                seen["Close ends the page"] = True
+                seen["Close ends the page"] = "browser window is not open" in str(error)
             app.desk.key("esc")
             settle(app)
             seen["Escape closes the card"] = not app.has("Address", "field")
             app.check_alive()
-    finally:
-        server.shutdown()
+    return result(seen)
+
+
+AMBER = (255, 176, 0)
+ONE_ELEMENT = """<!doctype html><title>Page of the check</title><body style="margin:0">
+<main style="background:#ffb000;height:100vh"><h1 style="margin:0">Heading of the page</h1></main>"""
+
+
+@part("C19")
+def a_click_in_the_page():
+    """Import element, an element's picture and an agent's call wait for a click in the page, and the click comes."""
+    seen = {}
+    with pages(ONE_ELEMENT) as (address, _):
+        with app_with(scenes.many_layers(new_folder() / "one.pen", 9)) as app:
+            system.focus(app)
+            open_card(app)
+            field = open_page(app, address)
+            reached(until(lambda: named(app, "Page of the check"), 30), "the page did not come")
+            time.sleep(2)
+            reached(mark(app, AMBER), "the page does not show")
+            app.connect()
+
+            def to_front():
+                beside = app.find("Open", "button", within=(field.x, field.y - 20, field.x + 2 * field.w, field.y + 2 * field.h))
+                system.focus(app)
+                app.desk.click(beside.x + beside.w + 6, beside.y - 12)
+                settle(app)
+
+            def picks(what, ask):
+                """Asks for an element, sees that the app still answers, and clicks the page as a person would."""
+                before = layers(app)
+                ask()
+                time.sleep(1.5)
+                took, answer = timed(app, "list_documents", {}, 5)
+                seen[f"{what}: the app answers meanwhile"] = answer is not None and "one" in answer
+                page = system.page_to_front(app)
+                time.sleep(1)
+                # The canvas holds the same colour once an element came.
+                there = [(x, y) for x, y in mark(app, AMBER) if page.x < x < page.x + page.w and page.y < y < page.y + page.h]
+                reached(there, "the page does not come to the front")
+                picture(app, what.replace(" ", "-").lower(), (0, 0, 1600, 1000))
+                app.desk.move(*there[len(there) // 3])
+                time.sleep(0.3)
+                begin = time.perf_counter()
+                app.desk.click(*there[len(there) // 2])
+                fresh = until(lambda: [one for key, one in layers(app).items() if key not in before], 40, 0.5) or []
+                came = time.perf_counter() - begin
+                print(f"-- {what}: {took:.1f} s for an answer meanwhile, {came:.1f} s to {[(one['type'], one['name']) for one in fresh]}", flush=True)
+                seen[f"{what}: the click brings the element"] = bool(fresh) and came < 15
+
+            to_front()
+            picks("Import element", lambda: app.press("Import element", "button"))
+            to_front()
+            picks("the element's picture", lambda: app.press("Screenshot of an element", "button"))
+            answers = []
+
+            def agent():
+                try:
+                    answers.append(json.dumps(app.tool("browser", action="screenshot_to_canvas", kind="element")))
+                except Exception as error:
+                    answers.append(f"{type(error).__name__}: {error}")
+
+            asking = threading.Thread(target=agent, daemon=True)
+            # The look at the documents needs a session of its own, as this one waits.
+            picks("an agent", lambda: (asking.start(), time.sleep(0.5), app.connect("Another agent")))
+            asking.join(30)
+            seen["the agent hears that the picture is placed"] = bool(answers) and '"placed": true' in answers[0]
+            print(f"-- the agent hears {answers}", flush=True)
+            app.check_alive()
     return result(seen)
 
 

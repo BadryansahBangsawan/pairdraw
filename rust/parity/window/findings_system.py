@@ -102,6 +102,14 @@ if MAC:
                 return
         raise Lost("the app does not come to the front")
 
+    def page_to_front(app):
+        """Brings the window of the built-in browser before the others, and says where it is."""
+        for one in ask(AX.AXUIElementCreateApplication(app.process.pid), "AXWindows") or ():
+            if ask(one, "AXTitle") == "Browser":
+                AX.AXUIElementPerformAction(one, "AXRaise")
+                return place_of(one)
+        raise Lost("no window of the browser")
+
     def in_front():
         found = subprocess.run(
             ["osascript", "-e", 'tell application "System Events" to get unix id of first process whose frontmost is true'],
@@ -241,6 +249,15 @@ elif WINDOWS:
             app.desk.click(x + w // 2, y - 12)
         if not until(lambda: in_front() == app.process.pid, 5):
             raise Lost("the app does not come to the front")
+
+    def page_to_front(app):
+        """Brings the window of the built-in browser before the others, and says where it is."""
+        user32.FindWindowW.restype = wintypes.HWND
+        window = user32.FindWindowW(None, "Browser")
+        if not window:
+            raise Lost("no window of the browser")
+        user32.SetForegroundWindow(window)
+        return Box(*app.desk.box(window))
 
     @contextlib.contextmanager
     def another_program(app):
@@ -445,6 +462,14 @@ else:
 
     def focus(app):
         subprocess.run(["xdotool", "windowactivate", "--sync", str(app.window.id)], check=True, timeout=20)
+
+    def page_to_front(app):
+        """Brings the window of the built-in browser before the others, and says where it is."""
+        found = next((number for number, name in windows_on_screen(app) if name == "Browser"), None)
+        if not found:
+            raise Lost("no window of the browser")
+        subprocess.run(["xdotool", "windowactivate", "--sync", str(found)], check=True, timeout=20)
+        return Box(*app.desk.box(app.desk.display.create_resource_object("window", found)))
 
     def in_front(app):
         return (property_of(app, app.desk.root, "_NET_ACTIVE_WINDOW") or [0])[0]

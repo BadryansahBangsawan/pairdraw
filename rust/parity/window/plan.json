@@ -1,7 +1,23 @@
 {
-  "from": 52814746328,
-  "from_macos": 52814746168,
+  "from": 52966870062,
+  "from_macos": 52966870043,
   "linux": [
+    {
+      "name": "findings-a1",
+      "run": "findings_mcp.py --items A1",
+      "minutes": 45
+    },
+    {
+      "name": "findings-calls",
+      "run": "findings_mcp.py --items A3,A4,B1,B2,B3,B4,B5,B6,B7,B8,B9,B12,B13,C7",
+      "minutes": 45
+    },
+    {
+      "name": "findings-files",
+      "run": "findings_mcp.py --items A2,A5,C18,D1",
+      "minutes": 45,
+      "files": true
+    },
     {
       "name": "ui-dialogs",
       "run": "findings_ui.py --only C8,C1",
@@ -25,7 +41,14 @@
     },
     {
       "name": "ui-rest",
-      "run": "findings_rest.py",
+      "run": "findings_rest.py --only CANVAS,MENU,PALETTE,EXPORT,VARIABLES,PASTE",
+      "minutes": 45,
+      "env": "SHOW=1",
+      "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
+    },
+    {
+      "name": "ui-browser",
+      "run": "findings_rest.py --only BROWSER,C19",
       "minutes": 45,
       "env": "SHOW=1",
       "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
@@ -33,6 +56,22 @@
   ],
   "windows": [
     {
+      "name": "findings-a1",
+      "run": "findings_mcp.py --items A1",
+      "minutes": 45
+    },
+    {
+      "name": "findings-calls",
+      "run": "findings_mcp.py --items A3,A4,B1,B2,B3,B4,B5,B6,B7,B8,B9,B12,B13,C7",
+      "minutes": 45
+    },
+    {
+      "name": "findings-files",
+      "run": "findings_mcp.py --items A2,A5,C18,D1",
+      "minutes": 45,
+      "files": true
+    },
+    {
       "name": "ui-dialogs",
       "run": "findings_ui.py --only C8,C1",
       "minutes": 45,
@@ -52,13 +91,35 @@
     },
     {
       "name": "ui-rest",
-      "run": "findings_rest.py",
+      "run": "findings_rest.py --only CANVAS,MENU,PALETTE,EXPORT,VARIABLES,PASTE",
+      "minutes": 45,
+      "env": "SHOW=1"
+    },
+    {
+      "name": "ui-browser",
+      "run": "findings_rest.py --only BROWSER,C19",
       "minutes": 45,
       "env": "SHOW=1"
     }
   ],
   "macos": [
     {
+      "name": "findings-a1",
+      "run": "findings_mcp.py --items A1",
+      "minutes": 45
+    },
+    {
+      "name": "findings-calls",
+      "run": "findings_mcp.py --items A3,A4,B1,B2,B3,B4,B5,B6,B7,B8,B9,B12,B13,C7",
+      "minutes": 45
+    },
+    {
+      "name": "findings-files",
+      "run": "findings_mcp.py --items A2,A5,C18,D1",
+      "minutes": 45,
+      "files": true
+    },
+    {
       "name": "ui-dialogs",
       "run": "findings_ui.py --only C8,C1",
       "minutes": 45
@@ -75,8 +136,19 @@
     },
     {
       "name": "ui-rest",
-      "run": "findings_rest.py",
+      "run": "findings_rest.py --only CANVAS,MENU,PALETTE,EXPORT,VARIABLES,PASTE",
       "minutes": 45
+    },
+    {
+      "name": "ui-browser",
+      "run": "findings_rest.py --only BROWSER,C19",
+      "minutes": 45
+    },
+    {
+      "name": "mac-open",
+      "run": "mac.py",
+      "minutes": 45,
+      "files": true
     }
   ]
 }

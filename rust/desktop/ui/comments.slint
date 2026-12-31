@@ -103,8 +103,9 @@ component Composer inherits Rectangle {
                         root.cancel();
                         return accept;
                     }
-                    if (event.text == Key.Return && !event.modifiers.shift) {
-                        if (!event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta && !root.blank) {
+                    // Enter alone sends; with a modifier it breaks the line.
+                    if (event.text == Key.Return && !event.modifiers.shift && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta) {
+                        if (!root.blank) {
                             root.submit(input.text);
                         }
                         return accept;

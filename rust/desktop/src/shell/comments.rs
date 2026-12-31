@@ -536,7 +536,11 @@ fn composer_key(
         end: units_at(text, to),
     };
     let next = if code == "Enter" {
-        if shift { continue_list(&edit) } else { None }
+        if shift {
+            continue_list(&edit)
+        } else {
+            return broken_line(text, from, to);
+        }
     } else {
         comment_format_for_key(&FormatKeyEvent {
             code,
@@ -552,6 +556,20 @@ fn composer_key(
         cursor: bytes_at(&next.value, next.end),
         value: next.value.into(),
     })
+}
+
+/// Enter with a modifier: the selection gives way to a new line, as in a browser's text area.
+fn broken_line(text: &str, from: i32, to: i32) -> CommentEditData {
+    let at = |byte: i32| usize::try_from(byte).unwrap_or_default();
+    let (Some(before), Some(after)) = (text.get(..at(from)), text.get(at(to)..)) else {
+        return CommentEditData::default();
+    };
+    CommentEditData {
+        handled: true,
+        anchor: from + 1,
+        cursor: from + 1,
+        value: format!("{before}\n{after}").into(),
+    }
 }
 
 /// A message as it reads: its Markdown, or the text itself where this app has no way to draw it.

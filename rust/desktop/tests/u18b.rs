@@ -599,6 +599,18 @@ fn the_composer_writes_lines_and_markdown() {
     assert!(stored().is_empty());
     key(Key::Backspace);
 
+    // Enter with a modifier breaks the line and sends nothing.
+    type_text("a");
+    with_keys(&[Key::Control], Key::Return);
+    type_text("b");
+    with_keys(&[Key::Alt], Key::Return);
+    with_keys(&[Key::Meta], Key::Return);
+    assert_eq!(u4.get_comment_draft_text(), "a\nb\n\n");
+    assert!(stored().is_empty());
+    for _ in 0..5 {
+        key(Key::Backspace);
+    }
+
     type_text("- one");
     with_keys(&[Key::Shift], Key::Return);
     assert_eq!(u4.get_comment_draft_text(), "- one\n- ", "a list goes on");

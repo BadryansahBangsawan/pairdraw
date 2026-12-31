@@ -63,29 +63,29 @@ pub fn list_pages(host: &mut Host<'_>, _: &JsValue) -> R<V> {
 
 pub fn switch_page(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     let wanted = args::text(input, "page").unwrap_or_default();
-    let root = match host.api_get("root")? {
-        V::Node(id) => id,
-        _ => return Err("TypeError: figma.root is not a layer".to_owned()),
-    };
+    let pages = host.g.get_pages(false);
     let mut target = None;
-    for page in host.nodes(&root, "children")? {
-        if matches!(host.get(&page, "name")?, V::Str(name) if name == wanted) {
-            target = Some(page);
+    // One the person sees first; the app keeps pages of its own as well.
+    for page in pages.iter().chain(&host.g.get_pages(true)) {
+        if matches!(host.get(page, "name")?, V::Str(name) if name == wanted) {
+            target = Some(page.clone());
             break;
         }
     }
     if target.is_none() {
         target = host.node_by_id(&id_of(wanted.clone()))?;
     }
-    let is_page = target.as_ref().is_some_and(|id| {
-        host.g
-            .node(id)
-            .is_some_and(|node| crate::kind(node) == "CANVAS")
-    });
-    let Some(target) = target.filter(|_| is_page) else {
+    let hidden = target
+        .as_ref()
+        .is_some_and(|id| host.g.get_pages(true).contains(id));
+    let Some(target) = target.filter(|id| pages.contains(id)) else {
         let mut message = units("Page \"");
         message.extend(&wanted);
-        message.extend(units("\" not found"));
+        message.extend(units(if hidden {
+            "\" is kept by the app for itself and cannot be shown"
+        } else {
+            "\" not found"
+        }));
         return Ok(obj(vec![("error", V::Str(message))]));
     };
     host.api_set("currentPage", &V::Node(target.clone()))?;

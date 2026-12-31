@@ -360,6 +360,33 @@ fn person_draws(x: f64) {
         .expect("draws");
 }
 
+fn a_page_of_the_app_itself_is_not_switched_to() {
+    use scene_graph::types::{JsString, NodeField, NodePatch, Slot};
+    let mut desk = Desk::open();
+    let (first, hidden) = {
+        let app = headless_app().expect("app");
+        let mut app = app.borrow_mut();
+        let first = app.page_id.to_string();
+        let graph = app.document.graph_mut();
+        let page = graph.add_page(&JsString::from("Internal Only Canvas"));
+        let page = page.expect("a page");
+        let field = NodeField::Internalonly(Slot::Value(true));
+        graph
+            .update_node(&page, NodePatch(vec![field]))
+            .expect("changes");
+        (first, page.to_string())
+    };
+    for page in ["Internal Only Canvas", &hidden] {
+        let reply = desk.call("a", "page", json!({ "action": "switch", "page": page }));
+        let said = reply.error.unwrap_or_default();
+        let why = "is kept by the app for itself and cannot be shown";
+        assert_eq!(said, format!("Page \"{page}\" {why}"));
+        assert_eq!(front_page(), "Page 1");
+    }
+    desk.ok("a", "page", json!({ "action": "switch", "page": first }));
+    desk.draws("a", "After", 600.0, 200.0);
+}
+
 /// A file of a megabyte, which opens behind the loading screen, and a place for drafts. It is read once
 /// the answer says that the window has drawn.
 fn a_file_on_its_way(
@@ -1066,6 +1093,10 @@ fn agents_on_the_canvas() {
         (
             "the_page_in_front_can_go_and_the_agent_works_on",
             the_page_in_front_can_go_and_the_agent_works_on,
+        ),
+        (
+            "a_page_of_the_app_itself_is_not_switched_to",
+            a_page_of_the_app_itself_is_not_switched_to,
         ),
         (
             "work_waits_for_a_file_that_is_still_loading",

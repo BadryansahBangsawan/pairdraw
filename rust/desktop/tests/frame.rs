@@ -878,17 +878,25 @@ fn a_run_of_arrows_on_a_slider_is_one_undo_step() {
     };
     let value = || radius(AccessibleRole::Slider).accessible_value();
     assert_eq!(value().as_deref(), Some("0"));
-    // The number stands after the slider in the order of the keyboard.
+    // From the number's field.
     let field = radius(AccessibleRole::Spinbox);
     let (at, size) = (field.absolute_position(), field.size());
     click(at.x + size.width / 2.0, at.y + size.height / 2.0);
-    key(Key::Backtab);
-    for _ in 0..3 {
+    // On round the window until the arrows move the radius: the slider has the keyboard.
+    for _ in 0..200 {
+        key(Key::Tab);
+        key(Key::RightArrow);
+        if value().as_deref() != Some("0") {
+            break;
+        }
+    }
+    assert_eq!(value().as_deref(), Some("1"), "the slider was reached");
+    for _ in 0..2 {
         key(Key::RightArrow);
     }
     assert_eq!(value().as_deref(), Some("3"), "the arrows move it at once");
     key(Key::Return);
-    dispatch("undo");
+    dispatch("edit.undo");
     wait(20);
     assert_eq!(value().as_deref(), Some("0"), "one step takes the run back");
 }

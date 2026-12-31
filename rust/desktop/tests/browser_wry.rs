@@ -4,15 +4,20 @@
 //! pixel content placed onto the document via `DesktopMcpBridge` (`harness = false` so AppKit
 //! runs on the macOS main thread).
 
+use std::cell::RefCell;
 use std::io::{Read, Write};
 use std::net::TcpListener;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
+use app_browser::webview::ScriptRequest;
 use pairdraw_desktop::mcp::DesktopMcpBridge;
+use pairdraw_desktop::shell::Shell;
+use pairdraw_desktop::shell::windows::tick_services;
 use pairdraw_desktop::storage::LocalStorage;
-use pairdraw_desktop::{headless_shell, open_headless_session};
+use pairdraw_desktop::{headless_shell, headless_window, open_headless_session};
 use pairdraw_mcp_server::ToolCallRequest;
 use serde_json::json;
 use ui_theme::theme::AppTheme;
@@ -191,10 +196,51 @@ fn run_test() {
         "expected blue #1e88e5 background pixel, got rgb({r},{g},{b})"
     );
 
+    a_refused_page_is_said(&shell);
+
     let _ = shell.borrow().browser_hub().close();
     stop.store(true, Ordering::Release);
     let _ = thread.join();
     println!("test browser_wry_real_webview ... ok ({w}x{h}, rgb=({r},{g},{b}))");
+}
+
+/// An address nothing listens on. A `WKWebView` reports nothing and stays blank, so the bar says it; WebKitGTK and
+/// WebView2 put their own error page into the window.
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
+fn a_refused_page_is_said(shell: &Rc<RefCell<Shell>>) {
+    let port = TcpListener::bind("127.0.0.1:0")
+        .and_then(|listener| listener.local_addr())
+        .expect("a free port")
+        .port();
+    shell.borrow_mut().browser_toggle_toolbar();
+    shell
+        .borrow_mut()
+        .browser_submit_address(&format!("http://127.0.0.1:{port}/"));
+    let said = || {
+        if cfg!(target_os = "macos") {
+            let window = headless_window().expect("window");
+            i_slint_backend_testing::ElementHandle::find_by_accessible_label(
+                &*window,
+                "The page did not finish loading.",
+            )
+            .next()
+            .is_some()
+        } else {
+            let hub = shell.borrow().browser_hub();
+            let text = hub.webview().evaluate(&ScriptRequest::PageText);
+            text.is_ok_and(|text| text.to_string().contains("127.0.0.1"))
+        }
+    };
+    let started = Instant::now();
+    while !said() {
+        assert!(
+            started.elapsed() < Duration::from_secs(30),
+            "nothing says that the page did not come"
+        );
+        tick_services(Instant::now());
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(20));
+        std::thread::sleep(Duration::from_millis(20));
+    }
 }
 
 #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]

@@ -183,6 +183,9 @@ pub fn settings_at_start(plan: &Plan) {
     if let Ok(Some(takeover)) = plan.open(From::Web)
         && let Ok(any) = takeover.settings_into(&file, &locale)
     {
+        if any {
+            super::side_layout::keep_left_closed(&mut LocalStorage::file(file));
+        }
         with(|moves| moves.settings = any);
     }
 }
@@ -370,7 +373,8 @@ fn finish(done: Done) {
     };
     let mut storage = window.workspace.borrow().storage.clone();
     if let Some(takeover) = &takeover {
-        store(takeover, &mut storage, settings, outcome.entries, &mut told);
+        let brought = (from == From::Web, outcome.entries);
+        store(takeover, &mut storage, settings, brought, &mut told);
     }
     let news = match &takeover {
         Some(takeover) => takeover.close(&told.problems).unwrap_or_else(|error| {
@@ -429,7 +433,7 @@ fn store(
     takeover: &Takeover,
     storage: &mut LocalStorage,
     settings: Option<Result<Settings, Problem>>,
-    entries: Settings,
+    (web, entries): (bool, Settings),
     told: &mut Told,
 ) {
     match settings {
@@ -449,6 +453,8 @@ fn store(
                 &earlier,
             );
             let any = !changes.is_empty();
+            let preferences = app_documents::preferences::STORAGE_KEY;
+            let web = web && earlier.iter().any(|(key, _)| key == preferences);
             let session = changes.iter().any(|(key, _)| key == SESSION_STORAGE_KEY);
             let stored = storage
                 .set_all(changes)
@@ -462,6 +468,9 @@ fn store(
                 when_free(Rc::downgrade(&main.shell), |shell| shell.restore_session());
             }
             if any {
+                if web {
+                    super::side_layout::keep_left_closed(storage);
+                }
                 follow_settings(storage);
             }
         }

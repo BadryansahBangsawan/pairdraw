@@ -17,7 +17,7 @@ use pairdraw_desktop::services::RecoveryStoreHandle;
 use pairdraw_desktop::shell::takeover::{self as card, Plan};
 use pairdraw_desktop::shell::windows::{self, EditorWindow};
 use pairdraw_desktop::storage::LocalStorage;
-use pairdraw_desktop::{StatesUi, allow_headless_windows, open_headless_session};
+use pairdraw_desktop::{Frame, Panels, StatesUi, allow_headless_windows, open_headless_session};
 use serde_json::json;
 use slint::{ComponentHandle as _, Model as _};
 use takeover::{Beta, Bytes, Document, Earlier, From, Kind, Places, Problem, Settings, Take, What};
@@ -252,6 +252,39 @@ fn everything_comes_on_the_first_start() {
     assert!(!main.shell.borrow().can_run("import-earlier"));
 }
 
+/// A left panel that was closed in the web app stays closed; one that was open stands open.
+fn the_left_panel_stands_as_it_did() {
+    for open in [false, true] {
+        let scratch = Scratch::new("left-panel");
+        let preferences = json!({ "workspace": { "layersOpen": open } }).to_string();
+        let old = Arc::new(Old {
+            settings: vec![("pairdraw:preferences:v1".into(), preferences)],
+            ..Old::default()
+        });
+        let plan = scratch.plan(Some(&old));
+        card::settings_at_start(&plan);
+        let main = scratch.window(AppTheme::Dark);
+        assert_eq!(main.window.global::<Panels>().get_open(), open);
+        assert_eq!(main.window.global::<Frame>().get_left_open(), open);
+    }
+}
+
+/// The same when the settings only come while the window is open, and at the start after that.
+fn the_left_panel_stays_closed_when_the_settings_come_late() {
+    let scratch = Scratch::new("left-panel-late");
+    let preferences = json!({ "workspace": { "layersOpen": false } }).to_string();
+    let old = Arc::new(Old {
+        settings: vec![("pairdraw:preferences:v1".into(), preferences)],
+        ..Old::default()
+    });
+    let main = scratch.window(AppTheme::Dark);
+    card::start(Some(scratch.plan(Some(&old))));
+    until("the end", || finished(&scratch, From::Web));
+    assert!(!main.window.global::<Panels>().get_open());
+    let next = scratch.window(AppTheme::Dark);
+    assert!(!next.window.global::<Frame>().get_left_open());
+}
+
 fn nothing_earlier_says_nothing() {
     let scratch = Scratch::new("nothing");
     let plan = scratch.plan(Some(&Arc::new(Old::default())));
@@ -482,6 +515,8 @@ fn pictures(folder: &Path) {
 fn takeovers() {
     let parts: &[fn()] = &[
         everything_comes_on_the_first_start,
+        the_left_panel_stands_as_it_did,
+        the_left_panel_stays_closed_when_the_settings_come_late,
         nothing_earlier_says_nothing,
         what_does_not_come_is_named_and_tried_again,
         what_was_given_up_comes_when_it_is_asked_for,

@@ -85,6 +85,38 @@ pub fn parse_panel_places(text: Option<&str>) -> PanelPlaces {
     }
 }
 
+/// The web app kept whether its left panel stood open in the preferences (`workspace.layersOpen`,
+/// closed unless opened); here the layout says so, where nothing means open. A takeover calls this
+/// once it has brought the preferences.
+pub(super) fn keep_left_closed(storage: &mut LocalStorage) {
+    let Some(preferences) = storage.get(app_documents::preferences::STORAGE_KEY) else {
+        return;
+    };
+    let preferences = app_documents::read_stored_app_preferences(&preferences);
+    let open = preferences
+        .get("workspace")
+        .and_then(|workspace| workspace.get("layersOpen"));
+    if open.and_then(Value::as_bool) == Some(true) {
+        return;
+    }
+    let stored = storage.get(EDITOR_LAYOUT_KEY);
+    let mut layout = match stored.as_deref().map(serde_json::from_str::<Value>) {
+        Some(Ok(Value::Object(layout))) => layout,
+        // Percent of a window, from before the chat column: the web app reads such a layout for
+        // 1280 pixels when there is no window yet.
+        Some(Ok(Value::Array(_))) => {
+            let (layers, chat) = parse_editor_layout(stored.as_deref(), 1280.0);
+            Map::from_iter([
+                ("layers".to_owned(), number(layers)),
+                ("chat".to_owned(), number(chat)),
+            ])
+        }
+        _ => Map::new(),
+    };
+    layout.insert("layersOpen".to_owned(), Value::Bool(false));
+    storage.set(EDITOR_LAYOUT_KEY, &Value::Object(layout).to_string());
+}
+
 /// The card's width after a resize to `asked` pixels.
 pub fn properties_width(asked: f64) -> f64 {
     asked.clamp(PROPERTIES.0, PROPERTIES.1)
@@ -436,9 +468,49 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
 #[cfg(test)]
 mod tests {
     use super::{
-        PanelPlaces, pages_share, parse_editor_layout, parse_panel_places, properties_width,
-        sidebar_key_width, sidebar_width,
+        EDITOR_LAYOUT_KEY, PanelPlaces, keep_left_closed, pages_share, parse_editor_layout,
+        parse_panel_places, properties_width, sidebar_key_width, sidebar_width,
     };
+    use crate::storage::LocalStorage;
+
+    #[test]
+    fn every_value_of_the_web_apps_left_panel_preference_is_kept() {
+        let open = |preferences: Option<&str>, layout: Option<&str>| {
+            let mut storage = LocalStorage::memory();
+            if let Some(preferences) = preferences {
+                storage.set(app_documents::preferences::STORAGE_KEY, preferences);
+            }
+            if let Some(layout) = layout {
+                storage.set(EDITOR_LAYOUT_KEY, layout);
+            }
+            keep_left_closed(&mut storage);
+            let stored = storage.get(EDITOR_LAYOUT_KEY);
+            let (layers, _) = parse_editor_layout(stored.as_deref(), 1280.0);
+            (parse_panel_places(stored.as_deref()).left_open, layers)
+        };
+        // What is not `true` showed the panel closed in the web app.
+        for preferences in [
+            r#"{"workspace":{"layersOpen":false}}"#,
+            r#"{"workspace":{}}"#,
+            r#"{}"#,
+            r#"{"workspace":{"layersOpen":"yes"}}"#,
+            "broken",
+        ] {
+            assert_eq!(
+                open(Some(preferences), None),
+                (false, 266.0),
+                "{preferences}"
+            );
+        }
+        let shown = r#"{"workspace":{"layersOpen":true}}"#;
+        assert_eq!(open(Some(shown), None), (true, 266.0));
+        assert_eq!(open(None, None), (true, 266.0));
+        // The width comes along, also from the older form.
+        let widths = r#"{"layers":300,"chat":400}"#;
+        assert_eq!(open(Some("{}"), Some(widths)), (false, 300.0));
+        assert_eq!(open(Some("{}"), Some("[25,55,20]")), (false, 320.0));
+        assert_eq!(open(Some(shown), Some("[25,55,20]")), (true, 320.0));
+    }
 
     #[test]
     fn folded_panels_and_the_width_of_the_properties_are_read_back() {

@@ -255,8 +255,8 @@ class App:
         return f"{len(colours)} colours in {w} x {h}, most of them {most}; {self.desk.monitor_says()}"
 
     def only_blinks(self):
-        frames = list(self.desk.frames)[-4:]
-        frames = [one if isinstance(one, float) else one[1] for one in frames]
+        now = time.perf_counter()
+        frames = self.desk.frame_times(now - 5, now)[-4:]
         gaps = [b - a for a, b in zip(frames, frames[1:])]
         return len(gaps) == 3 and all(0.35 < gap < 0.75 for gap in gaps) and time.perf_counter() - frames[-1] < 2
 

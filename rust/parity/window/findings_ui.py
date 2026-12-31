@@ -82,8 +82,8 @@ def app_with(*files, home=None, stored=None, storage=True, steps=False, preferen
     env = how.pop("env", {})
     if storage:
         values = {} if steps else {FIRST_STEPS: "true"}
-        if preferences:
-            values[PREFERENCES] = json.dumps(preferences)
+        # A new user starts with the left panel closed, and the checks press layers in it.
+        values[PREFERENCES] = json.dumps({"workspace": {"layersOpen": True}} | (preferences or {}))
         file = home / "settings.json"
         if not file.exists():
             file.write_text(json.dumps(values | (stored or {})), encoding="utf-8")
@@ -1214,13 +1214,17 @@ def paste_of_a_page():
             else:
                 system.copy_rich("<p>plain</p>", "plain")
             time.sleep(0.5)
+            begin = time.perf_counter()
             app.desk.key("ctrl+v")
+            # The page is read beside the window, so its layers come a moment later.
+            until(lambda: any(one["id"] not in before for one in nodes_of(tree_of(app))), 30)
+            took = time.perf_counter() - begin
             settle(app, 1)
-            return [one for one in nodes_of(tree_of(app)) if one["id"] not in before]
+            return [one for one in nodes_of(tree_of(app)) if one["id"] not in before], took
 
-        first = paste(None)
+        first, _ = paste(None)
         reached(first, "a paste brings nothing")
-        fresh = paste(html)
+        fresh, took = paste(html)
         picture(app, "pasted")
         reached(fresh, "the paste of the page brings nothing")
         full = [app.tool("get_node", id=one["id"], view="node", depth=0, include_text_runs=True) for one in fresh[:8]]
@@ -1228,7 +1232,7 @@ def paste_of_a_page():
         coloured = "FF0000" in words or '"R": 1' in words and '"G": 0' in words
         kinds = [(one["type"], str(one.get("name"))[:30]) for one in fresh]
         plain = len(fresh) == 1 and fresh[0]["type"] == "TEXT"
-        return verdict(plain or not coloured, f"{len(fresh)} new layers {kinds[:8]}, with the page's red: {coloured}; {json.dumps(full[0])[:260]}")
+        return verdict(plain or not coloured, f"{len(fresh)} new layers after {took:.1f} s {kinds[:8]}, with the page's red: {coloured}; {json.dumps(full[0])[:260]}")
 
 
 # -- D2 and D3: Settings --------------------------------------------------------------------------------------------------------------------

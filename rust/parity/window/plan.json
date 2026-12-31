@@ -3,22 +3,15 @@
   "from_macos": 53001301610,
   "linux": [
     {
-      "name": "b14",
-      "run": "findings_rest.py --only B14",
-      "minutes": 20,
+      "name": "ui-window",
+      "run": "findings_ui.py --only C6,B11",
+      "minutes": 30,
       "env": "SHOW=1",
       "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
     },
     {
-      "name": "a9",
-      "run": "findings_rest.py --only A9",
-      "minutes": 20,
-      "env": "SHOW=1",
-      "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
-    },
-    {
-      "name": "a10",
-      "run": "findings_rest.py --only A10",
+      "name": "ui-paste",
+      "run": "findings_rest.py --only PASTE",
       "minutes": 20,
       "env": "SHOW=1",
       "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
@@ -26,42 +19,28 @@
   ],
   "windows": [
     {
-      "name": "b14",
-      "run": "findings_rest.py --only B14",
-      "minutes": 20,
+      "name": "ui-window",
+      "run": "findings_ui.py --only C6,B11",
+      "minutes": 30,
       "env": "SHOW=1"
     },
     {
-      "name": "a9",
-      "run": "findings_rest.py --only A9",
-      "minutes": 20,
-      "env": "SHOW=1"
-    },
-    {
-      "name": "a10",
-      "run": "findings_rest.py --only A10",
+      "name": "ui-paste",
+      "run": "findings_rest.py --only PASTE",
       "minutes": 20,
       "env": "SHOW=1"
     }
   ],
   "macos": [
     {
-      "name": "b14",
-      "run": "findings_rest.py --only B14",
-      "minutes": 20,
-      "env": "SHOW=1"
+      "name": "ui-window",
+      "run": "findings_ui.py --only C6,B11",
+      "minutes": 30
     },
     {
-      "name": "a9",
-      "run": "findings_rest.py --only A9",
-      "minutes": 20,
-      "env": "SHOW=1"
-    },
-    {
-      "name": "a10",
-      "run": "findings_rest.py --only A10",
-      "minutes": 20,
-      "env": "SHOW=1"
+      "name": "ui-paste",
+      "run": "findings_rest.py --only PASTE",
+      "minutes": 20
     }
   ]
 }

@@ -20,6 +20,11 @@ impl Images {
         self.0.get(hash).map(Arc::as_ref)
     }
 
+    /// The bytes as the documents that hold them share them: the same `Arc` is the same image.
+    pub fn shared(&self, hash: &JsString) -> Option<&Arc<Vec<u8>>> {
+        self.0.get(hash)
+    }
+
     pub fn contains_key(&self, hash: &JsString) -> bool {
         self.0.contains_key(hash)
     }

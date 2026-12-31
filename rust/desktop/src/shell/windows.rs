@@ -223,6 +223,13 @@ pub fn when_free(shell: Weak<RefCell<Shell>>, work: impl FnOnce(&mut Shell) + 's
     slint::Timer::single_shot(ASK_AGAIN, move || when_free(shell, work));
 }
 
+/// A document's file was written beside the window: the window it belongs to hears of it.
+pub(super) fn take_in_saves() {
+    for window in all() {
+        when_free(Rc::downgrade(&window.shell), Shell::take_in_saves);
+    }
+}
+
 /// One turn of the app's services in every window: saving, drafts, recovery copies, files that changed on disk and the
 /// page of the built-in browser. A busy window has its turn the next time.
 pub fn tick_services(now: std::time::Instant) {
@@ -490,6 +497,12 @@ pub(super) fn answer_quit(label: &str, approved: bool) {
 
 /// Ends the app: nothing is left to ask.
 pub(super) fn exit() {
+    // The window that asks is busy with it, and has seen to its own.
+    for window in all() {
+        if let Ok(mut shell) = window.shell.try_borrow_mut() {
+            shell.finish_saves();
+        }
+    }
     crate::styler::shutdown_styler();
     super::update::ends();
     let system_ends_it = with(|windows| {
@@ -599,6 +612,9 @@ impl Shell {
 
     /// This window's documents are decided: the window closes, or the quit gets its answer.
     pub(super) fn finish_leaving(&mut self, agreed: bool) {
+        if agreed {
+            self.finish_saves();
+        }
         let services = &mut self.services_ui;
         services.quit_pending = false;
         services.unsaved_multiple = false;

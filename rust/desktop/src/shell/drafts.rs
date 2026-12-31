@@ -5,11 +5,48 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use desktop_services::drafts::{DraftOutcome, DraftRequest, DraftWriteInput};
+use desktop_services::drafts::{DraftOutcome, DraftRequest, DraftStore, DraftWriteInput};
 
 use super::{Shell, text_or};
-use crate::App;
+use crate::saving::Contents;
 use crate::services::new_draft_id;
+use crate::{App, Mark};
+
+/// A draft to make and write.
+struct DraftJob {
+    id: String,
+    name: String,
+    contents: Result<Contents, String>,
+    /// Whether the document has this draft already.
+    known: bool,
+}
+
+enum DraftEnd {
+    Written(String),
+    DeletedElsewhere,
+    Unmade(String),
+    Failed(std::io::Error),
+}
+
+impl DraftJob {
+    fn run(self, store: &mut dyn DraftStore) -> DraftEnd {
+        if self.known && matches!(store.exists(&self.id), Ok(false)) {
+            return DraftEnd::DeletedElsewhere;
+        }
+        let fig_bytes = match self.contents.and_then(Contents::finish) {
+            Ok(bytes) => bytes,
+            Err(error) => return DraftEnd::Unmade(error),
+        };
+        match store.write(DraftWriteInput {
+            id: self.id,
+            name: self.name,
+            fig_bytes,
+        }) {
+            Ok(meta) => DraftEnd::Written(meta.id),
+            Err(error) => DraftEnd::Failed(error),
+        }
+    }
+}
 
 impl Shell {
     /// `draftsOn`: there is a place for drafts and preserving unsaved work is on.
@@ -49,6 +86,10 @@ impl Shell {
     /// `persistDraftBeforeClose`: a new design's latest changes go to its draft, so it closes
     /// without asking. One that cannot be written stays unsaved.
     pub(super) fn persist_draft(&mut self, app: &Rc<RefCell<App>>) {
+        if self.is_saving(app) {
+            let of = Rc::clone(app);
+            return self.when_saved(app, move |shell| shell.persist_draft(&of));
+        }
         let request = {
             let mut app = app.borrow_mut();
             app.sync_services();
@@ -63,75 +104,95 @@ impl Shell {
     /// `closeTab` with `keepCopies`: an agent closes the document without its changes and nobody
     /// is there to answer for them, so its draft or recovery copy is written now and stays.
     pub(crate) fn keep_copies(&mut self, app: &Rc<RefCell<App>>) {
+        self.finish_saves_of(app);
         self.persist_draft(app);
+        self.finish_saves_of(app);
         let effect = app.borrow_mut().services.recovery.persist_now();
         self.apply_recovery_effect(app, effect);
+        self.finish_saves_of(app);
     }
 
+    /// Makes and writes the draft beside the window, from the document as it is now.
     fn write_draft(&mut self, app: &Rc<RefCell<App>>, request: DraftRequest) {
         let Some(store) = self.workspace.borrow().drafts.clone() else {
             return;
         };
-        let mut owed = Some(request);
-        while let Some(request) = owed.take() {
-            let gone = request
-                .draft_id
-                .as_deref()
-                .is_some_and(|id| matches!(store.borrow_mut().exists(id), Ok(false)));
-            let outcome = if gone {
-                DraftOutcome::DeletedElsewhere
-            } else {
-                let (bytes, name) = {
-                    let mut app = app.borrow_mut();
-                    (app.export_recovery_fig_bytes(), app.document_name())
-                };
-                let id = request.draft_id.clone().unwrap_or_else(new_draft_id);
-                let written = bytes.map(|fig_bytes| {
-                    store.borrow_mut().write(DraftWriteInput {
-                        id,
-                        name,
-                        fig_bytes,
-                    })
-                });
-                let services = &mut app.borrow_mut().services;
-                match written {
-                    Ok(Ok(meta)) => {
-                        services.note_draft_kept();
-                        DraftOutcome::Written {
-                            id: meta.id,
-                            version: request.version,
-                        }
-                    }
-                    Ok(Err(error)) => {
-                        services.note_draft_failed(&error);
-                        DraftOutcome::Failed
-                    }
-                    Err(error) => {
-                        services.note_encode_failed(&error);
-                        DraftOutcome::Failed
-                    }
+        let (contents, name, mark) = {
+            let mut app = app.borrow_mut();
+            app.sync_services();
+            let mark = app.mark();
+            (app.begin_copy(), app.document_name(), mark)
+        };
+        let id = request.draft_id.clone().unwrap_or_else(new_draft_id);
+        let write = DraftJob {
+            id,
+            name,
+            contents,
+            known: request.draft_id.is_some(),
+        };
+        let beside = store.borrow().beside();
+        let version = request.version.max(mark.revision);
+        let draft_of = Rc::clone(app);
+        match beside {
+            Some(mut files) => self.save_beside(
+                app,
+                move || write.run(files.as_mut()),
+                move |shell, end| shell.draft_written(&draft_of, version, mark, end),
+            ),
+            None => {
+                let end = write.run(store.borrow_mut().as_mut());
+                self.draft_written(app, version, mark, Some(end));
+            }
+        }
+    }
+
+    fn draft_written(
+        &mut self,
+        app: &Rc<RefCell<App>>,
+        version: u64,
+        mark: Mark,
+        end: Option<DraftEnd>,
+    ) {
+        let (finish, effect) = {
+            let mut app = app.borrow_mut();
+            let services = &mut app.services;
+            let outcome = match end {
+                Some(DraftEnd::Written(id)) => {
+                    services.note_draft_kept();
+                    DraftOutcome::Written { id, version }
+                }
+                Some(DraftEnd::DeletedElsewhere) => DraftOutcome::DeletedElsewhere,
+                Some(DraftEnd::Failed(error)) => {
+                    services.note_draft_failed(&error);
+                    DraftOutcome::Failed
+                }
+                Some(DraftEnd::Unmade(error)) => {
+                    services.note_encode_failed(&error);
+                    DraftOutcome::Failed
+                }
+                None => {
+                    services.note_encode_failed(super::saving::STOPPED);
+                    DraftOutcome::Failed
                 }
             };
-            let (finish, effect) = {
-                let mut app = app.borrow_mut();
-                let finish = app.services.drafts.finish_write(outcome);
-                let effect = finish.mark_saved.map(|_| {
-                    app.mark_saved();
-                    let revision = app.revision();
-                    app.services.recovery.set_has_changes(false);
-                    app.services.recovery.mark_protected(revision as i64)
-                });
-                self.arm_draft(&mut app);
-                (finish, effect)
-            };
-            if let Some(effect) = effect {
-                self.apply_recovery_effect(app, effect);
-            }
-            if let Some(id) = finish.remove_created {
-                let _ = store.borrow_mut().remove(&id);
-            }
-            owed = finish.next;
+            let finish = services.drafts.finish_write(outcome);
+            let effect = finish.mark_saved.map(|_| {
+                app.saved = mark;
+                let unsaved = app.has_unsaved_changes();
+                app.services.recovery.set_has_changes(unsaved);
+                app.services.recovery.mark_protected(mark.revision as i64)
+            });
+            self.arm_draft(&mut app);
+            (finish, effect)
+        };
+        if let Some(effect) = effect {
+            self.apply_recovery_effect(app, effect);
         }
+        self.remove_draft(finish.remove_created);
+        if let Some(next) = finish.next {
+            self.write_draft(app, next);
+        }
+        self.refresh_workspace();
     }
 
     /// The document was saved to a file of its own: its draft is done.
@@ -211,6 +272,10 @@ impl Shell {
     /// `deleteDraftEverywhere(id)`: a tab showing the draft closes with it.
     pub(super) fn delete_draft(&mut self, id: &str) -> Result<(), String> {
         if let Some(tab) = self.draft_tab(id) {
+            let app = self.workspace.borrow().app_of(&tab);
+            if let Some(app) = &app {
+                self.finish_saves_of(app);
+            }
             self.workspace.borrow_mut().remove_tab(&tab);
         }
         let store = self.workspace.borrow().drafts.clone();

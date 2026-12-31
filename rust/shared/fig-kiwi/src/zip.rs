@@ -277,6 +277,20 @@ pub fn read_verified_archive(
     Ok(js_key_order(unzipped))
 }
 
+/// The bytes of the entry `name` alone, the last one's when the archive repeats the name.
+pub fn read_archive_entry(
+    bytes: &[u8],
+    limits: &ArchiveLimits,
+    name: &str,
+) -> Result<Option<Vec<u8>>, String> {
+    let entries = read_central_directory(bytes)?;
+    let Some(entry) = entries.iter().rev().find(|entry| entry.name == name) else {
+        return Ok(None);
+    };
+    assert_entry_allowed(entry, limits)?;
+    read_entry_data(bytes, entry).map(Some)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

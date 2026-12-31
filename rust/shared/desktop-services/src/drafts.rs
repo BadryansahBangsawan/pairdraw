@@ -53,6 +53,10 @@ pub trait DraftStore {
     fn exists(&mut self, id: &str) -> io::Result<bool>;
     fn remove(&mut self, id: &str) -> io::Result<()>;
     fn clear(&mut self) -> io::Result<()>;
+    /// Another handle on the same drafts for a thread beside the window, when they are files.
+    fn beside(&self) -> Option<Box<dyn DraftStore + Send>> {
+        None
+    }
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
@@ -180,6 +184,7 @@ fn split_generation(text: &str) -> Option<(&str, u64)> {
 }
 
 /// The draft store rooted at `$APPDATA/engineer.badry.pairdraw/drafts/` (or a given folder).
+#[derive(Clone)]
 pub struct FileDraftStore {
     dir: PathBuf,
     roots: WriteRoots,
@@ -349,6 +354,10 @@ impl FileDraftStore {
 }
 
 impl DraftStore for FileDraftStore {
+    fn beside(&self) -> Option<Box<dyn DraftStore + Send>> {
+        Some(Box::new(self.clone()))
+    }
+
     fn list(&mut self) -> io::Result<Vec<DraftMeta>> {
         let entries = match fs::read_dir(&self.dir) {
             Ok(entries) => entries,
@@ -707,7 +716,11 @@ impl DraftMachine {
                 self.failed = false;
                 self.draft_id = Some(id);
                 self.persisted_version = version.max(writing_version);
-                let next = self.persist_now();
+                // `writeQueued` goes on with what was asked for meanwhile; a later edit waits for
+                // its own debounce.
+                let next = (self.queued_version > self.persisted_version)
+                    .then(|| self.persist_now())
+                    .flatten();
                 DraftFinish {
                     remove_created: None,
                     // T5: writing a draft marks the document saved up to that revision.

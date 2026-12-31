@@ -140,6 +140,7 @@ fn button(label: &str) -> Point {
 
 fn run(id: &str) {
     assert!(shell().borrow_mut().dispatch(id), "{id} did not run");
+    shell().borrow_mut().finish_saves();
     wait(20);
 }
 

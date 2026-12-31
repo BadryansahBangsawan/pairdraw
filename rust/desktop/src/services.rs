@@ -16,7 +16,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use desktop_services::autosave::{AutosaveMachine, SaveOutcome};
+use desktop_services::autosave::{AutosaveMachine, SaveOutcome, SaveRequest};
+use desktop_services::classify_write_error;
 use desktop_services::credentials::{
     BackendError, CredentialBackend, CredentialStore, MemoryCredentialBackend,
 };
@@ -28,15 +29,13 @@ use desktop_services::recovery::{
 };
 use desktop_services::save::{
     SaveFailure, StructuredWriteError, direct_save_format_for_source, save_failure_from_structured,
-    save_format_for_extension,
 };
 use desktop_services::watch::{
     AutosaveDiskCheck, DiskChangeAction, DiskChangeAnswer, DiskChangeChoice, DiskChangeGuard,
-    FileFingerprint, OutsideWatch, TAURI_WATCH_DELAY_MS, WatchOutcome, check_disk_fingerprint,
-    read_file_fingerprint,
+    FileFingerprint, OutsideWatch, OwnWrite, TAURI_WATCH_DELAY_MS, WatchOutcome,
+    check_disk_fingerprint, read_file_fingerprint,
 };
 use desktop_services::{BUNDLE_IDENTIFIER, system_roots};
-use desktop_services::{classify_write_error, write_document_bytes};
 use js_json::Json;
 use notify::event::{CreateKind, ModifyKind};
 use notify::{EventKind, RecommendedWatcher, RecursiveMode};
@@ -390,6 +389,28 @@ pub struct DocumentServices {
     pub watch_clock_ms: i64,
 }
 
+/// What autosave finds instead of the file last read or written.
+pub(crate) fn autosave_disk_check(last: Option<&FileFingerprint>, path: &str) -> AutosaveDiskCheck {
+    check_disk_fingerprint(last, read_file_fingerprint(Path::new(path)).as_ref())
+}
+
+/// What a save finds instead of the file last read or written. A file whose folder is gone too, as
+/// on a drive that was taken out, is left to the save to fail on, which says so.
+pub(crate) fn disk_differs(
+    last: Option<&FileFingerprint>,
+    path: &str,
+) -> Option<AutosaveDiskCheck> {
+    let found = autosave_disk_check(last, path);
+    let differs = match found {
+        AutosaveDiskCheck::Proceed => false,
+        AutosaveDiskCheck::DiskChange => true,
+        AutosaveDiskCheck::FailClosed => Path::new(path)
+            .parent()
+            .is_some_and(std::path::Path::is_dir),
+    };
+    differs.then_some(found)
+}
+
 fn idle_drafts(version: u64) -> DraftMachine {
     let mut drafts = DraftMachine::new(version);
     drafts.set_enabled(false);
@@ -517,6 +538,16 @@ impl DocumentServices {
 
     /// Updates the document's services after a successful write to `path`.
     pub fn note_saved(&mut self, path: &str, revision: u64) -> RecoveryEffect {
+        self.note_written(path, revision, OwnWrite::at(Path::new(path)))
+    }
+
+    /// [`Self::note_saved`] of a write that ran elsewhere and left `write` there.
+    pub(crate) fn note_written(
+        &mut self,
+        path: &str,
+        revision: u64,
+        write: OwnWrite,
+    ) -> RecoveryEffect {
         let writable = can_save_in_place(path);
         let same_target = self
             .watch
@@ -525,7 +556,7 @@ impl DocumentServices {
         self.last_revision = revision;
         self.save_failure = None;
         self.file_lost = false;
-        self.last_fingerprint = read_file_fingerprint(Path::new(path));
+        self.last_fingerprint = write.fingerprint;
         self.autosave.set_has_writable_source(writable);
         self.autosave.set_saved_version(revision as f64);
         self.autosave.begin_at(revision as f64);
@@ -533,14 +564,14 @@ impl DocumentServices {
         if let Some(watch) = self.watch.as_mut()
             && same_target
         {
-            watch.record_own_write(self.watch_clock_ms);
+            watch.record_own_write_as(self.watch_clock_ms, write);
             if self.file_watcher.is_none() {
                 self.file_watcher = FileWatcher::start(Path::new(path)).ok();
             }
         } else {
             let watch_path = PathBuf::from(path);
             let mut watch = OutsideWatch::new(watch_path.clone(), self.watch_clock_ms);
-            watch.record_own_write(self.watch_clock_ms);
+            watch.record_own_write_as(self.watch_clock_ms, write);
             self.watch = Some(watch);
             self.file_watcher = FileWatcher::start(&watch_path).ok();
         }
@@ -613,23 +644,10 @@ impl DocumentServices {
         self.recovery.set_file_source(None);
     }
 
-    /// Checks whether autosave should run or defer due to a disk fingerprint mismatch (R14).
-    pub fn check_disk_before_autosave(&self, path: &str) -> AutosaveDiskCheck {
-        let current = read_file_fingerprint(Path::new(path));
-        check_disk_fingerprint(self.last_fingerprint.as_ref(), current.as_ref())
-    }
-
     /// Whether the file is not the one last read or written, such as just before a save writes
-    /// over it. A file whose folder is gone too, as on a drive that was taken out, is left to the
-    /// save to fail on, which says so.
+    /// over it.
     pub fn disk_differs(&self, path: &str) -> bool {
-        match self.check_disk_before_autosave(path) {
-            AutosaveDiskCheck::Proceed => false,
-            AutosaveDiskCheck::DiskChange => true,
-            AutosaveDiskCheck::FailClosed => Path::new(path)
-                .parent()
-                .is_some_and(std::path::Path::is_dir),
-        }
+        disk_differs(self.last_fingerprint.as_ref(), path).is_some()
     }
 
     /// Whether the document's file was there and is not any more.
@@ -663,9 +681,10 @@ impl DocumentServices {
         }
     }
 
-    /// Reports the result of an autosave write back to `AutosaveMachine`.
-    pub fn autosave_finished(&mut self, outcome: SaveOutcome) {
-        let _ = self.autosave.save_finished(outcome);
+    /// Reports the result of an autosave write back to `AutosaveMachine`. Returns the save asked
+    /// for meanwhile, which has to run now.
+    pub fn autosave_finished(&mut self, outcome: SaveOutcome) -> Option<SaveRequest> {
+        self.autosave.save_finished(outcome)
     }
 
     /// Drains debounced OS file events from `notify` and routes them through `OutsideWatch`.
@@ -751,16 +770,6 @@ impl DocumentServices {
             self.last_fingerprint = read_file_fingerprint(Path::new(path));
         }
         answer
-    }
-
-    /// Writes `bytes` to `path` via `desktop-services` atomic writer.
-    pub fn write_atomic(
-        &self,
-        path: &str,
-        bytes: &[u8],
-    ) -> Result<(), desktop_services::WriteDocumentError> {
-        let _ = save_format_for_extension(path);
-        write_document_bytes(Path::new(path), bytes)
     }
 
     /// Advances both monotonic and wall-watch clocks by `delta_ms`.

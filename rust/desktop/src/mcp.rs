@@ -791,6 +791,7 @@ impl DesktopMcpBridge {
             .borrow()
             .app_of(&target.tab_id)
             .ok_or_else(|| format!("Document \"{}\" not found", target.tab_id))?;
+        shell.finish_saves_of(&app);
         let file = app.borrow_mut().build_file(&path)?;
         if tab.path.as_deref().is_some_and(|own| same_file(own, &path)) {
             match shell.disk_before_save(&target.tab_id, &app, &path) {
@@ -860,6 +861,7 @@ impl DesktopMcpBridge {
             .borrow()
             .app_of(&target.tab_id)
             .ok_or_else(|| format!("Document \"{}\" not found", target.tab_id))?;
+        shell.finish_saves_of(&app);
         shell.settle(&app);
         shell.notice_missing_file(&target.tab_id, &app);
         let (dirty, name) = {

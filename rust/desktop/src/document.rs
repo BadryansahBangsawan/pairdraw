@@ -10,7 +10,7 @@ use app_editor_extras::fonts::document::{
     DocumentFontInput, DocumentFonts, register_document_fonts,
 };
 use core_editor::e9::{
-    ArchiveTracker, ConfinedFiles, FontInput, HeadlessThumbnail, read_pen_document,
+    ArchiveTracker, ConfinedFiles, FontInput, HeadlessThumbnail, UnfinishedFig, read_pen_document,
     read_pen_document_with,
 };
 use core_editor::follow::EditLog;
@@ -261,6 +261,17 @@ impl Document {
     /// opened from a `.fig` is that archive with only its changed records rewritten
     /// (`exportFigFile`), so what was never shown stays as it was.
     pub fn fig_bytes(&mut self, name: &str, preview: Option<&JsString>) -> Result<Vec<u8>, String> {
+        let (bytes, _) = self.begin_fig(name, preview)?.finish()?;
+        Ok(bytes)
+    }
+
+    /// [`Document::fig_bytes`] up to the document's last read: another thread can make the file of
+    /// what it returns while the document goes on.
+    pub fn begin_fig(
+        &mut self,
+        name: &str,
+        preview: Option<&JsString>,
+    ) -> Result<UnfinishedFig, String> {
         let fonts: Vec<FontInput> = self
             .fonts
             .values()
@@ -275,11 +286,11 @@ impl Document {
             core_export::fig_write_runtime(Some(core_font_host::process_host()?));
         if self.session.is_none() {
             let thumbnail = preview.and_then(|page| draw_thumbnail(self.graph_mut(), page));
-            return core_editor::e9::write_fig_bytes_with_fonts(
+            return core_editor::e9::begin_fig_with_fonts(
                 self.graph(),
                 name,
                 thumbnail,
-                &fonts,
+                fonts,
                 &*shape_text,
                 digests(self.graph()),
             );
@@ -311,7 +322,7 @@ impl Document {
                 .and_then(|page| draw_thumbnail(graph, page))
                 .map(|thumbnail| thumbnail.png)
         };
-        let written = core_editor::e9::export_fig_file_with_archive_with_provider(
+        let begun = core_editor::e9::begin_fig_file_with_archive(
             session,
             tracker,
             &options,
@@ -320,7 +331,7 @@ impl Document {
             Some(&mut draw),
         );
         tracker.drain_events(&mut session.graph);
-        written.map(|(bytes, _)| bytes)
+        begun
     }
 
     /// `.pen` text that comes from no file, so the images and libraries it names stay unread.

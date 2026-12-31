@@ -203,6 +203,8 @@ impl Desk {
             slint::quit_event_loop().expect("an event loop");
             slint::run_event_loop_until_quit().expect("the event loop turns");
             if !dialog_open() {
+                // The answer may start a save, which is written beside the window.
+                shell().borrow_mut().finish_saves();
                 return self.dialog.asked.take();
             }
         }

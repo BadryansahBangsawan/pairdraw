@@ -170,6 +170,7 @@ fn point(x: f64, y: f64) -> Point {
 
 fn run(id: &str) {
     assert!(shell().borrow_mut().dispatch(id), "{id} did not run");
+    shell().borrow_mut().finish_saves();
     wait(20);
 }
 

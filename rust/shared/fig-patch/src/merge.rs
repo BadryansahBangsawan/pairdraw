@@ -4,7 +4,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use fig_kiwi::archive::read_fig_archive_parts;
+use fig_kiwi::archive::{ArchiveParts, read_fig_archive_parts};
 use fig_kiwi::container::{FIG_DATA_LIMITS, Kind, inflate_chunk};
 use fig_kiwi::write::{ArchiveInput, write_fig_archive};
 use indexmap::IndexMap;
@@ -693,27 +693,39 @@ pub fn patch_fig_archive(
     patch: &FigRecordPatch,
     input: &FigPatchedArchiveInput<'_>,
 ) -> Result<Vec<u8>, String> {
-    let parts = read_fig_archive_parts(bytes)?;
+    patch_fig_archive_parts(read_fig_archive_parts(bytes)?, patch, input)
+}
+
+/// [`patch_fig_archive`] of an archive that is read already.
+pub fn patch_fig_archive_parts(
+    parts: ArchiveParts,
+    patch: &FigRecordPatch,
+    input: &FigPatchedArchiveInput<'_>,
+) -> Result<Vec<u8>, String> {
     let kiwi_data = patch_fig_message(&parts.schema_deflated, &parts.data_raw, patch)?;
-    let archive_images: HashSet<&str> = parts.images.iter().map(|(h, _)| h.as_str()).collect();
     let archived_fonts = input.fonts.is_none() && input.fonts_json.is_none();
 
-    let mut images: Vec<(String, Vec<u8>)> = parts
+    let archive_images: HashSet<&str> = parts.images.iter().map(|(h, _)| h.as_str()).collect();
+    let added: Vec<(String, Vec<u8>)> = input
         .images
         .iter()
-        .map(|(name, data)| (format!("images/{name}"), data.clone()))
+        .filter(|(name, _)| {
+            !archive_images.contains(name.strip_prefix("images/").unwrap_or(name.as_str()))
+        })
+        .cloned()
         .collect();
-    for (name, data) in &input.images {
-        let hash = name.strip_prefix("images/").unwrap_or(name.as_str());
-        if !archive_images.contains(hash) {
-            images.push((name.clone(), data.clone()));
-        }
-    }
+    // Images are most of many files, so the archive's own move on.
+    let mut images: Vec<(String, Vec<u8>)> = parts
+        .images
+        .into_iter()
+        .map(|(name, data)| (format!("images/{name}"), data))
+        .collect();
+    images.extend(added);
     let fonts: Vec<(String, Vec<u8>)> = if archived_fonts {
         parts
             .fonts
-            .iter()
-            .map(|(name, data)| (format!("fonts/{name}"), data.clone()))
+            .into_iter()
+            .map(|(name, data)| (format!("fonts/{name}"), data))
             .collect()
     } else {
         input.fonts.clone().unwrap_or_default()

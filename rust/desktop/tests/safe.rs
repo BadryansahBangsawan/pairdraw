@@ -630,12 +630,14 @@ fn a_file_moved_away_is_not_written_again() {
     with(|app| app.add_rectangle(5.0, 5.0, 10.0, 10.0)).expect("rectangle");
     later(LATER);
     shell().borrow_mut().dispatch("save");
+    shell().borrow_mut().finish_saves();
     assert!(!Path::new(&path).exists(), "the old file came back");
     assert_eq!(with(|app| app.document_name()), "Poster");
     assert_eq!(recent_paths(), Vec::<String>::new());
     let next = dir.join("Next.pen");
     answers_save_with(&next);
     shell().borrow_mut().dispatch("save");
+    shell().borrow_mut().finish_saves();
     assert!(next.exists(), "Save asks where");
 }
 
@@ -666,6 +668,7 @@ fn a_restored_copy_stays_until_it_is_kept_elsewhere() {
     let next = Path::new(&path).with_file_name("Restored.fig");
     answers_save_with(&next);
     shell().borrow_mut().dispatch("save");
+    shell().borrow_mut().finish_saves();
     assert!(next.exists());
     assert_eq!(copies(), Vec::<String>::new(), "the file keeps it now");
 }
@@ -1064,15 +1067,18 @@ fn save_asks_when_the_file_just_changed() {
         draw();
         changed_outside(&path, "Theirs");
         shell().borrow_mut().dispatch("save");
+        shell().borrow_mut().finish_saves();
         assert!(on_disk(&path).contains("Theirs"), "overwritten");
         assert!(shell().borrow().disk_change_open());
         assert!(unsaved());
         // Asking for the save again answers nothing.
         shell().borrow_mut().dispatch("save");
+        shell().borrow_mut().finish_saves();
         assert!(on_disk(&path).contains("Theirs"), "overwritten");
     };
     asks();
     shell().borrow_mut().disk_change_answer(1);
+    shell().borrow_mut().finish_saves();
     assert!(!shell().borrow().disk_change_open());
     assert!(!on_disk(&path).contains("Theirs"), "mine is saved");
     assert!(!unsaved());
@@ -1083,6 +1089,7 @@ fn save_asks_when_the_file_just_changed() {
     assert!(!unsaved());
     draw();
     shell().borrow_mut().dispatch("save");
+    shell().borrow_mut().finish_saves();
     assert!(!unsaved());
     assert!(!shell().borrow().disk_change_open());
 }
@@ -1092,6 +1099,7 @@ fn save_without_changes_takes_the_file_as_it_is() {
     let path = open_poster(&dir);
     changed_outside(&path, "Theirs");
     shell().borrow_mut().dispatch("save");
+    shell().borrow_mut().finish_saves();
     assert!(on_disk(&path).contains("Theirs"));
     assert!(has_layer("Theirs"));
 }
@@ -1185,6 +1193,7 @@ fn a_file_deleted_right_after_a_save_is_noticed() {
     std::thread::sleep(Duration::from_millis(300));
     draw();
     shell().borrow_mut().dispatch("save");
+    shell().borrow_mut().finish_saves();
     std::fs::remove_file(&path).expect("delete");
     until("the file is gone", no_file);
     assert!(unsaved());
@@ -1202,6 +1211,7 @@ fn save_leaves_another_new_file_alone() {
     let next = dir.join("Next.pen");
     answers_save_with(&next);
     shell().borrow_mut().dispatch("save");
+    shell().borrow_mut().finish_saves();
     assert!(on_disk(&other).contains("Theirs"), "overwritten");
     assert!(next.exists(), "Save asks where");
 }
@@ -1215,6 +1225,7 @@ fn save_asks_when_the_file_was_changed_and_renamed() {
     draw();
     changed_outside(&path, "Theirs");
     shell().borrow_mut().dispatch("save");
+    shell().borrow_mut().finish_saves();
     assert!(shell().borrow().disk_change_open());
     let next = dir.join("Next.pen").to_string_lossy().into_owned();
     later(RECENT_WRITE_MS as u64 + 200);
@@ -1223,6 +1234,7 @@ fn save_asks_when_the_file_was_changed_and_renamed() {
         with(|app| app.path.as_deref() == Some(next.as_str()))
     });
     shell().borrow_mut().dispatch("save");
+    shell().borrow_mut().finish_saves();
     assert!(on_disk(&next).contains("Theirs"), "overwritten");
     assert!(unsaved());
 }
@@ -1236,6 +1248,7 @@ fn save_asks_where_when_the_file_is_gone() {
     let next = dir.join("Next.pen");
     answers_save_with(&next);
     shell().borrow_mut().dispatch("save");
+    shell().borrow_mut().finish_saves();
     assert!(!Path::new(&path).exists(), "the old file came back");
     assert!(next.exists());
     assert!(!unsaved());
@@ -1468,8 +1481,10 @@ fn save_as_opens_beside_the_document() {
     shell().borrow_mut().file_picker = Box::new(AskedFolders(Rc::clone(&asked)));
     shell().borrow_mut().dispatch("new");
     shell().borrow_mut().dispatch("save-as");
+    shell().borrow_mut().finish_saves();
     open_poster(&dir);
     shell().borrow_mut().dispatch("save-as");
+    shell().borrow_mut().finish_saves();
     assert_eq!(*asked.borrow(), [None, Some(dir)]);
 }
 

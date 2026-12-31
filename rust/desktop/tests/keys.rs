@@ -942,6 +942,8 @@ fn state() -> String {
     use std::fmt::Write as _;
     let shell = headless_shell().expect("shell");
     let window = window();
+    // What Save does shows once the file is there.
+    shell.borrow_mut().finish_saves();
     let mut out = String::new();
     let tabs = shell.borrow().workspace.borrow().document_tabs();
     for (id, name, app) in tabs {

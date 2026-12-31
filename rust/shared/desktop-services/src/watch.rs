@@ -124,6 +124,23 @@ pub struct OwnWriteMark {
     pub fingerprint: Option<FileFingerprint>,
 }
 
+/// A file as this app's own write left it. Read where the write runs, as soon as its rename landed:
+/// what another program writes after that is not ours.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OwnWrite {
+    identity: Option<String>,
+    pub fingerprint: Option<FileFingerprint>,
+}
+
+impl OwnWrite {
+    pub fn at(path: &Path) -> Self {
+        Self {
+            identity: file_identity(path).ok().flatten(),
+            fingerprint: read_file_fingerprint(path),
+        }
+    }
+}
+
 /// The desktop watcher state for one open file (R32-R33).
 #[derive(Clone, Debug)]
 pub struct OutsideWatch {
@@ -182,12 +199,17 @@ impl OutsideWatch {
     /// R32 / §2: records the write after the rename landed: refreshes the ignore window and the
     /// fingerprint the rename produced, which ignores our own event even after the window ends.
     pub fn record_own_write(&mut self, current_ms: i64) {
+        self.record_own_write_as(current_ms, OwnWrite::at(&self.path));
+    }
+
+    /// [`OutsideWatch::record_own_write`] of a write that ran elsewhere.
+    pub fn record_own_write_as(&mut self, current_ms: i64, write: OwnWrite) {
         self.last_write_time_ms = current_ms;
-        if let Ok(Some(identity)) = file_identity(&self.path) {
-            self.fingerprint = read_file_fingerprint(&self.path);
+        if let Some(identity) = write.identity {
+            self.fingerprint = write.fingerprint;
             self.own_write = Some(OwnWriteMark {
                 identity: identity.clone(),
-                fingerprint: self.fingerprint,
+                fingerprint: write.fingerprint,
             });
             self.identity = Some(identity);
         } else {

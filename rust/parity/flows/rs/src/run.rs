@@ -346,6 +346,8 @@ fn execute_step(
                 WindowAction::Blur => shell.borrow_mut().window_blur(),
                 WindowAction::Hide => shell.borrow_mut().window_hide(),
             }
+            // The file is written beside the window; the next step may read it.
+            shell.borrow_mut().finish_saves();
             Ok(())
         }
         Step::Export {

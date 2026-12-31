@@ -1011,6 +1011,7 @@ fn a_file_with_changes_it_never_got_offers_them() {
     assert!(shows("Recovered changes"));
 
     click(center("Save"));
+    shell().borrow_mut().finish_saves();
     assert!(!shows("Recovered changes"));
     assert_eq!(shapes_in(&path), before + 1);
     reopen(&path, &store_dir);
@@ -1039,6 +1040,7 @@ fn a_double_click_on_home_leaves_the_question_open() {
     click((4.0, 400.0));
     assert!(shows("Recovered changes"), "a press beside it is no answer");
     click(center("Save"));
+    shell().borrow_mut().finish_saves();
     assert!(!shows("Recovered changes"));
 }
 
@@ -1283,6 +1285,7 @@ fn a_save_keeps_a_copy_before_it_writes() {
     // The write fails, as if the app ended before it.
     std::fs::remove_dir_all(&dir).expect("remove");
     shell().borrow_mut().dispatch("save");
+    shell().borrow_mut().finish_saves();
     let copies = shell()
         .borrow()
         .workspace

@@ -8,17 +8,14 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use fig_graph::fonts::{
-    FigFontEntry, FontInput, fig_font_entries, fig_fonts_manifest, resolve_fig_fonts,
-};
+use fig_graph::fonts::{FontInput, resolve_fig_fonts};
 use fig_graph::guid::{Guid, guid_to_string, string_to_guid};
-use fig_kiwi::container::Kind;
 use fig_patch::{
     FigArchiveRecordInfo, FigEntryListPatch, FigEntryPatch, FigFileEntry, FigFilePayloadParts,
-    FigPatchedArchiveInput, FigRecordFieldPatch, FigRecordPatch, Guid as PatchGuid, RecordInfo,
-    append_fig_record_bytes, encode_fig_file_payload, entry_path_key,
-    fig_archive_component_use_pages, fig_component_use_pages, fig_record_bytes, patch_fig_archive,
-    patch_fig_message, patch_fig_records, rename_fig_archive,
+    FigRecordFieldPatch, FigRecordPatch, Guid as PatchGuid, RecordInfo, append_fig_record_bytes,
+    encode_fig_file_payload, entry_path_key, fig_archive_component_use_pages,
+    fig_component_use_pages, fig_record_bytes, holds_file_name, patch_fig_message,
+    patch_fig_records, rename_fig_archive,
 };
 use fig_session::records::{Contents, Opened, read_archive};
 use fig_session::{Checkpoint, Populate, Session};
@@ -37,9 +34,10 @@ use sha2::{Digest, Sha256};
 use crate::R;
 
 use super::fig_io::{file_of, object, parse_buffer_result, script_error};
+use super::fig_unfinished::{ArchiveBytes, FigExtras, FigImages, PatchedFig, UnfinishedFig};
 use super::fig_write::{
-    Options as WriteOptions, Setup, SetupOptions, THUMBNAIL_1X1, append_variable_node_changes,
-    fig_extras_meta, fig_image_entries, name_images_for_figma, needs_shaping, place_slot_content,
+    Options as WriteOptions, Setup, SetupOptions, append_variable_node_changes, fig_extras_meta,
+    name_images_for_figma, needs_shaping, place_slot_content,
 };
 
 // --- Helpers -----------------------------------------------------------------------------------
@@ -292,7 +290,7 @@ fn variables_equal(a: &Variable, b: &Variable) -> bool {
 
 /// Tracks edits against the archive a `.fig` document was opened from.
 pub struct ArchiveTracker {
-    pub bytes: Vec<u8>,
+    pub bytes: ArchiveBytes,
     pub info: FigArchiveRecordInfo,
     pub original_valid: bool,
     observer_id: u64,
@@ -309,6 +307,9 @@ pub struct ArchiveTracker {
     /// The fonts the document carries now (`documentFontsOf(graph)`), which a save adds to the
     /// archive's.
     pub fonts: Vec<FontInput>,
+    /// The archive's images a save found to be what their names say, held so that the next one
+    /// knows them again without reading every image of the file.
+    named_images: HashMap<String, Arc<Vec<u8>>>,
 }
 
 impl ArchiveTracker {
@@ -339,7 +340,7 @@ impl ArchiveTracker {
         let collections = CollectionsSnapshot::of(g);
         let settings = SettingsSnapshot::of(g);
         Self {
-            bytes,
+            bytes: ArchiveBytes::new(bytes),
             info,
             original_valid: true,
             observer_id,
@@ -353,6 +354,7 @@ impl ArchiveTracker {
             settings,
             complete,
             fonts: Vec::new(),
+            named_images: HashMap::new(),
         }
     }
 
@@ -467,7 +469,7 @@ impl ArchiveTracker {
         }
     }
 
-    fn original_fig_archive(&self, g: &Graph) -> Option<&[u8]> {
+    fn original_fig_archive(&self, g: &Graph) -> Option<&ArchiveBytes> {
         if !self.original_valid {
             return None;
         }
@@ -1351,14 +1353,19 @@ fn narrow_to_changed_fields<'a>(
 }
 
 /// `archiveImagesNamedForFigma(graph)` (`export/patch/index.ts:432`).
-fn archive_images_named_for_figma(g: &Graph, info: &FigArchiveRecordInfo) -> bool {
-    for name in &info.image_hashes {
-        let key = JsString::from(name.as_str());
-        if let Some(bytes) = g.images.get(&key)
-            && sg_images::compute_image_hash(bytes) != *name
-        {
+fn archive_images_named_for_figma(g: &Graph, tracker: &mut ArchiveTracker) -> bool {
+    for name in &tracker.info.image_hashes {
+        let Some(bytes) = g.images.shared(&JsString::from(name.as_str())) else {
+            continue;
+        };
+        let known = tracker.named_images.get(name);
+        if known.is_some_and(|known| Arc::ptr_eq(known, bytes)) {
+            continue;
+        }
+        if sg_images::compute_image_hash(bytes) != *name {
             return false;
         }
+        tracker.named_images.insert(name.clone(), Arc::clone(bytes));
     }
     true
 }
@@ -1476,30 +1483,6 @@ fn build_patch<'a>(
     }))
 }
 
-/// `patchedFonts(graph, original)`: the archive's fonts with the ones the document adds
-/// (`mergeArchiveFonts`), or `None` when it adds none and the archive's entries stay.
-fn patched_fonts(tracker: &ArchiveTracker) -> R<Option<Vec<FigFontEntry>>> {
-    if tracker.fonts.is_empty() {
-        return Ok(None);
-    }
-    let parts = fig_kiwi::archive::read_fig_archive_parts(&tracker.bytes).map_err(script_error)?;
-    let mut merged = parts
-        .fonts_json
-        .as_deref()
-        .map(|manifest| resolve_fig_fonts(manifest, &parts.fonts))
-        .unwrap_or_default();
-    let archived = merged.len();
-    for font in &tracker.fonts {
-        let known = merged[..archived]
-            .iter()
-            .any(|kept| kept.family == font.family && kept.style == font.style);
-        if !known {
-            merged.push(font.clone());
-        }
-    }
-    Ok((merged.len() > archived).then(|| fig_font_entries(&merged)))
-}
-
 /// `withFigExportRuntime`'s `shapeText` installed for text
 /// with no saved glyphs, as the fresh `.fig` writer takes it.
 #[cfg(test)]
@@ -1535,20 +1518,34 @@ pub fn export_fig_file_with_archive_with_provider<'a>(
     options: &WriteOptions,
     shape_text: Option<&'a fig_graph::export::context::ShapeTextFn<'a>>,
     font_digests: Option<&super::FontDigestProvider>,
-    mut preview: Option<&mut super::fig_write::PreviewFn<'_>>,
+    preview: Option<&mut super::fig_write::PreviewFn<'_>>,
 ) -> R<(Vec<u8>, &'static str)> {
+    begin_fig_file_with_archive(session, tracker, options, shape_text, font_digests, preview)?
+        .finish()
+}
+
+/// [`export_fig_file_with_archive_with_provider`] up to the document's last read: the rest needs
+/// neither it nor its thread.
+pub fn begin_fig_file_with_archive<'a>(
+    session: &mut Session,
+    tracker: &mut ArchiveTracker,
+    options: &WriteOptions,
+    shape_text: Option<&'a fig_graph::export::context::ShapeTextFn<'a>>,
+    font_digests: Option<&super::FontDigestProvider>,
+    mut preview: Option<&mut super::fig_write::PreviewFn<'_>>,
+) -> R<UnfinishedFig> {
     tracker.drain_events(&mut session.graph);
     let board = session.graph.document_kind.to_string() == "board";
-    let ext = if board { "jam" } else { "fig" };
 
-    let reuse_archive = archive_images_named_for_figma(&session.graph, &tracker.info);
+    let reuse_archive = archive_images_named_for_figma(&session.graph, tracker);
     if reuse_archive && let Some(original) = tracker.original_fig_archive(&session.graph) {
-        let reused = match options.document_name.as_ref().filter(|n| !n.0.is_empty()) {
-            Some(name) => rename_fig_archive(original, &name.to_string())?,
-            None => Some(original.to_vec()),
-        };
-        if let Some(bytes) = reused {
-            return Ok((bytes, ext));
+        let name = options.document_name.as_ref().filter(|n| !n.0.is_empty());
+        if name.is_none() || holds_file_name(original)? {
+            return Ok(UnfinishedFig::reuse(
+                ArchiveBytes::clone(original),
+                name.map(ToString::to_string),
+                board,
+            ));
         }
     }
 
@@ -1577,16 +1574,6 @@ pub fn export_fig_file_with_archive_with_provider<'a>(
             // `writePatchedFigFile`: name every image reference by its SHA-1, then write the
             // images the archive does not already hold.
             let names = name_images_for_figma(&mut patch.records, &session.graph.images);
-            let archived_images: HashSet<String> = tracker
-                .info
-                .image_hashes
-                .iter()
-                .map(|hash| format!("images/{hash}"))
-                .collect();
-            let images: Vec<(String, Vec<u8>)> = fig_image_entries(&session.graph.images, &names)
-                .into_iter()
-                .filter(|(name, _)| !archived_images.contains(name))
-                .collect();
             let thumbnail: Option<Vec<u8>> = match preview.as_mut() {
                 Some(preview) => preview(&mut session.graph),
                 None => options
@@ -1597,31 +1584,23 @@ pub fn export_fig_file_with_archive_with_provider<'a>(
             let drew = thumbnail.as_deref().is_some_and(|png| !png.is_empty());
             let size =
                 super::fig_write::preview_meta_size(drew, options.headless_thumbnail.as_ref());
-            let (meta, level, board) = fig_extras_meta(&session.graph, options, size)?;
-            let thumbnail_png: &[u8] = thumbnail
-                .as_deref()
-                .filter(|png| !png.is_empty())
-                .unwrap_or(&THUMBNAIL_1X1);
-            let fonts = patched_fonts(tracker)?;
-            let patched = patch_fig_archive(
-                &tracker.bytes,
-                &patch,
-                &FigPatchedArchiveInput {
-                    thumbnail_png,
-                    meta_json: &meta,
-                    images,
-                    fonts_json: fonts.as_deref().map(fig_fonts_manifest).as_deref(),
-                    fonts: fonts.map(|fonts| {
-                        fonts
-                            .into_iter()
-                            .map(|entry| (entry.name, entry.data))
-                            .collect()
-                    }),
-                    compression_level: level,
-                    kind: Some(if board { Kind::Board } else { Kind::Design }),
+            let (meta_json, level, board) = fig_extras_meta(&session.graph, options, size)?;
+            return Ok(UnfinishedFig::patch(PatchedFig {
+                archive: ArchiveBytes::clone(&tracker.bytes),
+                patch,
+                images: FigImages {
+                    images: session.graph.images.clone(),
+                    names,
                 },
-            )?;
-            return Ok((patched, if board { "jam" } else { "fig" }));
+                archived_images: tracker.info.image_hashes.iter().cloned().collect(),
+                fonts: tracker.fonts.clone(),
+                extras: FigExtras {
+                    thumbnail_png: thumbnail,
+                    meta_json,
+                    level,
+                    board,
+                },
+            }));
         }
     }
 
@@ -1637,14 +1616,14 @@ pub fn export_fig_file_with_archive_with_provider<'a>(
     if let Some(provider) = font_digests {
         effective.font_digest_map = Some(provider(&session.graph));
     }
-    super::fig_write::write_fig_file_with_archive_with_preview(
+    super::fig_write::begin_fig_file_with_preview(
         &mut session.graph,
         &effective,
         &tracker.info.unread_variables,
         Some(&tracker.bytes),
         shape_text,
         preview,
-        &tracker.fonts,
+        tracker.fonts.clone(),
     )
 }
 

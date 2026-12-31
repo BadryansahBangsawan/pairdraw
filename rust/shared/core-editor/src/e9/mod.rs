@@ -10,6 +10,7 @@ mod fig_document;
 mod fig_io;
 mod fig_open;
 mod fig_patch;
+mod fig_unfinished;
 pub(crate) mod fig_write;
 pub use fig_clipboard::build_figma_clipboard_html;
 pub use fig_write::{HeadlessThumbnail, PreviewFn, iso_now, png_with_size};
@@ -28,9 +29,10 @@ pub mod tokens_sync;
 
 pub use fig_graph::fonts::{FontInput, resolve_fig_fonts};
 pub use fig_patch::{
-    ArchiveTracker, export_fig_file_with_archive_with_provider, open_session_with_fonts,
-    open_session_with_info,
+    ArchiveTracker, begin_fig_file_with_archive, export_fig_file_with_archive_with_provider,
+    open_session_with_fonts, open_session_with_info,
 };
+pub use fig_unfinished::UnfinishedFig;
 pub use fig_write::{Options as FigWriteOptions, export_fig_file};
 pub use layout::{
     layout_authored_nodes, layout_for_impact, layout_for_impact_parts, size_auto_resizing_text,
@@ -100,13 +102,34 @@ pub fn write_fig_bytes_with_fonts<'a>(
     shape_text: &'a ShapeTextFn<'a>,
     font_digest_map: FontDigestMap,
 ) -> R<Vec<u8>> {
+    begin_fig_with_fonts(
+        g,
+        document_name,
+        headless_thumbnail,
+        fonts.to_vec(),
+        shape_text,
+        font_digest_map,
+    )?
+    .finish()
+    .map(|(bytes, _)| bytes)
+}
+
+/// [`write_fig_bytes_with_fonts`] up to the document's last read.
+pub fn begin_fig_with_fonts<'a>(
+    g: &'a Graph,
+    document_name: &str,
+    headless_thumbnail: Option<fig_write::HeadlessThumbnail>,
+    fonts: Vec<FontInput>,
+    shape_text: &'a ShapeTextFn<'a>,
+    font_digest_map: FontDigestMap,
+) -> R<UnfinishedFig> {
     let options = fig_write::Options {
         document_name: Some(JsString(document_name.encode_utf16().collect())),
         thumbnail_page_id: None,
         headless_thumbnail,
         font_digest_map: Some(font_digest_map),
     };
-    fig_write::export_fig_file_with_fonts(g, &options, fonts, shape_text).map(|(bytes, _)| bytes)
+    fig_write::begin_fig_file_with_fonts(g, &options, fonts, shape_text)
 }
 
 /// `writeDocument` with a `.fig` preview that draws after the records are encoded

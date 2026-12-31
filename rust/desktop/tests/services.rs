@@ -95,6 +95,7 @@ fn desktop_services_end_to_end() {
             .push_back(saved_fig.to_string_lossy().into_owned());
         shell.borrow_mut().file_picker = Box::new(picker);
         shell.borrow_mut().dispatch("save-as");
+        shell.borrow_mut().finish_saves();
         assert!(saved_fig.exists(), "design.fig should exist after Save As");
         assert!(
             !app.borrow().has_unsaved_changes(),
@@ -116,10 +117,13 @@ fn desktop_services_end_to_end() {
         let kind = app.borrow().editor.view.document_kind;
         app.borrow_mut().editor.view.document_kind = "board";
         shell.borrow_mut().dispatch("save-as");
+        shell.borrow_mut().finish_saves();
         app.borrow_mut().editor.view.document_kind = kind;
         shell.borrow_mut().dispatch("save-as");
+        shell.borrow_mut().finish_saves();
         let path = app.borrow_mut().path.replace("design.pen".to_owned());
         shell.borrow_mut().dispatch("save-as");
+        shell.borrow_mut().finish_saves();
         app.borrow_mut().path = path;
         assert_eq!(*asked.borrow(), ["design.jam", "design.fig", "design.pen"]);
 
@@ -132,6 +136,7 @@ fn desktop_services_end_to_end() {
         }
         shell.borrow_mut().file_picker = Box::new(picker);
         shell.borrow_mut().dispatch("save-as");
+        shell.borrow_mut().finish_saves();
         let told = "Pencil.dev files hold one page; 2 pages were merged into";
         assert!(
             window
@@ -141,6 +146,7 @@ fn desktop_services_end_to_end() {
             "the save tells that the pages were merged"
         );
         shell.borrow_mut().dispatch("save-as");
+        shell.borrow_mut().finish_saves();
 
         // Save failure on a read-only file shows the persistent banner
         let ro_file = dir.join("readonly.fig");
@@ -214,6 +220,7 @@ fn desktop_services_end_to_end() {
             .add_rectangle(120.0, 0.0, 50.0, 50.0)
             .expect("rect 3");
         shell.borrow_mut().window_blur();
+        shell.borrow_mut().finish_saves();
         assert!(
             !app.borrow().has_unsaved_changes(),
             "blur must flush autosave"
@@ -224,6 +231,7 @@ fn desktop_services_end_to_end() {
             .add_rectangle(180.0, 0.0, 50.0, 50.0)
             .expect("rect 4");
         shell.borrow_mut().window_hide();
+        shell.borrow_mut().finish_saves();
         assert!(
             !app.borrow().has_unsaved_changes(),
             "hide must flush autosave"

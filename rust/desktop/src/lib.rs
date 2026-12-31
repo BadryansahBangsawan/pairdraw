@@ -32,6 +32,7 @@ pub mod render;
 pub mod reopen;
 #[cfg(target_os = "macos")]
 mod run_loop;
+mod saving;
 pub mod services;
 pub mod shell;
 pub mod shot_labels;
@@ -80,21 +81,21 @@ pub fn encode_document_for_path(
     path: &str,
     shown: &JsString,
 ) -> Result<Vec<u8>, String> {
-    encode_with_warnings(document, path, shown).map(|(bytes, _)| bytes)
+    let (contents, _) = begin_with_warnings(document, path, shown)?;
+    contents.finish()
 }
 
-/// A document as the bytes of a file, and what the format could not hold.
-pub(crate) type BuiltFile = (Vec<u8>, Vec<JsValue>);
-
-/// [`encode_document_for_path`], and what the format could not hold (`ExportResult.warningDetails`).
-fn encode_with_warnings(
+/// [`encode_document_for_path`] up to the document's last read, and what the format could not hold
+/// (`ExportResult.warningDetails`).
+fn begin_with_warnings(
     document: &mut Document,
     path: &str,
     shown: &JsString,
-) -> Result<BuiltFile, String> {
+) -> Result<(saving::Contents, Vec<JsValue>), String> {
     if !path.to_ascii_lowercase().ends_with(".pen") {
         let name = app_documents::files::document_name_from_fig_path(path);
-        return Ok((document.fig_bytes(&name, Some(shown))?, Vec::new()));
+        let fig = document.begin_fig(&name, Some(shown))?;
+        return Ok((fig.into(), Vec::new()));
     }
     document.load_all_pages()?;
     let written = core_editor::e9::write_pen_document(document.graph_mut())?;
@@ -109,11 +110,17 @@ fn encode_with_warnings(
         Some(JsValue::Array(details)) => details,
         _ => Vec::new(),
     };
-    Ok((text.into_bytes(), warnings))
+    Ok((text.into_bytes().into(), warnings))
 }
 
 /// The top bar's height (`ShellTopBar`: `h-11`), above the canvas region.
 pub const TOP_BAR_HEIGHT: f64 = 44.0;
+
+/// A document at one moment: which changes it had.
+#[derive(Clone, Copy)]
+pub(crate) struct Mark {
+    pub revision: u64,
+}
 
 /// The editor session of one open document: the graph, the editor state over it, the viewport
 /// and the Skia renderer. Document state stays in `shared/core-editor` (ADR-028); U0 sends no
@@ -138,8 +145,8 @@ pub struct App {
     /// This one only stands behind the loading screen until its file is read. It goes then, with
     /// whatever was done to it: it is never saved or kept.
     pub waits_for_file: bool,
-    /// `savedRevision`: [`App::revision`] when the document was opened or last saved.
-    saved_revision: u64,
+    /// `savedRevision`: the document as it was opened or last saved.
+    saved: Mark,
     /// The changes the history does not hold: an agent's, typing, a new name.
     pub mcp_edits: u64,
     /// What the last save could not put in its file; the shell takes it to say so.
@@ -366,7 +373,7 @@ impl App {
         let mut app = App::with_document(document, width, height, theme)?;
         app.path = Some(path.to_owned());
         app.services =
-            services::DocumentServices::new_for_read(path, before, app.saved_revision, true, true);
+            services::DocumentServices::new_for_read(path, before, app.saved.revision, true, true);
         Ok(app)
     }
 
@@ -473,7 +480,7 @@ impl App {
             dirty: true,
             pinch_base: None,
             path: None,
-            saved_revision: 0,
+            saved: Mark { revision: 0 },
             mcp_edits: 0,
             write_warnings: Vec::new(),
             name: None,
@@ -500,8 +507,8 @@ impl App {
         };
         app.recent_pages.push(app.page_id.clone());
         app.prepared_pages.insert(app.page_id.clone());
-        app.saved_revision = app.revision();
-        app.services = services::DocumentServices::new_blank(app.saved_revision, true, true);
+        app.saved = app.mark();
+        app.services = services::DocumentServices::new_blank(app.saved.revision, true, true);
         app.sync_editor_view();
         Ok(app)
     }
@@ -514,7 +521,14 @@ impl App {
 
     /// `hasUnsavedChanges()`: the document changed since it was opened or saved.
     pub fn has_unsaved_changes(&self) -> bool {
-        !self.waits_for_file && (self.revision() != self.saved_revision || self.typed_since())
+        !self.waits_for_file && (self.revision() != self.saved.revision || self.typed_since())
+    }
+
+    /// The document as it is now, for a save to say what it holds.
+    pub(crate) fn mark(&self) -> Mark {
+        Mark {
+            revision: self.revision(),
+        }
     }
 
     /// Whether the text being typed is not counted yet: typing writes the layer as it goes, and
@@ -604,14 +618,22 @@ impl App {
     /// `changes.markSaved()`: everything up to now is kept somewhere.
     pub fn mark_saved(&mut self) {
         self.count_typing();
-        self.saved_revision = self.revision();
+        self.saved = self.mark();
     }
 
     /// Exports `.fig` bytes without modifying `path` or the saved revision (for recovery snapshots).
     pub fn export_recovery_fig_bytes(&mut self) -> Result<Vec<u8>, String> {
+        self.begin_copy()?.finish()
+    }
+
+    /// [`App::export_recovery_fig_bytes`] up to the document's last read.
+    pub(crate) fn begin_copy(&mut self) -> Result<saving::Contents, String> {
         self.catch_up();
         let name = self.document_name();
-        self.document.fig_bytes(&format!("{name}.fig"), None)
+        Ok(self
+            .document
+            .begin_fig(&format!("{name}.fig"), None)?
+            .into())
     }
 
     /// Feeds the current revision into the autosave, recovery and draft state machines.
@@ -640,7 +662,7 @@ impl App {
         reloaded.services = services::DocumentServices::new_for_read(
             &path,
             before,
-            reloaded.saved_revision,
+            reloaded.saved.revision,
             recovery_enabled,
             autosave_enabled,
         );
@@ -657,31 +679,34 @@ impl App {
         self.write_file(path, file)
     }
 
+    /// The document as it is now, on its way to a file at `path`.
+    pub(crate) fn begin_file(&mut self, path: &str) -> Result<saving::Begun, String> {
+        self.catch_up();
+        self.count_typing();
+        let mark = self.mark();
+        let (contents, warnings) = begin_with_warnings(&mut self.document, path, &self.page_id)?;
+        Ok(saving::Begun {
+            contents,
+            warnings,
+            mark,
+        })
+    }
+
     /// The first half of `save_to`, which can take a while: the bytes, and what `path`'s format
     /// cannot hold.
-    pub(crate) fn build_file(&mut self, path: &str) -> Result<BuiltFile, String> {
-        self.catch_up();
+    pub(crate) fn build_file(&mut self, path: &str) -> Result<saving::Built, String> {
         self.write_warnings.clear();
-        encode_with_warnings(&mut self.document, path, &self.page_id)
+        self.begin_file(path)
+            .and_then(saving::Begun::finish)
             .inspect_err(|error| self.services.note_encode_failed(error))
     }
 
     /// The second half of `save_to`: writes what `build_file` made.
-    pub(crate) fn write_file(
-        &mut self,
-        path: &str,
-        (bytes, warnings): BuiltFile,
-    ) -> Result<(), String> {
+    pub(crate) fn write_file(&mut self, path: &str, file: saving::Built) -> Result<(), String> {
         self.services.note_write_started();
-        match self.services.write_atomic(path, &bytes) {
-            Ok(()) => {
-                if self.path.as_deref() != Some(path) {
-                    self.name = None;
-                }
-                self.path = Some(path.to_owned());
-                self.write_warnings = warnings;
-                self.mark_saved();
-                let _ = self.services.note_saved(path, self.saved_revision);
+        match saving::write(path, &file.bytes) {
+            Ok(write) => {
+                let _ = self.file_saved(path, file.warnings, file.mark, write);
                 Ok(())
             }
             Err(error) => {
@@ -689,6 +714,24 @@ impl App {
                 Err(error.message)
             }
         }
+    }
+
+    /// The file at `path` holds the document as it was at `mark`: what changed since is still to be
+    /// saved.
+    pub(crate) fn file_saved(
+        &mut self,
+        path: &str,
+        warnings: Vec<JsValue>,
+        mark: Mark,
+        write: desktop_services::watch::OwnWrite,
+    ) -> desktop_services::recovery::RecoveryEffect {
+        if self.path.as_deref() != Some(path) {
+            self.name = None;
+        }
+        self.path = Some(path.to_owned());
+        self.write_warnings = warnings;
+        self.saved = mark;
+        self.services.note_written(path, mark.revision, write)
     }
 
     /// `state.pageColor`: the colour the shown page draws behind its layers.

@@ -4,6 +4,8 @@
 //! resources. `fflate`'s `zipSync` stores the time it ran at in every entry; this writer stores
 //! none, so only the decoded archive is the same (ADR-031), not its bytes.
 
+use std::borrow::Cow;
+
 use crate::container::Kind;
 use crate::zip::crc32;
 
@@ -70,9 +72,9 @@ pub fn write_zip_at(files: &[ZipFile], dos_time: u16, dos_date: u16) -> Vec<u8> 
     let mut central = Vec::new();
     for file in files {
         let (method, body) = if file.stored {
-            (0u16, file.data.clone())
+            (0u16, Cow::Borrowed(file.data.as_slice()))
         } else {
-            (8u16, fflate::deflate_sync(&file.data))
+            (8u16, Cow::Owned(fflate::deflate_sync(&file.data)))
         };
         let crc = crc32(&file.data);
         let name = file.name.as_bytes();

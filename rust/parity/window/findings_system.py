@@ -27,7 +27,7 @@ def until(what, limit=10, pause=0.1):
 if MAC:
     import ApplicationServices as AX
     import Quartz
-    from AppKit import NSApplicationActivateIgnoringOtherApps, NSPasteboard, NSRunningApplication, NSWorkspace
+    from AppKit import NSApplicationActivateIgnoringOtherApps, NSPasteboard, NSRunningApplication
 
     def prepare():
         """With "Reduce motion", which GitHub's machines have on, an agent's label stands still."""

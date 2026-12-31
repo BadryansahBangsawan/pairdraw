@@ -17,7 +17,7 @@ import time
 import findings_system as system
 import scenes
 from findings_ui import (
-    app_with, chosen, command, holds, item, main, named, new_folder, nodes_of, picture, press_layer, reached, settle, tree_of,
+    app_with, chosen, command, holds, item, main, named, new_folder, nodes_of, picture, pixels, press_layer, reached, settle, tree_of,
     until, verdict,
 )  # fmt: skip
 
@@ -42,12 +42,10 @@ def result(seen):
 
 
 def entry(app, name):
-    """An entry of a menu, found by its words, as its name can end with its key."""
-    shown = [one for one in app.tree() if one.w > 0]
-    entries = [one for one in shown if one.role in ("item", "menuitem")]
-    exact = [one for one in entries if one.name == name]
-    words = [one for one in shown if one.role == "text" and one.name == name and any(holds(outer, one) for outer in entries)]
-    return next(iter(exact + words), None)
+    """An entry of a menu, found by its words, as its name can end with its key. They stand in a row with the same start."""
+    shown = [one for one in app.tree() if one.w > 0 and one.role in ("item", "menuitem", "text") and one.name.startswith(name)]
+    exact = [one for one in shown if one.name == name]
+    return next((one for one in exact if any(holds(outer, one) for outer in shown)), None)
 
 
 @part("MENU")
@@ -102,13 +100,17 @@ def right_click():
 
 
 def middle_of_mark(app):
-    from PIL import Image
+    begin = time.perf_counter()
 
-    with Image.open(picture(app, "start")) as shown:
-        points = shown.convert("RGB")
-        w, h = points.size
-        data = points.load()
-        inside = [(x, y) for x in range(0, w, 4) for y in range(0, h, 4) if data[x, y][0] > 230 and data[x, y][1] < 40 and data[x, y][2] > 230]
+    def look():
+        shown = pixels(app, (0, 0, 9999, 9999))
+        w, h = shown.size
+        data = shown.load()
+        return [(x, y) for x in range(0, w, 4) for y in range(0, h, 4) if data[x, y][0] > 230 and data[x, y][1] < 40 and data[x, y][2] > 230]
+
+    inside = until(look, 30)
+    picture(app, "start")
+    print(f"-- the layers show {time.perf_counter() - begin:.1f} s after the window rested", flush=True)
     reached(inside, "the magenta layer does not show")
     return sum(x for x, _ in inside) // len(inside), sum(y for _, y in inside) // len(inside)
 
@@ -216,14 +218,15 @@ def window_of_variables():
         app.press("Create variable", "button")
         settle(app)
         picture(app, "kinds")
-        kinds = [one for one in app.tree() if one.role in ("item", "menuitem") and one.name.startswith("Color")]
-        reached(kinds, "no kinds of a variable to choose from")
-        app.desk.click(kinds[0].cx, kinds[0].cy)
+        kind = reached(entry(app, "Color"), "no kinds of a variable to choose from")
+        app.desk.click(kind.cx, kind.cy)
         settle(app)
         picture(app, "made")
         now = held()
         seen["a new variable"] = now[0] != empty[0]
-        app.press("Close", "button")
+        # The frame of the window has a button of that name too.
+        x, y, w, h = app.desk.box(app.window)
+        app.press("Close", "button", within=(x, y, x + w, y + h))
         settle(app)
         seen["closes"] = not app.has("Create variable", "button")
         # The card on the page counts it, and undo takes it away.
@@ -231,85 +234,6 @@ def window_of_variables():
         app.desk.key("ctrl+z")
         settle(app)
         seen["undo takes the variable away"] = held()[0] == empty[0]
-    return result(seen)
-
-
-PAGE = """<!doctype html><title>Page of the check</title><body style="margin:0;background:#ff00ff"><h1>Heading of the page</h1>
-<button style="width:300px;height:80px" onclick="fetch('/pressed')">Press</button>"""
-
-
-@part("BROWSER")
-def built_in_browser():
-    asked = []
-
-    class Page(http.server.BaseHTTPRequestHandler):
-        def do_GET(self):
-            asked.append(self.path)
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.end_headers()
-            self.wfile.write(PAGE.encode())
-
-        def log_message(self, *_):
-            pass
-
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    seen = {}
-    try:
-        with app_with(scenes.many_layers(new_folder() / "one.pen", 9)) as app:
-            system.focus(app)
-            app.press("More", "button")
-            settle(app)
-            at = reached(entry(app, "Open the browser"), "no entry for the browser")
-            app.desk.click(at.cx, at.cy)
-            settle(app)
-            field = app.find("Address", "field")
-            app.desk.click(field.cx, field.cy)
-            app.desk.key("ctrl+a")
-            app.desk.type(f"http://127.0.0.1:{server.server_port}/first")
-            app.desk.key("enter")
-            seen["the page is asked for"] = bool(until(lambda: "/first" in asked, 30))
-            seen["its title shows on the card"] = bool(until(lambda: named(app, "Page of the check"), 15))
-            time.sleep(2)
-            picture(app, "page", (0, 0, 1600, 1000))
-            if not seen["its title shows on the card"]:
-                return result(seen)
-            read = app.tool("browser", action="read_outline")
-            seen["an agent reads the page"] = "Heading of the page" in json.dumps(read)
-
-            def brings(what, press):
-                before = layers(app)
-                press()
-                fresh = until(lambda: [one for key, one in layers(app).items() if key not in before], 20, 1) or []
-                print(f"-- {what}: {[(one['type'], one['name']) for one in fresh]}", flush=True)
-                return fresh
-
-            fresh = brings("import", lambda: app.press("Import page", "button"))
-            seen["Import page"] = any(one["type"] == "TEXT" and "Heading" in str(one.get("text")) for one in fresh)
-            view = lambda: next(one for one in named(app, "Screenshot of the view") if one.x > app.desk.box(app.window)[0] + 500)  # noqa: E731
-            fresh = brings("screenshot", lambda: app.desk.click(view().cx, view().cy))
-            seen["Screenshot of the view"] = len(fresh) == 1
-            picture(app, "brought", (0, 0, 1600, 1000))
-            app.press("Reload", "button")
-            seen["Reload"] = bool(until(lambda: asked.count("/first") > 1, 15))
-            card = app.find("Address", "field")
-            close = [one for one in app.tree() if one.role == "button" and one.name == "Close" and abs(one.cy - card.cy) < 80]
-            reached(close, "no button that closes the page")
-            app.desk.click(close[0].cx, close[0].cy)
-            time.sleep(2)
-            try:
-                app.tool("browser", action="read_outline")
-                seen["Close ends the page"] = False
-            except Exception as error:
-                print(f"-- after Close an agent hears: {error}", flush=True)
-                seen["Close ends the page"] = True
-            app.desk.key("esc")
-            settle(app)
-            seen["Escape closes the card"] = not app.has("Address", "field")
-            app.check_alive()
-    finally:
-        server.shutdown()
     return result(seen)
 
 
@@ -351,6 +275,90 @@ def paste_from_another_program():
         there = app.desk.clipboard()
         seen["copied words reach another program"] = "Words from elsewhere" in there
         print(f"-- another program reads {there[:200]!r}", flush=True)
+    return result(seen)
+
+
+# Last, as macOS asks about the server for the page, and its question lies over the window.
+PAGE = """<!doctype html><title>Page of the check</title><body style="margin:0;background:#ff00ff"><h1>Heading of the page</h1>
+<button style="width:300px;height:80px" onclick="fetch('/pressed')">Press</button>"""
+
+
+@part("BROWSER")
+def built_in_browser():
+    asked = []
+
+    class Page(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            asked.append(self.path)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(PAGE.encode())
+
+        def log_message(self, *_):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    seen = {}
+    try:
+        with app_with(scenes.many_layers(new_folder() / "one.pen", 9)) as app:
+            system.focus(app)
+            app.press("More", "button")
+            settle(app)
+            at = reached(entry(app, "Open the browser"), "no entry for the browser")
+            app.desk.click(at.cx, at.cy)
+            settle(app)
+            field = app.find("Address", "field")
+            app.desk.click(field.cx, field.cy)
+            app.desk.key("ctrl+a")
+            app.desk.type(f"http://127.0.0.1:{server.server_port}/first")
+            app.desk.key("enter")
+            seen["the page is asked for"] = bool(until(lambda: "/first" in asked, 30))
+            seen["its title shows on the card"] = bool(until(lambda: named(app, "Page of the check"), 15))
+            time.sleep(2)
+            picture(app, "page", (0, 0, 1600, 1000))
+            if not seen["its title shows on the card"]:
+                return result(seen)
+            # The page can lie over the card's left part; a click beside its button brings the app to the front.
+            beside = app.find("Open", "button", within=(field.x, field.y - 20, field.x + 2 * field.w, field.y + 2 * field.h))
+            app.desk.click(beside.x + beside.w + 6, beside.y - 12)
+            settle(app)
+            read = app.tool("browser", action="read_outline")
+            seen["an agent reads the page"] = "Heading of the page" in json.dumps(read)
+
+            def brings(what, press):
+                before = layers(app)
+                press()
+                fresh = until(lambda: [one for key, one in layers(app).items() if key not in before], 20, 1) or []
+                print(f"-- {what}: {[(one['type'], one['name']) for one in fresh]}", flush=True)
+                return fresh
+
+            fresh = brings("import", lambda: app.press("Import page", "button"))
+            seen["Import page"] = any(one["type"] == "TEXT" and "Heading" in str(one.get("text")) for one in fresh)
+            view = lambda: next(one for one in named(app, "Screenshot of the view") if one.x > app.desk.box(app.window)[0] + 500)  # noqa: E731
+            fresh = brings("screenshot", lambda: app.desk.click(view().cx, view().cy))
+            seen["Screenshot of the view"] = len(fresh) == 1
+            picture(app, "brought", (0, 0, 1600, 1000))
+            app.press("Reload", "button")
+            seen["Reload"] = bool(until(lambda: asked.count("/first") > 1, 15))
+            card = app.find("Address", "field")
+            close = [one for one in app.tree() if one.role == "button" and one.name == "Close" and abs(one.cy - card.cy) < 80]
+            reached(close, "no button that closes the page")
+            app.desk.click(close[0].cx, close[0].cy)
+            time.sleep(2)
+            try:
+                app.tool("browser", action="read_outline")
+                seen["Close ends the page"] = False
+            except Exception as error:
+                print(f"-- after Close an agent hears: {error}", flush=True)
+                seen["Close ends the page"] = True
+            app.desk.key("esc")
+            settle(app)
+            seen["Escape closes the card"] = not app.has("Address", "field")
+            app.check_alive()
+    finally:
+        server.shutdown()
     return result(seen)
 
 

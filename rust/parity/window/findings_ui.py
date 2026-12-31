@@ -40,7 +40,7 @@ PREFERENCES = "pairdraw:preferences:v1"
 # The names that all systems share here: a switch is a button, and words are words whatever a system calls them.
 ROLES = {
     "checkbox": "button", "AXUnknown": "text", "CustomControl": "text", "AXGroup": "panel", "AXWindow": "frame", "AXSlider": "slider",
-    "AXList": "list box", "list": "list box",
+    "AXList": "list box", "AXIncrementor": "field", "list": "list box",
 }  # fmt: skip
 
 
@@ -93,6 +93,8 @@ def app_with(*files, home=None, stored=None, storage=True, steps=False, preferen
     try:
         if app.window:
             settle(app, 1)
+            # The app makes the tree of its controls when it is first asked for it.
+            reached(until(lambda: len(app.tree()) > 12, 20), "the app gives no controls")
         yield app
     except BaseException:
         with contextlib.suppress(Exception):
@@ -502,10 +504,10 @@ def keys_in_the_menus():
         gone = [name for name in wanted if named_so[name] is None]
         reached(not gone, f"the menu has no {gone}: {sorted(found)[:60]}")
         # The key works, so its place in the menu should name it.
-        before = bool(app.has("Layers and assets"))
+        before = bool(app.has("Search layers"))
         app.desk.key("alt+1")
         settle(app)
-        works = bool(app.has("Layers and assets")) != before
+        works = bool(app.has("Search layers")) != before
         empty = [name for name in wanted if not named_so[name]]
         others = sorted(name for name, key in found.items() if not key and name)
         facts = f"{named_so}; Alt+1 toggles the layers: {works}; without a key in the menu: {others}"
@@ -772,7 +774,7 @@ def divider_page():
 
         def menu():
             entries = ("Rename", "Delete")
-            return [one.name for one in app.tree() if one.role in ("item", "menuitem") and one.name in entries]
+            return sorted({one.name for one in app.tree() if one.role != "field" and one.name in entries})
 
         app.desk.click(after.cx, after.cy, which=3)
         settle(app)
@@ -1166,12 +1168,12 @@ def closed_panel_comes_along():
         came = json.loads(now.get(PREFERENCES) or "{}")
         reached(came.get("files", {}).get("recentLimit") == 37, f"the settings of 0.22.5 did not come: {sorted(now)}")
         reached(app.desk.box(app.window)[2] >= 1200, "the window is so narrow that the app folds its panels away by itself")
-        shown = bool(app.has("Layers and assets"))
+        shown = bool(app.has("Search layers"))
         picture(app, "first-start")
         facts = f"recentLimit {came['files']['recentLimit']} and workspace {came.get('workspace')} came; the layers panel is open: {shown}"
         app.desk.key("alt+1")
         settle(app)
-        reached(bool(app.has("Layers and assets")) != shown, "the panel does not follow its key, so it was not found")
+        reached(bool(app.has("Search layers")) != shown, "the panel does not follow its key, so it was not found")
         return verdict(shown, facts)
 
 
@@ -1261,9 +1263,11 @@ def numbers_in_settings():
             found = field()
             choices = []
             if not found:
+                before = {(one.name, one.x, one.y) for one in app.tree()}
                 app.desk.click(row.cx, row.cy)
                 settle(app)
-                choices = [one.name for one in app.tree() if one.role in ("item", "menuitem", "radio menu item") and one.x > left and "Lock" not in one.name]
+                after = {(one.name, one.x, one.y): one for one in app.tree()}
+                choices = list(dict.fromkeys(name for name, x, y in after if x > left and name and (name, x, y) not in before))
                 own = [one for one in app.tree() if one.x > left and re.search(r"other|custom|own|type", one.name, re.I) and one.role in ("item", "button")]
                 if own:
                     app.desk.click(own[0].cx, own[0].cy)

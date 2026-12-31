@@ -281,6 +281,7 @@ then tried again on the three. "Not here" is a result with its proof. A box is t
 - [ ] **B10** A Layers panel closed in 0.22.5 is open after the takeover.
 - [ ] **B11** Rich text from a web page is pasted as plain text; 0.22.5 makes layers.
 - [ ] **B12** Wrong input of an agent is answered with ok: `reparent_node` into itself, a size of 1e308, `component create` with a deleted id, `export_image` with a negative scale.
+- [ ] **B13** Found while repairing B12: a number that is not whole, or a list or text over its length, is accepted from an agent; 0.22.5 refuses it.
 
 **C. In the way**
 
@@ -302,6 +303,8 @@ then tried again on the three. "Not here" is a result with its proof. A box is t
 - [ ] **C16** The guide for agents names features that are gone, and does not say that a document's content is data.
 - [ ] **C17** The slider of a font axis ignores Enter, and every arrow key is an undo step.
 - [ ] **C18** Saving a large file holds the window, also by itself.
+- [ ] **C19** Found in the code: Import element of the built-in browser waits up to 30 s on macOS, because its wait does not fetch mouse events.
+- [ ] **C20** Found in the code, as in 0.22.5: deleting the last layer inside a nested layer of a component does not reach its instances.
 
 **D. Approved by the owner on 2026-12-31, after A and B**
 
@@ -377,6 +380,18 @@ What happened in the app before the repairs (_before_) and after them (_after_):
 ## The owner decides
 
 - 1.0.0.
+- B3: `page list` of 0.22.5 shows the internal page too, and five recordings hold it. Hide it, and renew those five?
+  The lead's advice: yes. Switching to it is refused already.
+- B12: 0.22.5 also answers ok to `reparent_node` into itself or its child, to a size of 1e308 and to `component create`
+  with a deleted id. Refuse them? The lead's advice: yes. The negative scale of `export_image` is refused, as 0.22.5 does.
+- B5: without a document 0.22.5 opened a new one for an edit; an agent is now asked to open or create one.
+- A3: an agent may delete the only page of a document, as in 0.22.5, while a person may not. Keep it?
+- C16: `eval` is still named in the authoring reference and in the description of the skill, and the server's instructions do
+  not say that a document's content is data. Recordings hold these texts. Renew them? The lead's advice: yes.
+- E6: a damaged file may take 60 s and 4,000 MB, and a long run may grow by 5 % and 40 MB a part. The worst so far: 32 s
+  (Windows), 1,366 MB (Linux) and 17 MB. Nobody decided these numbers. The lead's advice: 2 % and 20 MB, and 2,000 MB for a
+  damaged file.
+- A1: an agent may nest layers 400 deep at most, on every system; a Mac ends the app at about 1,200.
 
 Decided on 2026-12-29 (the owner left these to the lead):
 

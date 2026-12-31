@@ -7,7 +7,8 @@
     {
       "name": "mac-buttons",
       "run": "mac_buttons.py",
-      "minutes": 10
+      "minutes": 10,
+      "env": "PYTHONUNBUFFERED=1 PYTHONFAULTHANDLER=1"
     }
   ]
 }

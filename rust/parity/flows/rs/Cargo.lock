@@ -5936,6 +5936,7 @@ dependencies = [
  "pairdraw-pen",
  "pairdraw-renderer",
  "pairdraw-scene-graph",
+ "pulldown-cmark",
  "raw-window-handle",
  "regress",
  "rfd",

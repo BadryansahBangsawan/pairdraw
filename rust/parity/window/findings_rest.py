@@ -6,22 +6,26 @@ Judged by the document, a written file or the clipboard, not by a picture. `not 
 `happens` that a part does not do its work. How it runs and what it prints is `findings_ui.py`.
 """
 
+import base64
 import contextlib
 import functools
 import http.server
 import io
 import json
+import os
 import re
+import secrets
+import subprocess
 import threading
 import time
 
 import findings_system as system
 import scenes
-from app import Lost
-from findings_mcp import MOST_LAID_OUT, STILL, Beat, Client, Pinger
+from app import MAC, Lost
+from findings_mcp import MOST_LAID_OUT, STILL, Beat, Client, Pinger, keyring, png
 from findings_ui import (
-    HAPPENS, app_with, chosen, command, holds, item, main, named, new_folder, nodes_of, picture, pixels, press_layer, reached, settle, timed, tree_of,
-    until, verdict,
+    HAPPENS, app_with, chosen, command, holds, item, main, named, new_folder, nodes_of, picture, pixels, press_layer, reached, settle, settings,
+    timed, tree_of, until, verdict,
 )  # fmt: skip
 
 PARTS = {}
@@ -533,6 +537,148 @@ def calls_beside_a_slow_page():
         raise Lost(f"the busy page answered at once: {facts}")
     # The app gives a page ten seconds, so the words of this one come.
     return verdict(slow or not right, f"others wait at {slow}; {json.dumps(facts)}")
+
+
+@contextlib.contextmanager
+def silent_service():
+    """An image service on this computer that takes any key and then never answers an order; what was ordered. The app
+    lets such a service be on this computer only without a certificate, so no key leaves it."""
+    ordered, over = [], threading.Event()
+
+    class Service(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(b'{"object": "list", "data": []}')
+
+        def do_POST(self):
+            ordered.append(self.path)
+            over.wait()
+
+        def log_message(self, *_):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Service)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}/v1", ordered
+    finally:
+        over.set()
+        server.shutdown()
+
+
+def keychain(home):
+    """A home folder of its own has no store of secrets on macOS; a person's has one."""
+    path = home / "Library/Keychains/login.keychain-db"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    (home / "Library/Preferences").mkdir(parents=True, exist_ok=True)
+
+    def security(*words):
+        return subprocess.run(["security", *words], capture_output=True, text=True, timeout=30, check=False,
+                              env=dict(os.environ, HOME=str(home)))  # fmt: skip
+
+    now = security("default-keychain", "-d", "user")
+    if now.returncode == 0 and now.stdout.strip() and str(home) not in now.stdout:
+        # The system looks past the folder: the person's own store serves, and is not changed.
+        return
+    for words in (("create-keychain", "-p", "test", str(path)), ("default-keychain", "-d", "user", "-s", str(path)),
+                  ("list-keychains", "-d", "user", "-s", str(path)), ("set-keychain-settings", str(path)),
+                  ("unlock-keychain", "-p", "test", str(path))):  # fmt: skip
+        said = security(*words)
+        if said.returncode:
+            print(f"-- security {words[0]}: {said.stderr.strip()[:200]}", flush=True)
+
+
+def key_form(app):
+    """Opens the form of the service that makes images."""
+    window, left = settings(app, "Images")
+
+    def on_page(words, role=None):
+        # A field of secrets has a role of its own on some systems; the word beside a field is narrower than the field.
+        found = [one for one in app.tree() if one.x > left and holds(window, one) and re.match(words, one.name, re.I)
+                 and (role is None or one.role == role)]  # fmt: skip
+        return max(found, key=lambda one: one.w, default=None)
+
+    def press(words, role=None):
+        one = reached(until(lambda: on_page(words, role), 8), f"no {words!r} on the page of the images")
+        app.desk.click(one.cx, one.cy)
+        settle(app)
+
+    return on_page, press
+
+
+@part("A9")
+def an_image_service_that_never_answers():
+    """An agent orders images from a service that accepts and stays silent; everybody else goes on meanwhile."""
+    facts = {}
+    keyring()
+    home = new_folder()
+    if MAC:
+        keychain(home)
+    with silent_service() as (address, ordered), app_with(scenes.many_layers(home / "one.pen", 9), home=home) as app:
+        system.focus(app)
+        on_page, press = key_form(app)
+        press(r"(add key: )?create and edit images", "button")
+        press("service", "combo")
+        press("openai-compatible")
+        reached(until(lambda: on_page("base url", "field"), 8), "the form does not ask for an address")
+        # A person's own key is not written over.
+        reached(not on_page("remove key", "button"), "this computer keeps a key for such a service already")
+        for name, words in (("key$", f"made-up-{secrets.token_hex(8)}"), ("base url", address)):
+            press(name)
+            app.desk.key("ctrl+a")
+            app.desk.type(words)
+            settle(app)
+        picture(app, "form")
+        press("test (and|&) save", "button")
+        kept = until(lambda: not on_page("base url", "field"), 30)
+        said = [one.name for one in app.tree() if one.role == "text" and re.search("key|store|service", one.name, re.I)]
+        reached(kept, f"the app keeps no key here: {said[-6:]}")
+        try:
+            picture(app, "key-kept")
+            app.desk.key("esc")
+            settle(app)
+            agent = Client(app)
+            box = agent.tool("render", jsx='<Rectangle name="Photo" w={40} h={40} />')
+            box = re.search(r'"id"\s*:\s*"([^"]+)"', json.dumps(box)).group(1)
+            agent.tool("set_image_fill", id=box, image_data=base64.b64encode(png(8, 8)).decode())
+            with Pinger(app) as ping, Beat(app) as beat:
+                facts["control: a 1.5 s hold measures s"] = round(ping.control(), 2)
+                time.sleep(1)
+                for turn, order in enumerate(({"action": "generate", "prompt": "a red square"}, {"action": "remove_background", "id": box})):
+                    said = []
+
+                    def ask(other, order, said):
+                        said.append(other.raw("image_ai", timeout=300, **order))
+
+                    # An agent of its own, as the order before still waits.
+                    other = Client(app, f"agent-{turn}")
+                    begin = time.perf_counter()
+                    asking = threading.Thread(target=ask, args=(other, order, said), daemon=True)
+                    asking.start()
+                    asking.join(20)
+                    end = time.perf_counter()
+                    name = order["action"]
+                    # Without its order at the service, or with an answer, nothing was measured.
+                    reached(len(ordered) > turn, f"{name}: the service was not asked: {said}")
+                    reached(not said, f"{name}: an answer came from a silent service: {said}")
+                    facts[f"{name}, unanswered for 20 s"] = {
+                        "window still s": round(ping.worst(begin, end), 2), "another agent waited s": round(beat.worst(begin, end), 2),
+                    }  # fmt: skip
+                    print(f"-- {name}: {facts}, asked at {ordered}", flush=True)
+            app.check_alive()
+        finally:
+            # The store of a real computer outlives the check.
+            with contextlib.suppress(Exception):
+                on_page, press = key_form(app)
+                press(r"(add key: |connected: )?create and edit images", "button")
+                press("remove key", "button")
+                facts["the made-up key is taken away again"] = bool(until(lambda: not on_page("base url", "field"), 8))
+                picture(app, "key-removed")
+    slow = [what for what, one in facts.items() if isinstance(one, dict) and max(one.values()) >= STILL]
+    return verdict(slow, f"others wait at {slow}; {json.dumps(facts)}")
 
 
 AMBER = (255, 176, 0)

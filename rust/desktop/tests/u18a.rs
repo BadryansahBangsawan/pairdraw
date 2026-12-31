@@ -592,6 +592,58 @@ fn a_new_design_is_kept_as_a_draft_and_opens_from_home() {
     assert!(shapes > 2, "the draft holds the rectangle: {shapes}");
 }
 
+/// A new design left at Quit shows at the next start: Home opens on Drafts, with its picture,
+/// unless a file was used after the design was last drawn on.
+fn a_draft_left_at_quit_is_what_the_next_start_shows() {
+    let dir = std::env::temp_dir().join(format!("pairdraw-left-draft-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("dir");
+    let saved = pen(&dir, "Saved");
+    let storage = LocalStorage::memory();
+    open(None, storage.clone());
+    let store = use_drafts();
+    let start_again = || {
+        open(None, storage.clone());
+        shell().borrow().workspace.borrow_mut().drafts = Some(store.clone());
+        shell().borrow_mut().restore_session();
+        wait(1000);
+    };
+    // A file used before the design was drawn; the design is left at Quit.
+    shell().borrow_mut().restore_session();
+    shell().borrow_mut().open_path(&saved);
+    std::thread::sleep(Duration::from_millis(20));
+    shell().borrow_mut().dispatch("new");
+    draw();
+    shell().borrow_mut().request_quit();
+    assert_eq!(store.borrow_mut().list().expect("drafts").len(), 1);
+
+    // The file comes back with the session; Home behind it stands on Drafts.
+    start_again();
+    let close_file = || {
+        let tab = shell().borrow().workspace.borrow().document_tabs()[0]
+            .0
+            .clone();
+        shell().borrow_mut().close_tab(&tab);
+        wait(20);
+    };
+    close_file();
+    assert_eq!(window().global::<HomeUi>().get_place(), 1);
+    assert_eq!(entry_names(), ["Untitled"]);
+    once_read(|| {
+        home_files()[0]
+            .frames
+            .row_data(0)
+            .is_some_and(|frame| frame.picture.size().width > 1)
+    });
+
+    // A file used since: Home opens on Recent as ever.
+    std::thread::sleep(Duration::from_millis(20));
+    shell().borrow_mut().open_path(&saved);
+    close_file();
+    start_again();
+    assert_eq!(window().global::<HomeUi>().get_place(), 0);
+    assert_eq!(entry_names(), ["Saved.pen"]);
+}
+
 fn deleting_a_draft_asks_first() {
     open(None, LocalStorage::memory());
     let store = use_drafts();
@@ -1425,6 +1477,10 @@ fn home_tabs_layers_notices_and_toolbar() {
             a_new_design_is_kept_as_a_draft_and_opens_from_home,
         ),
         ("deleting_a_draft_asks_first", deleting_a_draft_asks_first),
+        (
+            "a_draft_left_at_quit_is_what_the_next_start_shows",
+            a_draft_left_at_quit_is_what_the_next_start_shows,
+        ),
         (
             "a_design_system_starts_a_new_design",
             a_design_system_starts_a_new_design,

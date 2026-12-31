@@ -180,6 +180,22 @@ impl Shell {
         self.request_search_focus();
     }
 
+    /// Home starts on Drafts when the newest draft is newer than every recent file: a design that
+    /// has no file is in no other list, and Recent without it can greet the person with an empty
+    /// page. The TypeScript app stays on Recent.
+    pub(super) fn start_on_newest_draft(&mut self) {
+        let time = app_documents::recent::date_time_ms;
+        let recent = self.workspace.borrow().recent_documents();
+        let used = recent
+            .iter()
+            .map(|document| time(document.updated_at()))
+            .fold(f64::NEG_INFINITY, f64::max);
+        let drafts = self.list_drafts();
+        if drafts.iter().any(|draft| time(&draft.updated_at) > used) {
+            self.home_place_chosen(DRAFTS);
+        }
+    }
+
     /// The Refresh button of the drafts and the design systems.
     fn home_refresh(&mut self) {
         self.home_lists.previews.clear();

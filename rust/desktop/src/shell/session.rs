@@ -44,6 +44,7 @@ impl Shell {
             return;
         }
         self.session.kept = false;
+        self.start_on_newest_draft();
         let saved = self.workspace.borrow().stored(SESSION_STORAGE_KEY);
         match saved.as_deref().and_then(read_stored_session) {
             Some(saved) if !saved.tabs.is_empty() => {

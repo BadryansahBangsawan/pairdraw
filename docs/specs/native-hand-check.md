@@ -59,7 +59,8 @@ agents: quit the installed one first.
 24. Command+O and Command+S with the dialogs of macOS; also one second after an agent did something, while its label still
     moves.
 25. Drag a picture from Finder to the canvas.
-26. Change a document, then Quit from the Dock: the app asks first.
+26. Draw in a new design, never saved, then Quit from the Dock: the app does not ask, it keeps a draft. Open it again:
+    Home stands on Drafts and the design has its picture. A saved file with changes, with autosave off: Quit asks first.
 27. Copy layers and paste them into Figma.
 28. Settings, Images: macOS asks for no password.
 29. Open Home with many files and quit at once: no "quit unexpectedly" report.

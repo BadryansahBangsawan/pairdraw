@@ -1325,6 +1325,8 @@ impl DesktopMcpBridge {
             }
             if res.edited {
                 app.catch_up();
+                // It may have deleted the page in front.
+                app.follow_page();
                 app.mark_changed();
                 app.dirty = true;
                 let crate::App {

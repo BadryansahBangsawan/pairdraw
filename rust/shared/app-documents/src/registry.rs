@@ -861,6 +861,17 @@ impl DocumentRegistry {
         let resolved_page_id = requested_page_id
             .map(str::to_owned)
             .unwrap_or_else(|| tab.current_page_id.clone());
+        // A document that lost its last page is where the next is made.
+        if tab.is_document() && tab.pages.is_empty() && requested_page_id.is_none() {
+            return Ok(ResolvedTarget {
+                tab_id: tab.id,
+                document_name: tab.name,
+                path: tab.path,
+                page_id: String::new(),
+                page_name: String::new(),
+                opened_for_call: opened,
+            });
+        }
         let Some(page) = tab.pages.iter().find(|page| page.id == resolved_page_id) else {
             return Err(format!(
                 "Page \"{resolved_page_id}\" not found in document \"{}\"",

@@ -1112,6 +1112,12 @@ impl App {
     /// Shows the page the editor has in front when an edit or its undo switched pages: the
     /// canvas takes that page's saved view (`restorePageViewport`) and prepares its fonts.
     pub fn follow_page(&mut self) {
+        self.leave_gone_page();
+        self.follow_editors_page();
+        self.replace_gone_panes();
+    }
+
+    fn follow_editors_page(&mut self) {
         let current = self.editor.state.current_page_id.clone();
         if current == self.page_id || self.document.graph().node(&current).is_none() {
             return;
@@ -1129,6 +1135,38 @@ impl App {
         self.viewport.zoom = place.zoom;
         let _ = self.render.prepare(self.document.graph(), &self.page_id);
         self.dirty = true;
+    }
+
+    /// The page in front can go without the editor's own `deletePage`: an agent deletes it, or
+    /// the step that made it is undone. The page shown before it takes its place, or the first.
+    fn leave_gone_page(&mut self) {
+        let App {
+            document,
+            editor,
+            page_id,
+            recent_pages,
+            ..
+        } = self;
+        let is_page = |page: &JsString| {
+            let kind = document.graph().node(page).map(|node| &node.type_);
+            kind.and_then(|kind| kind.value())
+                .is_some_and(|kind| kind.as_str() == "CANVAS")
+        };
+        if is_page(&editor.state.current_page_id) {
+            return;
+        }
+        let mut shown_before = std::iter::once(&*page_id).chain(recent_pages.iter());
+        let next = shown_before
+            .find(|page| is_page(page))
+            .cloned()
+            .or_else(|| document.graph().get_pages(false).into_iter().next());
+        let Some(next) = next else { return };
+        if let Err(error) = editor.show_page(document.graph_mut(), &next) {
+            eprintln!("Could not show the page: {error}");
+        }
+        if *page_id == next {
+            self.sync_editor_view();
+        }
     }
 
     /// `switchPage(pageId)`: the current view is saved for the page it leaves.

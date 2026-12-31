@@ -745,6 +745,30 @@ impl App {
         self.size_panes();
     }
 
+    /// The other panes whose page is gone show the page in front.
+    pub(crate) fn replace_gone_panes(&mut self) {
+        let App {
+            panes,
+            document,
+            page_id,
+            viewport,
+            ..
+        } = self;
+        let gone = |page: &JsString| document.graph().node(page).is_none();
+        if gone(page_id) {
+            return;
+        }
+        for view in panes.others.values_mut().filter(|view| gone(&view.page_id)) {
+            view.page_id = page_id.clone();
+            view.viewport = *viewport;
+            view.selected_ids.clear();
+            view.entered_container_id = None;
+            view.pen = None;
+            view.canvas_view = CanvasView::Edit;
+            view.play = None;
+        }
+    }
+
     /// Draws every pane into the canvas area's surface at `dpr`, each in its own rectangle.
     pub fn draw_panes(&mut self, canvas: &Canvas, dpr: f64, overlays: bool) {
         self.catch_up();

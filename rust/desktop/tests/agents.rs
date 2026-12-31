@@ -243,6 +243,115 @@ fn what_the_person_changed_stays_and_is_named() {
     assert_eq!(said, ["Card stayed as is: changed since"]);
 }
 
+fn page_names() -> Vec<String> {
+    let pages = window().global::<pairdraw_desktop::Panels>().get_pages();
+    pages.iter().map(|page| page.name.to_string()).collect()
+}
+
+/// The page in front: the app's, the editor's and the canvas's are one, and it is in the document.
+fn front_page() -> String {
+    let app = headless_app().expect("app");
+    let app = app.borrow();
+    assert_eq!(app.page_id, app.editor.state.current_page_id);
+    let page = app.graph().node(&app.page_id).expect("the page is there");
+    page.name.value().expect("a name").to_string()
+}
+
+impl Desk {
+    fn ok(&mut self, session: &str, tool: &str, args: Value) -> Value {
+        let reply = self.call(session, tool, args.clone());
+        assert!(reply.ok, "{tool} {args}: {:?}", reply.error);
+        let result = reply.result.unwrap_or_default();
+        assert!(result.get("error").is_none(), "{tool} {args}: {result}");
+        result
+    }
+
+    fn history(&mut self, session: &str, command: &str) -> ToolCallReply {
+        let agent = json!({ "session": session, "kind": "mcp", "client": "claude-code" });
+        self.request(command, json!({ "agent": agent }))
+    }
+
+    /// The agent makes a page and goes there; its id.
+    fn makes_page(&mut self, session: &str, name: &str) -> String {
+        let made = self.ok(session, "page", json!({ "action": "create", "name": name }));
+        self.ok(session, "page", json!({ "action": "switch", "page": name }));
+        made["id"].as_str().expect("an id").to_owned()
+    }
+}
+
+fn the_page_in_front_can_go_and_the_agent_works_on() {
+    let mut desk = Desk::open();
+    window().global::<pairdraw_desktop::Panels>().set_open(true);
+    desk.draws("a", "Kept", 300.0, 200.0);
+
+    // Undoing the step that made it: the page before it is in front again.
+    desk.makes_page("a", "Second");
+    assert_eq!(front_page(), "Second");
+    let undone = desk.history("a", "undo");
+    assert!(undone.ok, "{:?}", undone.error);
+    assert_eq!(front_page(), "Page 1");
+    assert_eq!(page_names(), ["Page 1"]);
+    desk.ok("a", "page", json!({ "action": "list" }));
+    desk.ok("a", "page", json!({ "action": "switch", "page": "Page 1" }));
+    let redone = desk.history("a", "redo");
+    assert!(redone.ok, "{:?}", redone.error);
+    assert_eq!(redone.result.expect("an answer")["applied"], json!(true));
+    assert_eq!(page_names(), ["Page 1", "Second"]);
+    desk.ok("a", "page", json!({ "action": "switch", "page": "Second" }));
+
+    // Another agent deletes it while it is in front.
+    let second = {
+        let app = headless_app().expect("app");
+        let app = app.borrow();
+        app.page_id.to_string()
+    };
+    desk.ok("b", "delete_node", json!({ "id": second }));
+    assert_eq!(front_page(), "Page 1");
+    assert_eq!(page_names(), ["Page 1"]);
+    desk.draws("a", "After", 600.0, 200.0);
+
+    // A person deletes it, and takes back that a page was made.
+    let shell = headless_shell().expect("shell");
+    let third = desk.makes_page("a", "Third");
+    window()
+        .global::<pairdraw_desktop::Panels>()
+        .invoke_delete_page(third.into());
+    assert_eq!(front_page(), "Page 1");
+    desk.draws("a", "Later", 900.0, 200.0);
+    desk.makes_page("a", "Fourth");
+    assert!(shell.borrow_mut().dispatch("edit.undo"));
+    assert_eq!(front_page(), "Page 1");
+    desk.draws("a", "Last", 900.0, 500.0);
+
+    // A split view beside it shows the page as well.
+    let fourth = desk.makes_page("a", "Fourth");
+    let app = headless_app().expect("app");
+    let pane = app.borrow().pane_frames()[0].id.clone();
+    assert!(
+        app.borrow_mut()
+            .split_pane(&pane, pairdraw_desktop::panes::SplitDirection::Horizontal)
+            .expect("splits")
+    );
+    desk.ok("b", "delete_node", json!({ "id": fourth }));
+    assert_eq!(front_page(), "Page 1");
+    assert!(app.borrow_mut().activate_pane(&pane).expect("a pane"));
+    assert_eq!(front_page(), "Page 1");
+
+    assert!(has_layer("Kept") && has_layer("Last"));
+
+    // Even without any page left the next one is where the work goes on.
+    let only = app.borrow().page_id.to_string();
+    drop(app);
+    desk.ok("a", "delete_node", json!({ "id": only }));
+    assert_eq!(page_names(), Vec::<String>::new());
+    let nowhere = json!({ "type": "RECTANGLE", "x": 0, "y": 0, "width": 9, "height": 9 });
+    let reply = desk.call("a", "create_shape", nowhere);
+    assert!(reply.error.is_some(), "{:?}", reply.result);
+    desk.ok("a", "page", json!({ "action": "create", "name": "New" }));
+    assert_eq!(front_page(), "New");
+    desk.draws("a", "On it", 300.0, 200.0);
+}
+
 fn pointers_glide_and_the_layer_is_dashed_until_they_arrive() {
     let mut desk = Desk::open();
     desk.draws("a", "One", 300.0, 200.0);
@@ -849,6 +958,10 @@ fn agents_on_the_canvas() {
         (
             "with_reduced_motion_pointers_are_there_at_once",
             with_reduced_motion_pointers_are_there_at_once,
+        ),
+        (
+            "the_page_in_front_can_go_and_the_agent_works_on",
+            the_page_in_front_can_go_and_the_agent_works_on,
         ),
         (
             "following_keeps_the_agent_in_the_middle_until_the_person_pans",

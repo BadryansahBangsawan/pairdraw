@@ -166,7 +166,8 @@ export component Chip inherits Press {
 }
 
 /// A value along a line. The arrows move it by `step`, with Shift by ten; `changing` says every value on the way,
-/// `settled` the one it was let go at.
+/// `settled` the one it was let go at. A run of arrow keys is settled once, by Enter, by another key or by
+/// leaving, as a drag is by letting go.
 export component Slider inherits Rectangle {
     in property <float> value;
     in property <float> minimum: 0;
@@ -178,6 +179,8 @@ export component Slider inherits Rectangle {
     callback settled(float);
     property <float> part: root.maximum <= root.minimum ? 0 : clamp((root.value - root.minimum) / (root.maximum - root.minimum), 0, 1);
     property <float> pointed;
+    /// Arrow keys have moved it and nothing has settled that yet.
+    property <bool> keyed;
     min-width: 60px;
     height: 20px;
     accessible-role: slider;
@@ -195,17 +198,35 @@ export component Slider inherits Rectangle {
     pure function at(x: length) -> float {
         return root.held(root.minimum + clamp((x - 10px) / max(1px, root.width - 20px), 0, 1) * (root.maximum - root.minimum));
     }
+    function key-to(value: float) {
+        root.pointed = root.held(value);
+        root.keyed = true;
+        root.changing(root.pointed);
+    }
+    function key-by(by: float) { root.key-to((root.keyed ? root.pointed : root.value) + by); }
+    function finish() {
+        if (root.keyed) {
+            root.keyed = false;
+            root.settled(root.pointed);
+        }
+    }
     keys := FocusScope {
         enabled: root.enabled;
         focus-on-click: false;
         key-pressed(event) => {
-            if (event.modifiers.control || event.modifiers.meta || event.modifiers.alt) { return reject; }
-            if (event.text == Key.LeftArrow || event.text == Key.DownArrow) { root.nudge(event.modifiers.shift ? -10 * root.step : -root.step); return accept; }
-            if (event.text == Key.RightArrow || event.text == Key.UpArrow) { root.nudge(event.modifiers.shift ? 10 * root.step : root.step); return accept; }
-            if (event.text == Key.Home) { root.settled(root.minimum); return accept; }
-            if (event.text == Key.End) { root.settled(root.maximum); return accept; }
+            if (event.text == Key.Shift || event.text == Key.ShiftR) { return reject; }
+            if (!event.modifiers.control && !event.modifiers.meta && !event.modifiers.alt) {
+                if (event.text == Key.LeftArrow || event.text == Key.DownArrow) { root.key-by(event.modifiers.shift ? -10 * root.step : -root.step); return accept; }
+                if (event.text == Key.RightArrow || event.text == Key.UpArrow) { root.key-by(event.modifiers.shift ? 10 * root.step : root.step); return accept; }
+                if (event.text == Key.Home) { root.key-to(root.minimum); return accept; }
+                if (event.text == Key.End) { root.key-to(root.maximum); return accept; }
+                if (event.text == Key.Return && root.keyed) { root.finish(); return accept; }
+            }
+            // Any other key, a shortcut such as Undo too, finds the run settled.
+            root.finish();
             reject
         }
+        changed has-focus => { if (!self.has-focus) { root.finish(); } }
     }
     Rectangle { x: 0px; width: 100%; height: 4px; border-radius: self.height / 2; background: Theme.inset; }
     Rectangle { x: 0px; width: knob.x + 10px; height: 4px; border-radius: self.height / 2; background: root.enabled ? Theme.accent : Theme.disabled; }
@@ -227,6 +248,7 @@ export component Slider inherits Rectangle {
                 root.pointed = root.at(self.mouse-x);
                 root.changing(root.pointed);
             } else if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up) {
+                root.keyed = false;
                 root.settled(root.pointed);
             }
         }

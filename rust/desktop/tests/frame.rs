@@ -822,7 +822,10 @@ fn every_tab_is_named_and_can_be_pressed_when_scrolled_away() {
     assert_eq!(front(), Some(0));
     let house = find("Home").expect("Home");
     let at = tabs()[0].absolute_position();
-    assert!(at.x >= house.0 + house.2 && at.y >= 0.0, "scrolled to it: {at:?}");
+    assert!(
+        at.x >= house.0 + house.2 && at.y >= 0.0,
+        "scrolled to it: {at:?}"
+    );
     assert_eq!(tabs().len(), open, "the newest, now away, too");
 }
 
@@ -862,6 +865,32 @@ fn a_typed_zoom_is_kept_by_a_press_beside_its_card() {
     click(100.0, 800.0);
     assert!(!browser.get_toolbar_open(), "the card closed");
     assert_eq!(browser.get_zoom_percent(), 60);
+}
+
+/// A run of arrow keys on a slider is one step of undo, settled by Enter, as a drag is by letting go.
+fn a_run_of_arrows_on_a_slider_is_one_undo_step() {
+    open_with((1440.0, 900.0), LocalStorage::memory());
+    draw("RECTANGLE", (500.0, 300.0), (700.0, 500.0));
+    let radius = |role: AccessibleRole| {
+        let found = ElementHandle::find_by_accessible_label(&*window(), "Radius")
+            .find(|found| found.accessible_role() == Some(role));
+        found.unwrap_or_else(|| panic!("no {role:?} for the radius"))
+    };
+    let value = || radius(AccessibleRole::Slider).accessible_value();
+    assert_eq!(value().as_deref(), Some("0"));
+    // The number stands after the slider in the order of the keyboard.
+    let field = radius(AccessibleRole::Spinbox);
+    let (at, size) = (field.absolute_position(), field.size());
+    click(at.x + size.width / 2.0, at.y + size.height / 2.0);
+    key(Key::Backtab);
+    for _ in 0..3 {
+        key(Key::RightArrow);
+    }
+    assert_eq!(value().as_deref(), Some("3"), "the arrows move it at once");
+    key(Key::Return);
+    dispatch("undo");
+    wait(20);
+    assert_eq!(value().as_deref(), Some("0"), "one step takes the run back");
 }
 
 fn the_selection_bar_stays_off_the_panels() {
@@ -1300,6 +1329,10 @@ fn frame() {
         (
             "a_typed_zoom_is_kept_by_a_press_beside_its_card",
             a_typed_zoom_is_kept_by_a_press_beside_its_card,
+        ),
+        (
+            "a_run_of_arrows_on_a_slider_is_one_undo_step",
+            a_run_of_arrows_on_a_slider_is_one_undo_step,
         ),
         (
             "the_selection_bar_stays_off_the_panels",

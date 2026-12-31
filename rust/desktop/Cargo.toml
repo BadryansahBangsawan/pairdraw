@@ -44,6 +44,11 @@ name = "browser_wry"
 path = "tests/browser_wry.rs"
 harness = false
 
+[[test]]
+name = "appkit"
+path = "tests/appkit.rs"
+harness = false
+
 [features]
 # The interface read from the .slint files at run time (rust/tools/ui-shot.sh); never in a shipped app.
 live = ["pairdraw-desktop-ui/live"]
@@ -162,7 +167,7 @@ objc2 = "0.6.4"
 block2 = "0.6"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSAccessibility", "NSApplication", "NSBitmapImageRep", "NSEvent", "NSGraphics", "NSImage", "NSImageRep", "NSResponder", "NSView", "NSWindow", "NSWorkspace", "objc2-core-foundation"] }
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFCGTypes", "CFDate", "CFRunLoop", "CFString"] }
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSDictionary", "NSError", "NSGeometry", "NSObjCRuntime", "NSString", "NSURL", "objc2-core-foundation"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSDictionary", "NSError", "NSGeometry", "NSNotification", "NSObjCRuntime", "NSOperation", "NSString", "NSURL", "block2", "objc2-core-foundation"] }
 objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std", "WKSnapshotConfiguration", "WKWebView", "block2", "objc2-app-kit", "objc2-core-foundation"] }
 
 [dev-dependencies]

@@ -2,8 +2,9 @@
 //! pointer events into [`super::canvas_input`], the cursor per tool, the keys the canvas
 //! takes itself (Escape, arrows, Delete, Space) and the text field that types into a text layer.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::rc::{Rc, Weak};
 
 use crate::shell::language::{fill as fill_slots, tr};
 use slint::{ComponentHandle as _, SharedString};
@@ -12,8 +13,10 @@ use ui_commands::{NudgeEvent, NudgePreferences, NudgeState, nudge_for_key};
 use super::Shell;
 use super::canvas_input::cursor;
 use super::canvas_input::keys::list_step;
+use super::keys::Held;
 use super::layer_icons::shape_kind_icon;
 use super::panels::sync_rows;
+use super::windows::when_free;
 use crate::{FlyoutRow, Modifiers, PointerKind, ToolButtonData};
 
 /// The tools the canvas input runs.
@@ -299,6 +302,39 @@ pub fn nudge_window_event(
     };
     if ends && let Ok(mut shell) = shell.try_borrow_mut() {
         shell.end_nudges();
+    }
+}
+
+/// Hands the modifiers held on a window to its shell, and that the window lost the focus or went out of sight. On a
+/// Mac AppKit tells these within the call that brings another window forward, such as the built-in browser's, and the
+/// shell can be in the middle of that call.
+pub struct WindowState {
+    shell: Weak<RefCell<Shell>>,
+    /// The last word on them, as a busy shell hears of it later.
+    held: Rc<Cell<Held>>,
+}
+
+impl WindowState {
+    pub fn new(shell: Weak<RefCell<Shell>>) -> Self {
+        Self {
+            shell,
+            held: Rc::default(),
+        }
+    }
+
+    pub fn event(&self, event: &slint::winit_030::winit::event::WindowEvent) {
+        use slint::winit_030::winit::event::WindowEvent;
+        let shell = Weak::clone(&self.shell);
+        match event {
+            WindowEvent::ModifiersChanged(modifiers) => {
+                self.held.set(Held::from_winit(modifiers.state()));
+                let held = Rc::clone(&self.held);
+                when_free(shell, move |shell| shell.follow_modifiers(held.get()));
+            }
+            WindowEvent::Focused(false) => when_free(shell, Shell::window_blur),
+            WindowEvent::Occluded(true) => when_free(shell, Shell::window_hide),
+            _ => {}
+        }
     }
 }
 

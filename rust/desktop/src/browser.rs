@@ -928,7 +928,7 @@ mod macos {
         NSBackingStoreType, NSBitmapImageFileType, NSBitmapImageRep, NSImage, NSView, NSWindow,
         NSWindowStyleMask,
     };
-    use objc2_core_foundation::{CFRunLoop, CGPoint, CGRect, CGSize, kCFRunLoopDefaultMode};
+    use objc2_core_foundation::{CGPoint, CGRect, CGSize};
     use objc2_foundation::{NSData, NSDictionary, NSError, NSString};
     use objc2_web_kit::{WKSnapshotConfiguration, WKWebView};
     use raw_window_handle::{
@@ -950,6 +950,7 @@ mod macos {
         mark_script, page_text_script, picked_selector, read_outcome, read_script,
         read_slot_script, scroll_ok, selector_ok, shot_kind, slot_name, start_script,
     };
+    use crate::run_loop;
 
     struct BrowserWindowHost {
         window: Retained<NSWindow>,
@@ -1148,7 +1149,7 @@ mod macos {
                         if Instant::now() >= deadline {
                             return Err(expired.to_owned());
                         }
-                        pump_run_loop();
+                        run_loop::turn();
                     }
                 }
             }
@@ -1180,7 +1181,7 @@ mod macos {
                     Ok(None) => {
                         let sleep_until = Instant::now() + POLL_PAUSE;
                         while Instant::now() < sleep_until && Instant::now() < deadline {
-                            pump_run_loop();
+                            run_loop::turn();
                         }
                     }
                     Err(err) => break Err(err),
@@ -1342,7 +1343,7 @@ mod macos {
                         if Instant::now() >= deadline {
                             return Err("The snapshot timed out".to_owned());
                         }
-                        pump_run_loop();
+                        run_loop::turn();
                     }
                 }
             }
@@ -1421,7 +1422,7 @@ mod macos {
                         }
                         let pause_until = Instant::now() + POLL_PAUSE;
                         while Instant::now() < pause_until && Instant::now() < deadline {
-                            pump_run_loop();
+                            run_loop::turn();
                         }
                     }
                 }
@@ -1441,7 +1442,7 @@ mod macos {
                         }
                         let pause_until = Instant::now() + POLL_PAUSE;
                         while Instant::now() < pause_until && Instant::now() < deadline {
-                            pump_run_loop();
+                            run_loop::turn();
                         }
                     }
                 }
@@ -1772,19 +1773,10 @@ mod macos {
         }
 
         fn pump(&self) {
-            pump_run_loop();
+            run_loop::turn();
             self.ensure_sync_bounds();
             self.dispatch_events();
             self.dispatch_timers();
-        }
-    }
-
-    fn pump_run_loop() {
-        // SAFETY: called only on the main thread while driving WKWebView callbacks/events.
-        if let Some(mode) = unsafe { kCFRunLoopDefaultMode } {
-            let _ = CFRunLoop::run_in_mode(Some(mode), 0.005, true);
-        } else {
-            std::thread::sleep(Duration::from_millis(5));
         }
     }
 

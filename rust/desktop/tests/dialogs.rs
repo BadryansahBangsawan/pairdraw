@@ -14,7 +14,7 @@ use i_slint_backend_testing::mock_elapsed_time;
 use pairdraw_desktop::mcp::DesktopMcpBridge;
 use pairdraw_desktop::shell::agents::{forget_everyone, set_clock};
 use pairdraw_desktop::shell::dialogs::dialog_open;
-use pairdraw_desktop::shell::{FilePicker, Shell, ToastTone, windows};
+use pairdraw_desktop::shell::{FilePicker, Shell, ToastTone, WindowState, windows};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
     AgentsUi, ContextMenuUi, ExportUi, HomeUi, Paint, Props, U4, Vars, allow_headless_windows,
@@ -24,6 +24,8 @@ use pairdraw_mcp_server::ToolCallRequest;
 use scene_graph::scene::variables::VarType;
 use serde_json::{Value, json};
 use slint::ComponentHandle as _;
+use slint::winit_030::winit::event::WindowEvent;
+use slint::winit_030::winit::keyboard::ModifiersState;
 use ui_theme::theme::AppTheme;
 
 const SAVE: i32 = 0;
@@ -461,6 +463,30 @@ fn a_timer_that_finds_the_shell_busy_comes_again() {
     assert_eq!(toasts(), 0);
 }
 
+/// On a Mac the window hears that it lost the focus within the call that opened the browser's, with its shell busy.
+fn a_window_that_loses_the_focus_to_the_browser_waits_for_its_shell() {
+    let desk = Desk::open("focus");
+    let path = desk.picks("kept.fig");
+    run("save");
+    assert_eq!(desk.answered().len(), 1);
+    let (app, shell) = (headless_app().expect("app"), shell());
+    let state = WindowState::new(Rc::downgrade(&shell));
+    let before = std::fs::read(&path).expect("saved");
+    app.borrow_mut()
+        .add_rectangle(0.0, 0.0, 50.0, 50.0)
+        .expect("a layer");
+    let held = |keys: ModifiersState| WindowEvent::ModifiersChanged(keys.into());
+    let busy = shell.borrow_mut();
+    state.event(&held(ModifiersState::SHIFT));
+    state.event(&held(ModifiersState::empty()));
+    state.event(&WindowEvent::Focused(false));
+    state.event(&WindowEvent::Occluded(true));
+    drop(busy);
+    mock_elapsed_time(Duration::from_millis(60));
+    assert!(!app.borrow().has_unsaved_changes(), "it saves then");
+    assert_ne!(before, std::fs::read(&path).expect("saved again"));
+}
+
 #[test]
 fn dialogs() {
     every_dialog_opens_with_nothing_borrowed();
@@ -474,4 +500,5 @@ fn dialogs() {
     home_asks_with_nothing_borrowed();
     tokens_are_pushed_to_a_copy();
     a_timer_that_finds_the_shell_busy_comes_again();
+    a_window_that_loses_the_focus_to_the_browser_waits_for_its_shell();
 }

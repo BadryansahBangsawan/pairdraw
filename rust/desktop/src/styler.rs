@@ -115,7 +115,7 @@ mod macos {
     use objc2::rc::Retained;
     use objc2::{MainThreadMarker, MainThreadOnly as _};
     use objc2_app_kit::{NSBackingStoreType, NSView, NSWindow, NSWindowStyleMask};
-    use objc2_core_foundation::{CFRunLoop, CGPoint, CGRect, CGSize, kCFRunLoopDefaultMode};
+    use objc2_core_foundation::{CGPoint, CGRect, CGSize};
     use raw_window_handle::{
         AppKitWindowHandle, HandleError, HasWindowHandle, RawWindowHandle, WindowHandle,
     };
@@ -123,6 +123,7 @@ mod macos {
     use wry::{WebView, WebViewBuilder};
 
     use super::{STYLER_TIMEOUT, StylerError, StylerOutput};
+    use crate::run_loop;
 
     const STYLER_BUNDLE_JS: &str = include_str!("../assets/styler.bundle.js");
 
@@ -171,15 +172,6 @@ window.cancelAnimationFrame = function(id) {{ clearTimeout(id); }};\
         )
     }
 
-    fn pump_once() {
-        // Safety: called only on the main thread while waiting for a WKWebView IPC reply.
-        if let Some(mode) = unsafe { kCFRunLoopDefaultMode } {
-            let _ = CFRunLoop::run_in_mode(Some(mode), 0.005, true);
-        } else {
-            std::thread::sleep(Duration::from_millis(5));
-        }
-    }
-
     fn wait_for_response(
         responses: &Rc<RefCell<HashMap<u64, String>>>,
         id: u64,
@@ -200,7 +192,7 @@ window.cancelAnimationFrame = function(id) {{ clearTimeout(id); }};\
                     ),
                 });
             }
-            pump_once();
+            run_loop::turn();
         }
     }
 

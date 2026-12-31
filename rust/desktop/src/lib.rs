@@ -30,6 +30,8 @@ mod reach;
 pub mod render;
 #[cfg(target_os = "macos")]
 pub mod reopen;
+#[cfg(target_os = "macos")]
+mod run_loop;
 pub mod services;
 pub mod shell;
 pub mod shot_labels;

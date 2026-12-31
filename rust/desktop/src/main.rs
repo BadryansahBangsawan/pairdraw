@@ -2821,6 +2821,7 @@ fn build_gui_window(
         let shell = Rc::downgrade(&shell);
         let label = label.to_owned();
         let drag = file_drag::FileDrag::new(ui.as_weak(), std::rc::Weak::clone(&shell));
+        let state = shell::WindowState::new(std::rc::Weak::clone(&shell));
         ui.window().on_winit_window_event(move |_, event| {
             if let Some(shell) = shell.upgrade() {
                 shell::nudge_window_event(&shell, event);
@@ -2846,28 +2847,12 @@ fn build_gui_window(
                     });
                 }
             }
-            if let winit::event::WindowEvent::ModifiersChanged(modifiers) = event
-                && let Some(shell) = shell.upgrade()
-            {
-                shell
-                    .borrow_mut()
-                    .follow_modifiers(shell::keys::Held::from_winit(modifiers.state()));
-            }
+            state.event(event);
             if let winit::event::WindowEvent::KeyboardInput { event, .. } = event
                 && let (Some(ui), Some(shell)) = (ui_weak.upgrade(), shell.upgrade())
                 && shell::keys::before_key(&ui, &shell, &shell::keys::KeyInput::from_winit(event))
             {
                 return EventResult::PreventDefault;
-            }
-            if let winit::event::WindowEvent::Focused(false) = event
-                && let Some(shell) = shell.upgrade()
-            {
-                shell.borrow_mut().window_blur();
-            }
-            if let winit::event::WindowEvent::Occluded(true) = event
-                && let Some(shell) = shell.upgrade()
-            {
-                shell.borrow_mut().window_hide();
             }
             // An input method composing into a text layer: the canvas shows the composition
             // inline, as TS does, instead of the hidden field.

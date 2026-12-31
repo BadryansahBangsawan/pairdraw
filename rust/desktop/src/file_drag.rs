@@ -50,11 +50,10 @@ impl FileDrag {
             winit::event::WindowEvent::HoveredFileCancelled => {
                 self.looking.stop();
                 *self.files.borrow_mut() = Files::default();
-                if let Some(shell) = self.shell.upgrade() {
-                    let mut shell = shell.borrow_mut();
+                when_free(Weak::clone(&self.shell), |shell| {
                     shell.files_drag_ended();
                     shell.canvas_files_drag_ended();
-                }
+                });
             }
             winit::event::WindowEvent::DroppedFile(path) => {
                 self.looking.stop();

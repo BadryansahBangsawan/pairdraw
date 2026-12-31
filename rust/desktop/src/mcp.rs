@@ -258,11 +258,11 @@ impl Default for DesktopMcpBridge {
 }
 
 /// `stepHistory(target, direction)` (`bridge/app-handlers.ts`): the history is shared with the
-/// person in the editor, so an agent steps only through its own changes, and only while they are
-/// on top.
-fn step_history(app: &mut crate::App, redo: bool) -> LiveCallResult {
+/// person in the editor, so an agent steps only through its own changes, past those of other
+/// agents and never past the person's.
+fn step_history(app: &mut crate::App, session: &str, redo: bool) -> LiveCallResult {
     let page = app.page_id.clone();
-    let reply = stepped(app, redo);
+    let reply = stepped(app, session, redo);
     let edited = reply
         .result
         .as_ref()
@@ -317,53 +317,63 @@ fn same_file(a: &str, b: &str) -> bool {
     a == b || std::fs::canonicalize(a).is_ok_and(|a| std::fs::canonicalize(b).is_ok_and(|b| a == b))
 }
 
-fn stepped(app: &mut crate::App, redo: bool) -> ToolCallReply {
+fn stepped(app: &mut crate::App, session: &str, redo: bool) -> ToolCallReply {
     if app.path_open() {
         return ToolCallReply::err(
             "The document is in vector edit mode; finish editing in the app first",
         );
     }
     let crate::App {
-        document, editor, ..
+        document,
+        editor,
+        agents,
+        ..
     } = app;
     if let Err(error) = editor.flush_nudge(document.graph_mut()) {
         return ToolCallReply::err(error);
     }
-    let undo = &editor.undo;
-    let (available, label) = if redo {
-        (undo.can_redo(), undo.redo_label())
-    } else {
-        (undo.can_undo(), undo.undo_label())
-    };
-    if !available {
-        return ToolCallReply::ok(json!({ "applied": false, "label": null }));
-    }
-    let label = label.map(|label| label.spelled()).unwrap_or_default();
-    if !label.starts_with("Agent: ") {
-        let (change, direction) = if redo {
-            ("last undone change", "redo")
-        } else {
-            ("last change", "undo")
-        };
-        let named = if label.is_empty() {
-            String::new()
-        } else {
-            format!(" (\"{label}\")")
-        };
-        return ToolCallReply::err(format!(
-            "The {change}{named} was made in the editor, not through automation; {direction} it there"
-        ));
-    }
     let _ = editor.follow_edits(document.graph_mut());
-    if let Err(error) = editor.undo_or_redo(document.graph_mut(), redo) {
-        return ToolCallReply::err(error);
-    }
+    let (log, history) = (&mut agents.log, &mut agents.history);
+    let stepped = if redo {
+        history.redo(log, editor, document.graph_mut(), session)
+    } else {
+        history.undo(log, editor, document.graph_mut(), session)
+    };
+    let stepped = match stepped {
+        Ok(stepped) => stepped,
+        Err(error) => return ToolCallReply::err(error),
+    };
+    let Some(label) = stepped.label else {
+        return ToolCallReply::ok(json!({ "applied": false, "label": null }));
+    };
     app.follow_edit();
     app.follow_page();
     app.sync_view();
     app.dirty = true;
     let _ = app.render.prepare(app.document.graph(), &app.page_id);
-    ToolCallReply::ok(json!({ "applied": true, "label": label }))
+    let mut answer = json!({ "applied": true, "label": label });
+    if !stepped.kept.is_empty() {
+        let kept: Vec<Value> = stepped.kept.iter().map(kept_json).collect();
+        answer["kept"] = Value::Array(kept);
+    }
+    ToolCallReply::ok(answer)
+}
+
+/// Something others changed since, which a step through the history left as it is.
+fn kept_json(kept: &app_agent_steps::Kept) -> Value {
+    use app_agent_steps::{By, What};
+    let what = match kept.what {
+        What::Layer => "the layer",
+        What::Property(name) => name,
+        What::Place => "its place",
+        What::Deleted => "deleted",
+        What::Variable => "the variable",
+    };
+    let by = match kept.by {
+        By::Person => "the person",
+        By::Agent(_) => "another agent",
+    };
+    json!({ "id": kept.id.spelled(), "name": kept.name, "what": what, "changed_by": by })
 }
 
 /// The line of `list_documents` for a document whose file is still being read; its pages are not known yet.
@@ -1146,6 +1156,8 @@ impl DesktopMcpBridge {
             Some(agent) => (Some(agent.session), agent.client.as_deref() == Some("CLI")),
             None => (None, false),
         };
+        // Callers without a name step through the history as one, as those of the command line do.
+        let history_session = session_id.clone().unwrap_or_else(|| "anonymous".to_owned());
         let selection_only = pairdraw_mcp_host::shares_only_selection(&route_args);
         // The shared selection is the one in front, whatever the session worked on before.
         let session_id = session_id.filter(|_| !selection_only);
@@ -1256,6 +1268,7 @@ impl DesktopMcpBridge {
             return ToolCallReply::err(error);
         }
         let undo_before = crate::shell::agents::before_call(&mut app_rc.borrow_mut());
+        let newest_before = app_rc.borrow().editor.undo.last_id();
         let call_result = if is_browser_tool {
             let edited_flag = Arc::new(AtomicBool::new(false));
             let mut target_json = self.target_json(shell, &target_tab_id);
@@ -1291,7 +1304,11 @@ impl DesktopMcpBridge {
             }
             res
         } else if matches!(req.command.as_str(), "undo" | "redo") {
-            step_history(&mut app_rc.borrow_mut(), req.command == "redo")
+            step_history(
+                &mut app_rc.borrow_mut(),
+                &history_session,
+                req.command == "redo",
+            )
         } else if reads_document {
             let mut args = route_args.clone();
             args.remove("document_id");
@@ -1384,6 +1401,12 @@ impl DesktopMcpBridge {
             res
         };
 
+        if !matches!(req.command.as_str(), "undo" | "redo") {
+            let app = &mut *app_rc.borrow_mut();
+            app.agents
+                .history
+                .made(&history_session, &app.editor, newest_before);
+        }
         let failed = pairdraw_mcp_host::reply_call_failed(&call_result.reply);
         shell.agent_worked(&app_rc, &target_tab_id, &call_result.reply, undo_before);
         if opened_for_call && failed {

@@ -352,12 +352,166 @@ fn the_page_in_front_can_go_and_the_agent_works_on() {
     desk.draws("a", "On it", 300.0, 200.0);
 }
 
+fn opacity(id: &str) -> f64 {
+    let app = headless_app().expect("app");
+    let app = app.borrow();
+    let node = app.graph().node(&scene_graph::types::JsString::from(id));
+    let opacity = node.and_then(|node| node.opacity.value().copied());
+    opacity.expect("an opacity")
+}
+
 /// The person draws a rectangle.
 fn person_draws(x: f64) {
     let app = headless_app().expect("app");
     app.borrow_mut()
         .add_rectangle(x, 700.0, 40.0, 40.0)
         .expect("draws");
+}
+
+fn layer_count() -> usize {
+    headless_app().expect("app").borrow().graph().nodes().len()
+}
+
+impl Desk {
+    /// Steps through the history and says whether anything happened.
+    fn steps(&mut self, session: &str, command: &str) -> bool {
+        let reply = self.history(session, command);
+        assert!(reply.ok, "{command} of {session}: {:?}", reply.error);
+        reply.result.expect("an answer")["applied"] == json!(true)
+    }
+
+    /// A step through the history that is refused, and changes nothing.
+    fn refused(&mut self, session: &str, command: &str) -> String {
+        let before = layer_count();
+        let reply = self.history(session, command);
+        assert!(!reply.ok, "{command} of {session}: {:?}", reply.result);
+        assert_eq!(layer_count(), before);
+        reply.error.unwrap_or_default()
+    }
+}
+
+fn undo_and_redo_touch_only_the_steps_of_the_session() {
+    let mut desk = Desk::open();
+    desk.draws("a", "Alpha", 300.0, 200.0);
+    desk.draws("b", "Beta", 600.0, 200.0);
+    assert!(desk.steps("a", "undo"));
+    assert!(!has_layer("Alpha") && has_layer("Beta"), "b's work stays");
+    assert!(desk.steps("a", "redo"));
+    assert!(has_layer("Alpha") && has_layer("Beta"));
+    assert!(!desk.steps("a", "redo"), "once is enough");
+    assert!(desk.steps("b", "undo"));
+    assert!(has_layer("Alpha") && !has_layer("Beta"));
+    assert!(!desk.steps("b", "undo"), "b did nothing else");
+    assert!(desk.steps("a", "undo"));
+    assert!(!has_layer("Alpha"));
+    // What each took back comes back to each, whoever stepped last.
+    assert!(desk.steps("b", "redo"));
+    assert!(!has_layer("Alpha") && has_layer("Beta"));
+    assert!(desk.steps("a", "redo"));
+    assert!(has_layer("Alpha") && has_layer("Beta"));
+
+    // A page of one, with work of the other after it.
+    let page = desk.makes_page("a", "Second");
+    let first = {
+        let app = headless_app().expect("app");
+        let app = app.borrow();
+        app.graph().get_pages(false)[0].to_string()
+    };
+    let agent = json!({ "session": "b", "kind": "mcp", "client": "claude-code" });
+    let args = json!({ "jsx": "<Frame name=\"Aside\" w={50} h={50} />" });
+    let request = json!({ "name": "render", "args": args, "page_id": first, "agent": agent });
+    let drawn = desk.request("tool", request);
+    assert!(drawn.ok, "{:?}", drawn.error);
+    assert!(desk.steps("a", "undo"));
+    assert_eq!(front_page(), "Page 1");
+    assert!(has_layer("Aside"));
+    assert!(desk.steps("a", "redo"));
+    desk.ok("a", "page", json!({ "action": "switch", "page": page }));
+    assert!(desk.steps("a", "undo"));
+
+    // One changes what the other made: it stays as it is, and is named.
+    let card = desk.draws("a", "Card", 900.0, 200.0);
+    desk.ok("b", "update_node", json!({ "id": card, "opacity": 0.5 }));
+    let said = desk.refused("a", "undo");
+    assert!(said.contains("another agent"), "{said}");
+    assert_eq!(opacity(&card), 0.5);
+    assert!(desk.steps("b", "undo"));
+    assert_eq!(opacity(&card), 1.0);
+    desk.ok(
+        "a",
+        "update_node",
+        json!({ "id": card, "opacity": 0.7, "name": "Named" }),
+    );
+    desk.ok("b", "update_node", json!({ "id": card, "opacity": 0.5 }));
+    let half = desk.history("a", "undo").result.expect("an answer");
+    assert_eq!(half["applied"], json!(true));
+    assert_eq!(half["kept"][0]["id"], json!(card), "{half}");
+    assert!(has_layer("Card") && !has_layer("Named"));
+    assert_eq!(opacity(&card), 0.5);
+}
+
+fn no_agent_steps_through_the_work_of_the_person() {
+    let mut desk = Desk::open();
+    let shell = headless_shell().expect("shell");
+    desk.draws("a", "Alpha", 300.0, 200.0);
+    person_draws(300.0);
+    for session in ["a", "b"] {
+        let said = desk.refused(session, "undo");
+        assert!(said.contains("was made in the editor"), "{said}");
+    }
+    // Neither below what another agent did after it.
+    desk.draws("b", "Beta", 600.0, 200.0);
+    let said = desk.refused("a", "undo");
+    assert!(said.contains("was made in the editor"), "{said}");
+    assert!(desk.steps("b", "undo"));
+    assert!(has_layer("Alpha") && !has_layer("Beta"));
+
+    // Its own change that the person undid is the agent's to redo, and no other.
+    assert!(shell.borrow_mut().dispatch("edit.undo"));
+    assert!(shell.borrow_mut().dispatch("edit.undo"));
+    assert!(!has_layer("Alpha"));
+    assert!(desk.steps("a", "redo"));
+    assert!(has_layer("Alpha"));
+    let said = desk.refused("a", "redo");
+    assert!(said.contains("was made in the editor"), "{said}");
+    assert!(shell.borrow_mut().dispatch("edit.undo"));
+    desk.draws("b", "Gamma", 600.0, 500.0);
+    assert!(!desk.steps("a", "undo"));
+    assert!(!desk.steps("a", "redo"));
+    assert!(!has_layer("Alpha") && has_layer("Gamma"));
+
+    // After the person went on, there is nothing to redo.
+    assert!(desk.steps("b", "undo"));
+    person_draws(900.0);
+    assert!(!desk.steps("b", "redo"));
+    assert!(!has_layer("Gamma"));
+}
+
+fn the_command_line_steps_through_its_own_changes() {
+    let mut desk = Desk::open();
+    let agent = json!({ "session": "cli", "kind": "mcp", "client": "CLI" });
+    let cli = |desk: &mut Desk, name: Option<&str>, command: &str| {
+        let mut args = json!({ "agent": agent });
+        if let Some(name) = name {
+            args["name"] = json!("render");
+            args["args"] = json!({ "jsx": format!("<Frame name=\"{name}\" w={{50}} h={{50}} />") });
+        }
+        desk.request(command, args)
+    };
+    assert!(cli(&mut desk, Some("Typed"), "tool").ok);
+    let undone = cli(&mut desk, None, "undo");
+    assert_eq!(undone.result.expect("an answer")["applied"], json!(true));
+    assert!(!has_layer("Typed"));
+    let redone = cli(&mut desk, None, "redo");
+    assert_eq!(redone.result.expect("an answer")["applied"], json!(true));
+    assert!(has_layer("Typed"));
+    desk.draws("a", "Alpha", 300.0, 200.0);
+    let refused = cli(&mut desk, None, "undo");
+    assert!(!refused.ok, "{:?}", refused.result);
+    assert!(has_layer("Alpha") && has_layer("Typed"));
+    assert!(desk.steps("a", "undo"));
+    assert!(!desk.steps("a", "undo"));
+    assert!(has_layer("Typed"));
 }
 
 fn a_page_of_the_app_itself_is_not_switched_to() {
@@ -1093,6 +1247,18 @@ fn agents_on_the_canvas() {
         (
             "the_page_in_front_can_go_and_the_agent_works_on",
             the_page_in_front_can_go_and_the_agent_works_on,
+        ),
+        (
+            "undo_and_redo_touch_only_the_steps_of_the_session",
+            undo_and_redo_touch_only_the_steps_of_the_session,
+        ),
+        (
+            "no_agent_steps_through_the_work_of_the_person",
+            no_agent_steps_through_the_work_of_the_person,
+        ),
+        (
+            "the_command_line_steps_through_its_own_changes",
+            the_command_line_steps_through_its_own_changes,
         ),
         (
             "a_page_of_the_app_itself_is_not_switched_to",

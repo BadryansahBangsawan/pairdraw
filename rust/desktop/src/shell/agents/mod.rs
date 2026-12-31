@@ -17,7 +17,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::time::Instant;
 
-use app_agent_steps::{Call, StepLog};
+use app_agent_steps::{Call, History, StepLog};
 use app_presence::agents::{Agents, State};
 use app_presence::follow::Follow;
 use app_presence::stage::Stage;
@@ -73,6 +73,7 @@ const TODAY_KEY: &str = "pairdraw:agents:today";
 #[derive(Default)]
 pub struct DocAgents {
     pub log: StepLog,
+    pub history: History,
     follow: Follow,
     stage: Stage,
     spots: Vec<canvas::Spot>,

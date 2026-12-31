@@ -159,7 +159,6 @@ pub fn undo_steps(
     ids: &[u64],
     label: &str,
 ) -> Result<Undone, String> {
-    log.begin(g);
     let mut steps: Vec<u64> = ids
         .iter()
         .copied()
@@ -170,6 +169,46 @@ pub fn undo_steps(
         .collect();
     steps.sort_unstable_by(|a, b| b.cmp(a));
     steps.dedup();
+    let (undone, entry) = change_back(log, editor, g, &steps, label, false)?;
+    for id in &steps {
+        if let (Some(step), Some(_)) = (log.step_mut(*id), entry) {
+            step.taken_back = entry;
+        }
+    }
+    Ok(undone)
+}
+
+/// Does what the step `id` did again, as one undo step named `label`, after it was undone or taken back. What
+/// somebody changed since stays, as in [`undo_steps`].
+pub fn redo_step(
+    log: &mut StepLog,
+    editor: &mut Editor,
+    g: &mut Graph,
+    id: u64,
+    label: &str,
+) -> Result<Undone, String> {
+    if !log.step(id).is_some_and(|step| step.is_undone(editor)) {
+        return Ok(Undone::default());
+    }
+    let (redone, entry) = change_back(log, editor, g, &[id], label, true)?;
+    if let (Some(step), Some(_)) = (log.step_mut(id), entry) {
+        step.entry = entry;
+        step.taken_back = None;
+    }
+    Ok(redone)
+}
+
+/// Undoes the `steps`, newest first, or does them again: a step again is the way back from its undo. The answer has
+/// the history entry it made.
+fn change_back(
+    log: &mut StepLog,
+    editor: &mut Editor,
+    g: &mut Graph,
+    steps: &[u64],
+    label: &str,
+    again: bool,
+) -> Result<(Undone, Option<u64>), String> {
+    log.begin(g);
 
     let mut paper = Paper {
         g,
@@ -178,15 +217,17 @@ pub fn undo_steps(
     let mut variables: Option<Tables> = None;
     let mut comments = None;
     let mut kept = Vec::new();
-    for id in &steps {
+    for id in steps {
         let Some(step) = log.step(*id) else { continue };
+        let turned = again.then(|| step.delta.turned());
+        let delta = turned.as_ref().unwrap_or(&step.delta);
         let mut left = Left::default();
-        if let Some((before, after)) = comment_change(g, &step.delta) {
+        if let Some((before, after)) = comment_change(g, delta) {
             let now = comments.unwrap_or_else(|| g.comment_threads());
             comments = Some(put_back_comments(&now, &after, &before));
         }
-        take_back(&mut paper, &step.delta, &mut left);
-        if let Some((before, after)) = &step.delta.variables {
+        take_back(&mut paper, delta, &mut left);
+        if let Some((before, after)) = &delta.variables {
             let now = variables.as_ref().unwrap_or_else(|| g.vars());
             let (tables, stayed) = now.without_change(before, after);
             variables = Some(tables);
@@ -196,8 +237,7 @@ pub fn undo_steps(
         for (layer, what) in left.0 {
             let name = match what {
                 What::Variable => variable_name(g.vars(), &layer),
-                What::Deleted => step
-                    .delta
+                What::Deleted => delta
                     .layers
                     .iter()
                     .find(|one| one.id == layer)
@@ -206,7 +246,7 @@ pub fn undo_steps(
                 _ => paper.get(&layer).map(name).unwrap_or_default(),
             };
             let one = Kept {
-                by: who_changed(log, *id, &steps, &layer, &what),
+                by: who_changed(log, *id, steps, &layer, &what),
                 id: layer,
                 name,
                 what,
@@ -241,15 +281,8 @@ pub fn undo_steps(
     let changed = editor
         .make_change(g, label, &change, variables.as_ref(), comments.as_deref())
         .map_err(|error| format!("{error:?}"))?;
-    if changed {
-        let entry = editor.undo.peek_undo(0.0).map(|entry| entry.id);
-        for id in &steps {
-            if let Some(step) = log.step_mut(*id) {
-                step.taken_back = entry;
-            }
-        }
-    }
-    Ok(Undone { changed, kept })
+    let entry = changed.then(|| editor.undo.peek_undo(0.0).map(|entry| entry.id));
+    Ok((Undone { changed, kept }, entry.flatten()))
 }
 
 /// The comment threads before and after a step that wrote in them.

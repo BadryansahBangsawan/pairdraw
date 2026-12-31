@@ -8,6 +8,8 @@
 //!   ([`Graph::take_source_marks`]); the caller passes them to [`UndoManager::record`].
 //! - `onChange` is counted ([`UndoManager::changes`]).
 
+use std::collections::HashSet;
+
 use super::Graph;
 use crate::types::JsString;
 
@@ -75,6 +77,8 @@ pub struct UndoManager<S> {
     marks: bool,
     changes: u64,
     next_id: u64,
+    /// The entries that were undone when a new one took their way back.
+    dropped: HashSet<u64>,
 }
 
 impl<S: Clone> UndoManager<S> {
@@ -91,6 +95,7 @@ impl<S: Clone> UndoManager<S> {
             marks,
             changes: 0,
             next_id: 0,
+            dropped: HashSet::new(),
         }
     }
 
@@ -381,6 +386,16 @@ impl<S: Clone> UndoManager<S> {
             .then_some(EntryState::Undone)
     }
 
+    /// Whether the entry was undone when a newer one was pushed: what it did is out of the document for good.
+    pub fn was_dropped(&self, id: u64) -> bool {
+        self.dropped.contains(&id)
+    }
+
+    /// The id of the newest entry made so far; later ones have a greater one.
+    pub fn last_id(&self) -> u64 {
+        self.next_id
+    }
+
     /// `undoLabel` (undo.ts:339).
     pub fn undo_label(&self) -> Option<&JsString> {
         self.undo_stack.last().map(|e| &e.label)
@@ -423,7 +438,8 @@ impl<S: Clone> UndoManager<S> {
         } else {
             self.undo_stack.push(entry);
         }
-        self.redo_stack.clear();
+        self.dropped
+            .extend(self.redo_stack.drain(..).map(|entry| entry.id));
         if self.limit.is_finite() && self.limit > 0.0 {
             let overflow = self.undo_stack.len() as f64 - self.limit;
             if overflow > 0.0 {

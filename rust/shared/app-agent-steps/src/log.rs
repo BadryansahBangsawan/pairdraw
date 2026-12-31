@@ -32,6 +32,22 @@ pub(crate) struct Delta {
 }
 
 impl Delta {
+    /// The change the other way round.
+    pub(crate) fn turned(&self) -> Self {
+        let layers = self.layers.iter();
+        Delta {
+            layers: layers
+                .map(|one| LayerChange {
+                    id: one.id.clone(),
+                    before: one.after.clone(),
+                    after: one.before.clone(),
+                })
+                .collect(),
+            variables: (self.variables.as_ref())
+                .map(|(before, after)| (Rc::clone(after), Rc::clone(before))),
+        }
+    }
+
     fn is_empty(&self) -> bool {
         self.layers.is_empty() && self.variables.is_none()
     }
@@ -79,7 +95,7 @@ pub struct Step {
     pub changed: bool,
     pub(crate) delta: Delta,
     /// Its entry in the document's undo history.
-    entry: Option<u64>,
+    pub(crate) entry: Option<u64>,
     /// The entry of the undo that took it back on its own.
     pub(crate) taken_back: Option<u64>,
 }
@@ -126,9 +142,12 @@ impl Step {
     /// Whether its work is out of the document now: taken back on its own, or undone in the
     /// document's history.
     pub fn is_undone(&self, editor: &Editor) -> bool {
-        let state = |entry: Option<u64>| entry.map(|entry| editor.undo.state_of(entry));
-        state(self.entry) == Some(Some(EntryState::Undone))
-            || state(self.taken_back).is_some_and(|state| state != Some(EntryState::Undone))
+        // An entry nobody can find any more is past the end of the history, unless it was undone then.
+        let undone = |entry: u64| {
+            editor.undo.state_of(entry) == Some(EntryState::Undone)
+                || editor.undo.was_dropped(entry)
+        };
+        self.entry.is_some_and(undone) || self.taken_back.is_some_and(|entry| !undone(entry))
     }
 }
 

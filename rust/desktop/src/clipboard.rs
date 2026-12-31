@@ -45,6 +45,11 @@ use crate::shell::language::fill;
 pub trait DesktopOsClipboard: OsClipboard {
     /// `extractImageFilesFromClipboard`: raster images, the files copied in a file manager first.
     fn read_images(&mut self) -> Vec<PlacedFile>;
+
+    /// `clipboardData.getData('text/html')`: any HTML, also the kind a paste only takes as layers.
+    fn read_html(&mut self) -> Option<String> {
+        None
+    }
 }
 
 /// Concrete `OsClipboard` backed by `clipboard-rs` on the OS pasteboard.
@@ -125,6 +130,15 @@ impl OsClipboard for SystemOsClipboard {
 }
 
 impl DesktopOsClipboard for SystemOsClipboard {
+    fn read_html(&mut self) -> Option<String> {
+        use clipboard_rs::{Clipboard, ContentFormat};
+        let ctx = self.context().ok()?;
+        if !ctx.has(ContentFormat::Html) {
+            return None;
+        }
+        ctx.get_html().ok().filter(|html| !html.is_empty())
+    }
+
     fn read_images(&mut self) -> Vec<PlacedFile> {
         use clipboard_rs::common::RustImage;
         use clipboard_rs::{Clipboard, ContentFormat};
@@ -210,6 +224,10 @@ impl OsClipboard for MemoryOsClipboard {
 }
 
 impl DesktopOsClipboard for MemoryOsClipboard {
+    fn read_html(&mut self) -> Option<String> {
+        self.html.clone().filter(|html| !html.is_empty())
+    }
+
     fn read_images(&mut self) -> Vec<PlacedFile> {
         self.image
             .iter()
@@ -1353,6 +1371,34 @@ fn tell_problem(clipboard: &mut DesktopClipboard, notices: &mut CollectingNotice
             notices.notice(notice);
         }
     }
+}
+
+/// The HTML branch of the app's paste event (`shell/keyboard/clipboard.ts`): a fragment of a web
+/// page or another app becomes styled layers. `None` leaves the paste to the clipboard's text:
+/// there is no such HTML, it draws nothing, it holds layers, or the text makes layers itself.
+pub fn run_paste_web_html(
+    app: &mut App,
+    clipboard: &mut DesktopClipboard,
+    os: &mut dyn DesktopOsClipboard,
+) -> Option<ClipboardCommandOutcome> {
+    let html = os.read_html()?;
+    let text = os.read_text().ok().flatten();
+    if app_clipboard::is_design_clipboard_html(&html)
+        || text.as_deref().is_some_and(app_clipboard::is_layer_text)
+    {
+        return None;
+    }
+    let mut web = WebCaptureSupport;
+    let mut notices = CollectingNoticeSink::default();
+    clipboard.problem = None;
+    let mut host = DesktopClipboardHost { app, clipboard };
+    let drawn =
+        app_clipboard::paste_web_clipboard_html(&mut host, &mut web, &mut notices, &html, None);
+    if !drawn {
+        return None;
+    }
+    tell_problem(clipboard, &mut notices);
+    Some((None, notices.notices))
 }
 
 /// `pasteClipboardToReplace(store)`: the clipboard's layers take the selection's place.

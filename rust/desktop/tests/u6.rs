@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use app_clipboard::{ClipboardCommand, WebClipboardSupport};
-use pairdraw_desktop::clipboard::WebCaptureSupport;
+use pairdraw_desktop::clipboard::{MemoryOsClipboard, WebCaptureSupport};
 use pairdraw_desktop::export::{
     ExportRequestOptions, ExportTarget, HtmlExportSettings, export_file_name, format_maps_to_srgb,
     format_supports_quality, format_supports_scale,
@@ -14,6 +14,7 @@ use pairdraw_desktop::{
     Modifiers, Paint, Panels, PointerKind, headless_app, headless_shell, headless_window,
     open_headless_session, storage::LocalStorage,
 };
+use scene_graph::types::{JsString, NodeType};
 use slint::{ComponentHandle as _, Model as _};
 use ui_theme::theme::AppTheme;
 
@@ -209,6 +210,8 @@ fn clipboard_copy_paste_between_documents_and_html_jsx() {
         "expected html paste to add nodes ({nodes_before_html} -> {nodes_after_html})"
     );
 
+    paste_takes_web_html_as_layers();
+
     // Web capture support adapter handles plain/invalid/empty HTML cleanly.
     let mut web = WebCaptureSupport;
     assert_eq!(
@@ -220,6 +223,59 @@ fn clipboard_copy_paste_between_documents_and_html_jsx() {
             .expect("style_html")
             .is_none()
     );
+}
+
+/// Paste with HTML of a web page or a spreadsheet on the system clipboard, as a browser writes it
+/// beside the plain text, makes layers; Paste here and HTML that draws nothing take the text.
+fn paste_takes_web_html_as_layers() {
+    let shell = headless_shell().expect("shell");
+    let paste = |html: &str, text: &str, at: Option<app_clipboard::Vector>| {
+        shell.borrow_mut().dispatch("new");
+        let mut os = MemoryOsClipboard::new();
+        (os.html, os.text) = (Some(html.to_owned()), Some(text.to_owned()));
+        shell.borrow_mut().u6.os_clipboard = Box::new(os);
+        assert!(
+            shell
+                .borrow_mut()
+                .run_clipboard(ClipboardCommand::Paste, at)
+        );
+        let app = headless_app().expect("app");
+        let app = app.borrow();
+        let graph = app.document.graph();
+        let layers: Vec<_> = graph
+            .nodes()
+            .filter(|node| (node.type_.value()).is_some_and(|kind| *kind != NodeType::Canvas))
+            .collect();
+        let texts: Vec<String> = layers
+            .iter()
+            .filter_map(|node| node.text.value().map(JsString::spelled))
+            .filter(|text| !text.is_empty())
+            .collect();
+        (layers.len(), texts)
+    };
+    let web = r#"<meta charset="utf-8"><h1 style="color: rgb(10, 20, 30)">Title</h1><p>Body <b>bold</b></p>"#;
+    let (layers, texts) = paste(web, "Title\nBody bold", None);
+    assert!(layers >= 2, "{layers} {texts:?}");
+    assert!(texts.iter().any(|text| text == "Title"), "{texts:?}");
+
+    let table = "<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>";
+    let (layers, texts) = paste(table, "a\tb\nc\td", None);
+    assert!(layers > 4 && texts.len() == 4, "{layers} {texts:?}");
+
+    let (layers, texts) = paste(
+        web,
+        "Title\nBody bold",
+        Some(app_clipboard::Vector { x: 0.0, y: 0.0 }),
+    );
+    assert_eq!((layers, texts), (1, vec!["Title\nBody bold".to_owned()]));
+    let (layers, texts) = paste("<meta charset=\"utf-8\">", "only text", None);
+    assert_eq!((layers, texts), (1, vec!["only text".to_owned()]));
+
+    // Broken and very deep HTML from outside ends in layers or text, never in a crash.
+    let broken = format!("{}deep<table><p></b></i>\u{0}<span", "<div>".repeat(20_000));
+    let (layers, _) = paste(&broken, "deep", None);
+    assert!(layers >= 1);
+    shell.borrow_mut().u6.os_clipboard = Box::new(MemoryOsClipboard::new());
 }
 
 fn import_prompt_code_tab_and_color_models() {

@@ -454,6 +454,20 @@ impl Shell {
             return false;
         };
         self.aim_paste(&app_rc.borrow());
+        // Paste makes layers of a web page's HTML; text being typed and Paste here take the text.
+        if command == ClipboardCommand::Paste
+            && cursor.is_none()
+            && app_rc.borrow().input.text.is_none()
+        {
+            let outcome = crate::clipboard::run_paste_web_html(
+                &mut app_rc.borrow_mut(),
+                &mut self.u6.clipboard,
+                self.u6.os_clipboard.as_mut(),
+            );
+            if let Some(outcome) = outcome {
+                return self.finish_clipboard(Ok(outcome));
+            }
+        }
         let outcome = {
             let mut app = app_rc.borrow_mut();
             run_clipboard_command(

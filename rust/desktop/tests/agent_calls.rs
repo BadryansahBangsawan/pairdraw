@@ -16,7 +16,8 @@ use core_web_font::{
     FetchError, FetchInit, FetchResponse, RecordedFontFetch, UreqFetch, WebFontFetch,
 };
 use i_slint_backend_testing::mock_elapsed_time;
-use pairdraw_desktop::shell::Shell;
+use pairdraw_desktop::shell::dialogs::dialog_open;
+use pairdraw_desktop::shell::{FilePicker, NoFilePicker, Shell};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{headless_app, headless_shell, open_headless_session, web_fonts};
 use serde_json::{Value, json};
@@ -324,6 +325,114 @@ fn a_call_waits_for_its_font_and_keeps_its_place() {
     desk.never_stood_still();
 }
 
+/// A dialog of the system that stays open until the agent has its answer.
+struct Dialog(Rc<Desk>);
+
+thread_local! {
+    static SEEN: RefCell<Vec<Value>> = const { RefCell::new(Vec::new()) };
+}
+
+impl FilePicker for Dialog {
+    fn dialog(&self) -> Option<Box<dyn FilePicker>> {
+        Some(Box::new(Dialog(Rc::clone(&self.0))))
+    }
+
+    fn pick_open(&mut self) -> Option<String> {
+        let asked = [
+            self.0.send("list_documents", &json!({})),
+            self.0
+                .tool("a", "render", &json!({ "jsx": "<Frame w={10} h={10} />" })),
+        ];
+        // The loop of the dialog fires the app's timers and delivers none of its events.
+        for reply in asked {
+            let started = Instant::now();
+            while started.elapsed() < Duration::from_secs(10) {
+                mock_elapsed_time(Duration::from_millis(16));
+                std::thread::sleep(Duration::from_millis(5));
+                if let Ok(reply) = reply.try_recv() {
+                    SEEN.with_borrow_mut(|seen| seen.push(reply));
+                    break;
+                }
+            }
+        }
+        None
+    }
+
+    fn pick_save(&mut self, _: &str) -> Option<String> {
+        None
+    }
+}
+
+fn calls_are_answered_while_a_dialog_is_open() {
+    let _net = recorded();
+    let desk = Rc::new(Desk::open("dialog"));
+    let count = layers();
+    shell().borrow_mut().file_picker = Box::new(Dialog(Rc::clone(&desk)));
+    shell().borrow_mut().dispatch("open");
+    for _ in 0..5 {
+        desk.turn();
+    }
+    let seen = SEEN.take();
+    assert_eq!(
+        seen.len(),
+        2,
+        "answered while the dialog was open: {seen:?}"
+    );
+    assert!(seen.iter().all(|reply| reply["ok"] == true), "{seen:?}");
+    assert_eq!(layers(), count + 1);
+    shell().borrow_mut().file_picker = Box::new(NoFilePicker);
+}
+
+static HEARD: Mutex<Vec<Value>> = Mutex::new(Vec::new());
+
+/// A dialog that holds the thread it is asked on until the agent has its answer, as those of Linux do.
+#[derive(Clone)]
+struct Holding(u16, String);
+
+impl FilePicker for Holding {
+    fn dialog(&self) -> Option<Box<dyn FilePicker>> {
+        Some(Box::new(self.clone()))
+    }
+
+    fn elsewhere(&self) -> Option<Box<dyn FilePicker + Send>> {
+        Some(Box::new(self.clone()))
+    }
+
+    fn pick_open(&mut self) -> Option<String> {
+        let agent = json!({ "session": "a", "kind": "mcp", "client": "a-client" });
+        let render = json!({ "name": "render", "args": { "jsx": "<Frame w={10} h={10} />" }, "agent": agent });
+        for (command, args) in [("list_documents", json!({})), ("tool", render)] {
+            let body = json!({ "command": command, "args": args }).to_string();
+            let reply = post(self.0, &self.1, &body);
+            HEARD.lock().expect("heard").push(reply);
+        }
+        None
+    }
+
+    fn pick_save(&mut self, _: &str) -> Option<String> {
+        None
+    }
+}
+
+fn a_dialog_that_holds_its_thread_holds_no_call() {
+    let _net = recorded();
+    let desk = Desk::open("holding");
+    let count = layers();
+    shell().borrow_mut().file_picker = Box::new(Holding(desk.port, desk.token.clone()));
+    shell().borrow_mut().dispatch("open");
+    let started = Instant::now();
+    while dialog_open() && started.elapsed() < Duration::from_secs(20) {
+        desk.turn();
+    }
+    let heard = std::mem::take(&mut *HEARD.lock().expect("heard"));
+    assert!(!dialog_open(), "the answer of the dialog came");
+    assert_eq!(heard.len(), 2);
+    assert!(heard.iter().all(|reply| reply["ok"] == true), "{heard:?}");
+    assert_eq!(layers(), count + 1);
+    desk.never_stood_still();
+    shell().borrow_mut().file_picker = Box::new(NoFilePicker);
+}
+
 /// Neither a script that never ends nor one that calls itself for ever takes the window or the app with it.
 fn no_script_of_an_agent_ends_or_holds_the_app() {
     let _net = recorded();
@@ -408,9 +517,11 @@ const WINDOW: &str = "window";
 
 #[test]
 fn calls_of_agents() {
-    let scenes: [(&str, fn()); 5] = [
+    let scenes: [(&str, fn()); 7] = [
         ("silent", a_silent_network_does_not_hold_the_window),
         ("font", a_call_waits_for_its_font_and_keeps_its_place),
+        ("dialog", calls_are_answered_while_a_dialog_is_open),
+        ("holding", a_dialog_that_holds_its_thread_holds_no_call),
         ("scripts", no_script_of_an_agent_ends_or_holds_the_app),
         ("deep", a_design_nested_too_deep_is_refused),
         ("long", a_long_script_does_not_hold_the_window),

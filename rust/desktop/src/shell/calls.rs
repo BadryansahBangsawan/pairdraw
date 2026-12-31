@@ -13,9 +13,9 @@ use pairdraw_mcp_server::{DISCONNECTED_MESSAGE, ToolCallReply, ToolCallRequest};
 use serde_json::Value;
 use tokio::sync::oneshot;
 
-use super::{Shell, agents, windows};
+use super::{Shell, agents, dialogs, windows};
 
-/// How often waiting calls are looked at.
+/// How often waiting calls are looked at. A dialog of the system delivers no events of the app, but its timers fire.
 const LOOK_AGAIN: Duration = Duration::from_millis(30);
 
 /// How long a call waits for one thing before it makes do without it; an app call has 20 seconds in all.
@@ -76,13 +76,16 @@ pub(super) fn forget() {
     CALLS.with_borrow_mut(VecDeque::clear);
 }
 
-/// Looks at the calls from here on, until none waits.
+/// Looks at the calls from here on, until none waits and no dialog is open.
 pub(super) fn keep_looking() {
     CLOCK.with_borrow(|clock| {
         if !clock.running() {
             clock.start(slint::TimerMode::Repeated, LOOK_AGAIN, || {
+                if dialogs::dialog_open() {
+                    crate::web_fonts::deliver();
+                }
                 super::services::drain_mcp_ui_requests();
-                if CALLS.with_borrow(VecDeque::is_empty) {
+                if CALLS.with_borrow(VecDeque::is_empty) && !dialogs::dialog_open() {
                     CLOCK.with_borrow(slint::Timer::stop);
                 }
             });

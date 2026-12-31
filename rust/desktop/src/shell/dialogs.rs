@@ -4,6 +4,10 @@
 //! run and the window is drawn, all of which borrow the shell, the documents and the workspace. So nothing of the app
 //! is borrowed while a dialog is open: [`Shell::ask_dialog`] only notes the question, the dialog opens in a turn of the event
 //! loop of its own, and what follows the answer is handed over with the question.
+//!
+//! On Linux and Windows the call that shows a dialog holds its thread or keeps the app's events back, so there it is
+//! made on a thread of its own ([`FilePicker::elsewhere`]) and the window goes on. A Mac shows dialogs on the first
+//! thread only.
 
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
@@ -64,7 +68,27 @@ struct Asked {
     then: Then,
 }
 
+/// The dialog that is open on a thread of its own: who asked, what follows, and that it is open.
+type Elsewhere = (Weak<RefCell<Shell>>, Then, Open);
+
+/// The answer of a dialog on another thread, told also when that thread dies.
+struct Answer(Vec<String>);
+
+impl Drop for Answer {
+    fn drop(&mut self) {
+        let answer = std::mem::take(&mut self.0);
+        let _ = slint::invoke_from_event_loop(move || {
+            let Some((shell, then, open)) = ELSEWHERE.take() else {
+                return;
+            };
+            drop(open);
+            go_on(shell, then, answer);
+        });
+    }
+}
+
 thread_local! {
+    static ELSEWHERE: RefCell<Option<Elsewhere>> = const { RefCell::new(None) };
     /// The questions no dialog was opened for yet. One dialog is open at a time, whatever window asks.
     static WAITING: RefCell<VecDeque<Asked>> = const { RefCell::new(VecDeque::new()) };
     static OPEN: Cell<bool> = const { Cell::new(false) };
@@ -76,6 +100,8 @@ struct Open;
 impl Open {
     fn begin() -> Self {
         OPEN.set(true);
+        // The loop of the dialog delivers no agent's call, but its timers fire.
+        super::calls::keep_looking();
         Self
     }
 }
@@ -107,11 +133,28 @@ fn show_next() {
     let Some(mut asked) = WAITING.with_borrow_mut(VecDeque::pop_front) else {
         return;
     };
-    let answer = {
-        let _open = Open::begin();
-        asked.ask.put(&mut *asked.picker)
-    };
-    when_free(asked.shell, |shell| (asked.then)(shell, answer));
+    let open = Open::begin();
+    if let Some(mut picker) = asked.picker.elsewhere() {
+        ELSEWHERE.set(Some((asked.shell, asked.then, open)));
+        let (ask, locale) = (asked.ask, super::locale());
+        let empty = Answer(Vec::new());
+        // Without a thread the answer drops, as when the person cancels.
+        let _ = std::thread::Builder::new()
+            .name("pairdraw-dialog".to_owned())
+            .spawn(move || {
+                super::set_locale(&locale);
+                let mut answer = empty;
+                answer.0 = ask.put(&mut *picker);
+            });
+        return;
+    }
+    let answer = asked.ask.put(&mut *asked.picker);
+    drop(open);
+    go_on(asked.shell, asked.then, answer);
+}
+
+fn go_on(shell: Weak<RefCell<Shell>>, then: Then, answer: Vec<String>) {
+    when_free(shell, |shell| then(shell, answer));
     if WAITING.with_borrow(|waiting| !waiting.is_empty()) {
         show_soon();
     }

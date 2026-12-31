@@ -1227,6 +1227,10 @@ pub trait FilePicker {
     fn dialog(&self) -> Option<Box<dyn FilePicker>> {
         None
     }
+    /// Another of its kind that asks on a thread beside the window's; `None` for one that has to stay here.
+    fn elsewhere(&self) -> Option<Box<dyn FilePicker + Send>> {
+        None
+    }
     /// A `.fig`, `.jam` or `.pen` to open, or `None` when cancelled.
     fn pick_open(&mut self) -> Option<String>;
     /// An image to fill a layer with, or `None` when cancelled.
@@ -1341,6 +1345,11 @@ pub struct SystemFilePicker;
 
 impl FilePicker for SystemFilePicker {
     fn dialog(&self) -> Option<Box<dyn FilePicker>> {
+        Some(Box::new(SystemFilePicker))
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    fn elsewhere(&self) -> Option<Box<dyn FilePicker + Send>> {
         Some(Box::new(SystemFilePicker))
     }
 

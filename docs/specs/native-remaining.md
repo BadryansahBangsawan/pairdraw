@@ -319,49 +319,53 @@ then tried again on the three. "Not here" is a result with its proof. A box is t
 **F. Never tried on the owner's Mac:** context menu, command palette, export card, Variables window, built-in browser, paste from
 other apps. Tried on Linux and Windows with the rest.
 
+Runs before the repairs, on the packages of [52814746328](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52814746328) and [52814746168](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52814746168): agent calls
+[52929962823](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52929962823), A1 and C7 [52931181713](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52931181713). They are red because the findings happen. Times are how
+long the window's thread did not answer.
+
 What happened in the app before the repairs (_before_) and after them (_after_):
 
-| Item | macOS | Linux | Windows |
-| ---- | ----- | ----- | ------- |
-| A1   | open  | open  | open    |
-| A2   | open  | open  | open    |
-| A3   | open  | open  | open    |
-| A4   | open  | open  | open    |
-| A5   | open  | open  | open    |
-| B1   | open  | open  | open    |
-| B2   | open  | open  | open    |
-| B3   | open  | open  | open    |
-| B4   | open  | open  | open    |
-| B5   | open  | open  | open    |
-| B6   | open  | open  | open    |
-| B7   | open  | open  | open    |
-| B8   | open  | open  | open    |
-| B9   | open  | open  | open    |
-| B10  | open  | open  | open    |
-| B11  | open  | open  | open    |
-| B12  | open  | open  | open    |
-| C1   | open  | open  | open    |
-| C2   | open  | open  | open    |
-| C3   | open  | open  | open    |
-| C4   | open  | open  | open    |
-| C5   | open  | open  | open    |
-| C6   | open  | open  | open    |
-| C7   | open  | open  | open    |
-| C8   | open  | open  | open    |
-| C9   | open  | open  | open    |
-| C10  | open  | open  | open    |
-| C11  | open  | open  | open    |
-| C12  | open  | open  | open    |
-| C13  | open  | open  | open    |
-| C14  | open  | open  | open    |
-| C15  | open  | open  | open    |
-| C16  | open  | open  | open    |
-| C17  | open  | open  | open    |
-| C18  | open  | open  | open    |
-| D1   | open  | open  | open    |
-| D2   | open  | open  | open    |
-| D3   | open  | open  | open    |
-| F    | open  | open  | open    |
+| Item | macOS                                                                                 | Linux                                            | Windows                                                 |
+| ---- | ------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------- |
+| A1   | before: dies (endless function; 10,000 deep; 1,212 nested frames); `while(true)` 61 s | before: lives with a message; `while(true)` 61 s | before: dies at 4,625 nested frames; `while(true)` 61 s |
+| A2   | before: stands still 30.2 s                                                           | before: 30.7 s                                   | before: 30.3 s                                          |
+| A3   | before: happens                                                                       | before: happens                                  | before: happens                                         |
+| A4   | before: 2.2, 9.7 and 24.2 s for 25, 50 and 100 thousand characters                    | before: 0.6, 1.7 and 5.6 s                       | before: 1.4, 4.3 and 15.1 s                             |
+| A5   | before: happens                                                                       | before: happens                                  | before: happens                                         |
+| B1   | before: happens                                                                       | before: happens                                  | before: happens                                         |
+| B2   | before: happens                                                                       | before: happens                                  | before: happens                                         |
+| B3   | before: happens                                                                       | before: happens                                  | before: happens                                         |
+| B4   | before: happens                                                                       | before: happens                                  | before: happens                                         |
+| B5   | before: both happen                                                                   | before: only `render`                            | before: only `render`                                   |
+| B6   | before: happens                                                                       | before: happens                                  | before: happens                                         |
+| B7   | before: happens                                                                       | before: happens                                  | before: happens                                         |
+| B8   | before: happens                                                                       | before: happens                                  | before: happens                                         |
+| B9   | before: happens                                                                       | before: happens                                  | before: happens                                         |
+| B10  | open                                                                                  | open                                             | open                                                    |
+| B11  | open                                                                                  | open                                             | open                                                    |
+| B12  | before: happens                                                                       | before: happens                                  | before: happens                                         |
+| C1   | open                                                                                  | open                                             | open                                                    |
+| C2   | open                                                                                  | open                                             | open                                                    |
+| C3   | open                                                                                  | open                                             | open                                                    |
+| C4   | open                                                                                  | open                                             | open                                                    |
+| C5   | open                                                                                  | open                                             | open                                                    |
+| C6   | open                                                                                  | open                                             | open                                                    |
+| C7   | before: 1.5 and 17.6 s for 1,000 and 10,000 layers                                    | before: 0.8 and 10.0 s                           | before: 0.7 and 13.4 s                                  |
+| C8   | open                                                                                  | open                                             | open                                                    |
+| C9   | open                                                                                  | open                                             | open                                                    |
+| C10  | open                                                                                  | open                                             | open                                                    |
+| C11  | open                                                                                  | open                                             | open                                                    |
+| C12  | open                                                                                  | open                                             | open                                                    |
+| C13  | open                                                                                  | open                                             | open                                                    |
+| C14  | open                                                                                  | open                                             | open                                                    |
+| C15  | open                                                                                  | open                                             | open                                                    |
+| C16  | open                                                                                  | open                                             | open                                                    |
+| C17  | open                                                                                  | open                                             | open                                                    |
+| C18  | before: 1.1 to 2.1 s for one change in 57 MB                                          | before: 1.2 s                                    | before: 2.1 s                                           |
+| D1   | before: none of the five opens                                                        | before: none of the five opens                   | before: none of the five opens                          |
+| D2   | open                                                                                  | open                                             | open                                                    |
+| D3   | open                                                                                  | open                                             | open                                                    |
+| F    | open                                                                                  | open                                             | open                                                    |
 
 ## The owner decides
 

@@ -41,6 +41,8 @@ component DocumentTab inherits Rectangle {
     callback select();
     callback close();
     callback rename();
+    /// The keyboard or a screen reader came to it.
+    callback reached();
     property <bool> hovered: tab.hovered || middle.has-hover || cross.hovered || cross.focused;
     width: root.data.editing ? 180px : tab.width;
     height: 34px;
@@ -90,6 +92,7 @@ component DocumentTab inherits Rectangle {
         text: root.label;
         on: root.data.active;
         unsaved: root.data.dirty && !root.data.preparing;
+        changed focused => { if (self.focused) { root.reached(); } }
         clicked => { root.select(); }
         double-clicked => { if (root.data.active && !root.data.new-file) { root.rename(); } }
         if root.data.preparing: VerticalLayout {
@@ -216,9 +219,9 @@ export component TabStrip inherits Island {
         accessible-item-selected: self.tab.active;
         clicked => { root.select-tab(self.tab.id); }
     }
+    // Nothing here clips: what a clip leaves out is not in the accessibility tree. Each tab clips itself.
     scroller := Rectangle {
         width: root.room;
-        clip: true;
         accessible-role: tab-list;
         accessible-label: root.tabs-label;
         TouchArea {
@@ -240,19 +243,33 @@ export component TabStrip inherits Island {
             for tab in root.tabs: slot := Rectangle {
                 property <bool> active: tab.active;
                 property <int> reveal: root.reveal;
+                // Where it stands in the row's window: partly out it is cut, wholly out it waits above the
+                // window, where the pointer cannot reach it and a screen reader still does.
+                property <length> left: self.x + list.x;
+                property <bool> away: !tab.home && (self.left + self.width <= 0px || self.left >= root.room);
+                property <bool> cut: !self.away && (self.left < 0px || self.left + self.width > root.room + 0.5px);
                 width: tab.home ? 0px : inner.width;
                 visible: !tab.home;
                 init => { if (tab.active) { settle.running = true; } }
                 changed active => { if (self.active) { settle.running = true; } }
                 changed reveal => { if (tab.active && !tab.home) { root.show-tab(self.x, self.width); } }
-                inner := DocumentTab {
-                    data: tab;
-                    label: tab.new-file ? root.new-file-label : tab.name;
-                    unsaved-label: root.unsaved-label;
-                    close-label: tab.close-label;
-                    select => { root.select-tab(tab.id); }
-                    close => { root.close-tab(tab.id); }
-                    rename => { TabsUi.rename-started(tab.id); }
+                part := Rectangle {
+                    x: slot.cut ? max(0px, -slot.left) : 0px;
+                    y: slot.away ? -10000px : 0px;
+                    width: slot.cut ? min(slot.width, root.room - slot.left) - self.x : slot.width;
+                    height: parent.height;
+                    clip: slot.cut;
+                    inner := DocumentTab {
+                        x: -part.x;
+                        data: tab;
+                        label: tab.new-file ? root.new-file-label : tab.name;
+                        unsaved-label: root.unsaved-label;
+                        close-label: tab.close-label;
+                        select => { root.select-tab(tab.id); }
+                        close => { root.close-tab(tab.id); }
+                        rename => { TabsUi.rename-started(tab.id); }
+                        reached => { root.show-tab(slot.x, slot.width); }
+                    }
                 }
             }
         }

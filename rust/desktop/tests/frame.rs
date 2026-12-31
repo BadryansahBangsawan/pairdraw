@@ -793,6 +793,39 @@ fn many_tabs_end_before_the_buttons_at_the_right() {
 }
 
 /// Between two panels of a small window there is no room for the bar at the selection.
+/// A screen reader reaches every tab, also the ones scrolled out of the island, and its press on one of
+/// those brings that document to the front.
+fn every_tab_is_named_and_can_be_pressed_when_scrolled_away() {
+    open_with((640.0, 480.0), LocalStorage::memory());
+    for _ in 0..6 {
+        dispatch("new");
+    }
+    let tabs = || {
+        let window = window();
+        ElementHandle::find_by_accessible_label(&*window, "Untitled")
+            .filter(|tab| tab.accessible_role() == Some(AccessibleRole::Tab))
+            .collect::<Vec<_>>()
+    };
+    // The one `open_with` made and these.
+    let open = 7;
+    wait(400);
+    let front = || {
+        tabs()
+            .iter()
+            .position(|tab| tab.accessible_item_selected() == Some(true))
+    };
+    assert_eq!(tabs().len(), open, "every document is in the tree");
+    assert_eq!(front(), Some(open - 1), "in the order of the row");
+    // The newest is in sight, the first is scrolled away.
+    tabs()[0].invoke_accessible_default_action();
+    wait(400);
+    assert_eq!(front(), Some(0));
+    let house = find("Home").expect("Home");
+    let at = tabs()[0].absolute_position();
+    assert!(at.x >= house.0 + house.2 && at.y >= 0.0, "scrolled to it: {at:?}");
+    assert_eq!(tabs().len(), open, "the newest, now away, too");
+}
+
 fn the_selection_bar_stays_off_the_panels() {
     for (width, height) in [(640.0_f32, 480.0_f32), (900.0, 600.0)] {
         open_with(
@@ -1221,6 +1254,10 @@ fn frame() {
         (
             "many_tabs_end_before_the_buttons_at_the_right",
             many_tabs_end_before_the_buttons_at_the_right,
+        ),
+        (
+            "every_tab_is_named_and_can_be_pressed_when_scrolled_away",
+            every_tab_is_named_and_can_be_pressed_when_scrolled_away,
         ),
         (
             "the_selection_bar_stays_off_the_panels",

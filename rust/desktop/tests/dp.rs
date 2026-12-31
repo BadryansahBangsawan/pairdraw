@@ -682,6 +682,14 @@ fn lane_dp_design_panel_sections_end_to_end() {
         shell.borrow_mut().key_released(&key_z);
         assert_eq!(app.borrow().editor.view.active_tool, tool, "{held_ms} ms");
     }
+    // The window loses the keyboard with Z held: no release comes, the tool comes back anyway.
+    shell.borrow_mut().set_tool("SELECT");
+    shell.borrow_mut().set_key_time(Some(start));
+    shell.borrow_mut().key_pressed(&key_z);
+    let away = start + std::time::Duration::from_millis(250);
+    shell.borrow_mut().set_key_time(Some(away));
+    shell.borrow_mut().window_blur();
+    assert_eq!(app.borrow().editor.view.active_tool, "SELECT");
     shell.borrow_mut().set_key_time(None);
     // Z held while clicking zooms with active viewport tween and restores previous tool.
     shell.borrow_mut().set_tool("SELECT");

@@ -764,8 +764,25 @@ impl Shell {
             self.toast(&error, super::ToastTone::Error);
         }
         self.release_space();
+        self.release_zoom_key();
         self.refresh_canvas_ui();
         (self.redraw)();
+    }
+
+    /// `spring.reset()`: Z and the button count as let go, so a held Z gives its tool back.
+    fn release_zoom_key(&mut self) {
+        let Some((tool, place)) = self.app().map(|app| {
+            let a = app.borrow();
+            let p = &a.editor.view.place;
+            (a.editor.view.active_tool, (p.pan_x, p.pan_y, p.zoom))
+        }) else {
+            return;
+        };
+        let released = self.zoom_spring.release(tool, place);
+        let after_drag = self.zoom_spring.pointer_up();
+        if let Some(restore) = released.or(after_drag) {
+            self.set_tool(restore);
+        }
     }
 
     /// Ends what is still being done in a document that is about to close, so that it counts as a

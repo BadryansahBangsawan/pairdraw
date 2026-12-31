@@ -355,6 +355,42 @@ export component BlockedCard inherits NoticeCard {
     }
 }
 
+/// The cards at the window's lower edge, one above the other and above the first steps' hint. Where the
+/// window is too low for that, the hint waits, and the earlier app's card waits behind the update's.
+export component NoticeCards inherits Rectangle {
+    in property <bool> home;
+    /// A first step is on the screen; its hint stands 132px above the dock's line.
+    in property <bool> learn;
+    property <length> dock-line: Frame.height - Frame.bottom - (root.home ? 20px : 8px);
+    property <length> learn-line: Frame.height - Frame.bottom - 140px;
+    property <length> first-high: first.preferred-height;
+    property <length> earlier-high: earlier.preferred-height;
+    property <bool> both-fit: root.first-high + 8px + root.earlier-high <= root.dock-line - Frame.top;
+    property <bool> earlier-shown: root.earlier-high > 0px && (root.first-high == 0px || root.both-fit);
+    property <length> high: root.first-high + (root.earlier-shown ? root.earlier-high + (root.first-high > 0px ? 8px : 0px) : 0px);
+    property <bool> over-hint: root.learn && root.high <= root.learn-line - Frame.top;
+    out property <bool> hides-hint: root.learn && root.high > 0px && !root.over-hint;
+    property <length> line: root.over-hint ? root.learn-line : root.dock-line;
+    first := VerticalLayout {
+        x: (root.width - self.width) / 2;
+        // The blocked folder's card keeps its place lower over Home.
+        y: root.line - self.height - (root.earlier-shown ? root.earlier-high + 8px : 0px)
+            + (StatesUi.blocked-folder != "" && root.home ? 12px : 0px);
+        width: self.preferred-width;
+        height: self.preferred-height;
+        if StatesUi.blocked-folder != "": BlockedCard { }
+        if StatesUi.update-title != "" && StatesUi.blocked-folder == "": UpdateCard { }
+    }
+    earlier := VerticalLayout {
+        visible: root.earlier-shown;
+        x: (root.width - self.width) / 2;
+        y: root.line - self.height;
+        width: self.preferred-width;
+        height: self.preferred-height;
+        if StatesUi.takeover-title != "" && StatesUi.blocked-folder == "": TakeoverCard { }
+    }
+}
+
 /// No internet: drawing goes on, and its list says what waits.
 export component OfflineIsland inherits Rectangle {
     property <bool> open;

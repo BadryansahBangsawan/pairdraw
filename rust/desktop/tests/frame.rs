@@ -563,6 +563,78 @@ fn the_first_steps_count_what_is_drawn_inside_a_frame() {
     assert_eq!(step(), 3, "the box and the frame are there");
 }
 
+/// The first steps' hint, the card about an earlier app's work and the update's stand above one another.
+/// What has no room waits; nothing covers anything, down to the smallest window.
+fn the_cards_over_the_dock_do_not_cover_each_other() {
+    // The card that names itself `label`, with its box.
+    let card = |label: &str| {
+        ElementHandle::find_by_accessible_label(&*window(), label)
+            .filter(|found| found.accessible_role() == Some(AccessibleRole::Groupbox))
+            .map(|found| (found.absolute_position(), found.size()))
+            .map(|(at, size)| (at.x, at.y, size.width, size.height))
+            .find(|found| found.3 > 0.0)
+    };
+    for size in [(640.0, 480.0), (900.0, 640.0), (1440.0, 900.0)] {
+        for (update, earlier) in [(false, true), (true, false), (true, true)] {
+            open_with(size, LocalStorage::memory());
+            headless_shell()
+                .expect("shell")
+                .borrow_mut()
+                .start_learning();
+            let window = window();
+            let states = window.global::<StatesUi>();
+            if earlier {
+                states.set_takeover_title("Bring your work from the beta?".into());
+                states.set_takeover_detail(
+                    "Its drafts, recovery copies and settings are on this computer.\nYou can also do this later.".into(),
+                );
+                states.set_takeover_main("Import".into());
+                states.set_takeover_later("Not now".into());
+            }
+            if update {
+                states.set_update_title("Version 1.2 is ready".into());
+                states.set_update_detail("It installs when you restart.".into());
+                states.set_update_main("Restart now".into());
+                states.set_update_closable(true);
+            }
+            wait(20);
+            let shown: Vec<_> = [
+                "Draw a box",
+                "Bring your work from the beta?",
+                "Version 1.2 is ready",
+            ]
+            .into_iter()
+            .filter_map(|label| Some((label, card(label)?)))
+            .collect();
+            let case = format!("{size:?}, update {update}, earlier {earlier}: {shown:?}");
+            for (at, (_, a)) in shown.iter().enumerate() {
+                assert!(a.1 >= 0.0 && a.1 + a.3 <= size.1 as f32, "outside {case}");
+                for (_, b) in &shown[at + 1..] {
+                    let apart = a.0 + a.2 <= b.0
+                        || b.0 + b.2 <= a.0
+                        || a.1 + a.3 <= b.1
+                        || b.1 + b.3 <= a.1;
+                    assert!(apart, "covered {case}");
+                }
+            }
+            // The update's card is always there when there is one, else the other.
+            let first = if update {
+                "Version 1.2 is ready"
+            } else {
+                "Bring your work from the beta?"
+            };
+            assert!(shown.iter().any(|(label, _)| *label == first), "{case}");
+            if size.1 >= 900.0 {
+                assert_eq!(
+                    shown.len(),
+                    1 + usize::from(update) + usize::from(earlier),
+                    "{case}"
+                );
+            }
+        }
+    }
+}
+
 fn the_first_steps_stand_beside_the_panels() {
     for width in [1600.0_f32, 1440.0, 1280.0, 1100.0, 900.0] {
         open_with((f64::from(width), 900.0), LocalStorage::memory());
@@ -1214,6 +1286,10 @@ fn frame() {
         (
             "the_first_steps_count_what_is_drawn_inside_a_frame",
             the_first_steps_count_what_is_drawn_inside_a_frame,
+        ),
+        (
+            "the_cards_over_the_dock_do_not_cover_each_other",
+            the_cards_over_the_dock_do_not_cover_each_other,
         ),
         (
             "the_first_steps_stand_beside_the_panels",

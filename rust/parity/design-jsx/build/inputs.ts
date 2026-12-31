@@ -51,9 +51,25 @@ const FIXTURES = [
 const PROBED = 70
 const fixtureDir = join(import.meta.dirname, '../../fixtures')
 
+/**
+ * Colours as the web app holds them, `r, g, b, a`: canonical node text sorts their keys, and an
+ * export that prints a paint from its own fields would record an order no document has.
+ */
+function colourOrder(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(colourOrder)
+  if (value === null || typeof value !== 'object') return value
+  const keys = Object.keys(value)
+  const colour = keys.length === 4 && ['r', 'g', 'b', 'a'].every((key) => keys.includes(key))
+  return Object.fromEntries(
+    (colour ? ['r', 'g', 'b', 'a'] : keys).map((key) => [key, colourOrder(Reflect.get(value, key))])
+  )
+}
+
 const rows: string[] = []
 const script = (ops: unknown[]) =>
-  rows.push(JSON.stringify({ fn: 'runDesignJSXScript', args: [JSON.stringify(ops)] }))
+  rows.push(
+    JSON.stringify({ fn: 'runDesignJSXScript', args: [JSON.stringify(colourOrder(ops))] })
+  )
 
 /**
  * The node table of `graph` as the driver's JSON values, in canonical text (sorted keys): the

@@ -375,6 +375,43 @@ def paste_of_a_deep_page():
     return verdict(wrong, f"neither layers nor the message at {wrong}; {'; '.join(facts)}")
 
 
+@part("B15")
+def keys_after_the_paste_of_a_page():
+    """A hidden page reads what was copied from the web. The keyboard stays with the window: the next keys arrive."""
+    facts = []
+    with app_with(scenes.many_layers(new_folder() / "one.pen", 9)) as app:
+        system.focus(app)
+        x, y, w, h = app.desk.box(app.window)
+        app.desk.click(x + w // 2, y + int(h * 0.25))
+
+        def ids():
+            return {one["id"] for one in nodes_of(tree_of(app))}
+
+        # The first is the control: words need no page.
+        lost = []
+        for what, copy in (
+            ("words", lambda: system.copy_text("Plain words")),
+            ("a page", lambda: system.copy_rich("<h1>Title</h1><p>Some <b>bold</b> words</p>", "Title")),
+            ("another page", lambda: system.copy_rich("<h2>Second</h2><p>More <i>words</i></p>", "Second")),
+        ):
+            before = ids()
+            copy()
+            time.sleep(0.5)
+            app.desk.key("ctrl+v")
+            came = until(lambda: ids() - before, 30)
+            time.sleep(1)
+            app.desk.key("ctrl+z")
+            gone = came and until(lambda: ids() == before, 10)
+            picture(app, f"keys-{what.replace(' ', '-')}")
+            facts.append(f"{what}: pasted {bool(came)}, taken back by the next keys {bool(gone)}")
+            print(f"-- {facts[-1]}", flush=True)
+            if not gone:
+                lost.append(what)
+                break
+        reached("words" not in lost, f"the keys do not even reach a new window: {facts}")
+    return verdict(lost, "; ".join(facts))
+
+
 # Last, as macOS asks about the server for the page, and its question lies over the window.
 PAGE = """<!doctype html><title>Page of the check</title><body style="margin:0;background:#ff00ff"><h1>Heading of the page</h1>
 <button style="width:300px;height:80px" onclick="fetch('/pressed')">Press</button>"""

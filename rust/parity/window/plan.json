@@ -3,44 +3,20 @@
   "from_macos": 53001301610,
   "linux": [
     {
-      "name": "ui-window",
-      "run": "findings_ui.py --only C6,B11",
-      "minutes": 30,
-      "env": "SHOW=1",
-      "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
-    },
-    {
-      "name": "ui-paste",
-      "run": "findings_rest.py --only PASTE",
-      "minutes": 20,
+      "name": "ui-keys",
+      "run": "findings_rest.py --only B15",
+      "minutes": 15,
       "env": "SHOW=1",
       "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
     }
   ],
   "windows": [
     {
-      "name": "ui-window",
-      "run": "findings_ui.py --only C6,B11",
-      "minutes": 30,
-      "env": "SHOW=1"
-    },
-    {
-      "name": "ui-paste",
-      "run": "findings_rest.py --only PASTE",
-      "minutes": 20,
+      "name": "ui-keys",
+      "run": "findings_rest.py --only B15",
+      "minutes": 15,
       "env": "SHOW=1"
     }
   ],
-  "macos": [
-    {
-      "name": "ui-window",
-      "run": "findings_ui.py --only C6,B11",
-      "minutes": 30
-    },
-    {
-      "name": "ui-paste",
-      "run": "findings_rest.py --only PASTE",
-      "minutes": 20
-    }
-  ]
+  "macos": []
 }

@@ -1,37 +1,19 @@
 {
   "from": 52814746328,
   "from_macos": 52814746168,
-  "linux": [
-    {
-      "name": "ui-rest",
-      "run": "findings_rest.py --only CANVAS",
-      "minutes": 45,
-      "env": "SHOW=1"
-    }
-  ],
-  "windows": [
-    {
-      "name": "ui-rest",
-      "run": "findings_rest.py --only CANVAS",
-      "minutes": 45,
-      "env": "SHOW=1"
-    }
-  ],
+  "linux": [],
+  "windows": [],
   "macos": [
     {
       "name": "ui-canvas",
-      "run": "findings_rest.py --only CANVAS,MENU",
+      "run": "findings_rest.py --only MENU,CANVAS",
       "minutes": 45
     },
     {
-      "name": "ui-browser",
-      "run": "findings_rest.py --only BROWSER",
-      "minutes": 45
-    },
-    {
-      "name": "ui-window",
-      "run": "findings_ui.py --only C9",
-      "minutes": 45
+      "name": "mac-open",
+      "run": "mac.py",
+      "minutes": 45,
+      "files": true
     }
   ]
 }

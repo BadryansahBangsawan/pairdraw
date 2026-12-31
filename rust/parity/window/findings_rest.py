@@ -78,7 +78,9 @@ def drawing_at_the_start():
                 x, y, w, h = app.desk.box(app.window)
                 app.desk.move(x + w // 2, y + h // 3)
                 app.desk.move(x + w // 2 + 40, y + h // 3 + 40)
-                after = f", {'shown' if until(lambda: mark(app), 5, 0.5) else 'still nothing'} after the pointer moved"
+                after = f", {'shown' if until(lambda: mark(app), 3, 0.5) else 'still nothing'} after the pointer moved"
+                app.desk.click(x + w // 2, y + h // 3)
+                after += f", {'shown' if until(lambda: mark(app), 5, 0.5) else 'still nothing'} after a click"
             late.append(f"{took:.1f} s{' recorded' if turn % 2 else ''}{'' if seen else ' and nothing' + after}")
     return verdict([one for one in late if "nothing" in one], f"the magenta layer shows after {late}")
 
@@ -144,7 +146,8 @@ def right_click():
 
 def middle_of_mark(app):
     x, y, w, h = app.desk.box(app.window)
-    app.desk.move(x + w // 2, y + h // 3)
+    # On macOS the layers wait for a click (CANVAS).
+    app.desk.click(x + w // 2, y + h // 3)
     inside = until(lambda: mark(app), 15, 0.5)
     picture(app, "start")
     reached(inside, "the magenta layer does not show")

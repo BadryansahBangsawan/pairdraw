@@ -182,6 +182,9 @@ pub struct Editor {
     next_custom_action: u64,
     /// `getViewportSize()`: the editor's canvas size in CSS pixels (800x600 headless default).
     pub viewport_size: (f64, f64),
+    /// Undo and redo of a recorded edit leave its layers selected. The TypeScript steps clear the
+    /// selection (`restoreDocumentChange`), as the headless drivers still do; the app sets this.
+    pub keeps_selection: bool,
 }
 
 /// What reading `member` of `undefined` throws.
@@ -306,6 +309,7 @@ impl Editor {
             e10: Default::default(),
             live_wraps: Vec::new(),
             custom_actions: HashMap::new(),
+            keeps_selection: false,
             next_custom_action: 0,
             viewport_size: (800.0, 600.0),
         };

@@ -10,6 +10,7 @@
 //! and the document's source metadata as a whole. Variables and collections are not compared (no
 //! edit of this slice writes them).
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use indexmap::IndexMap;
@@ -578,6 +579,9 @@ impl Editor {
         own_step: bool,
         run: impl FnOnce(&mut Self, &mut Graph) -> R<T>,
     ) -> R<T> {
+        let selected = self
+            .keeps_selection
+            .then(|| self.state.selected_ids.clone());
         let recording = Recording::start(g);
         let result = run(self, g);
         let change = recording.finish(g);
@@ -594,13 +598,63 @@ impl Editor {
             let change = Rc::new(change);
             let step = |side| Program::Run(Act::E4(super::Act::Change(change.clone(), side)));
             let label = JsString::from(label);
+            let (mut forward, mut inverse) = (step(Side::After), step(Side::Before));
+            if let Some(before) = selected {
+                (forward, inverse) = self.with_selection(&change, before, forward, inverse);
+            }
             if own_step {
-                self.push_own_step(g, &label, step(Side::After), step(Side::Before));
+                self.push_own_step(g, &label, forward, inverse);
             } else {
-                self.push(g, &label, step(Side::After), step(Side::Before));
+                self.push(g, &label, forward, inverse);
             }
         }
         result
+    }
+
+    /// The two sides of a recorded edit that keeps its selection: undo selects what was selected
+    /// before the edit, redo what was selected when it was undone. The latter is read then, as
+    /// some edits choose their layers only after they are recorded.
+    fn with_selection(
+        &mut self,
+        change: &Rc<Change>,
+        before: Vec<JsString>,
+        forward: Program<Act>,
+        inverse: Program<Act>,
+    ) -> (Program<Act>, Program<Act>) {
+        let after = Rc::new(RefCell::new(Vec::new()));
+        let read = Rc::clone(&after);
+        let remember = self.custom_action(move |editor, _| {
+            *read.borrow_mut() = editor.state.selected_ids.clone();
+            Ok(())
+        });
+        let pages = Rc::clone(change);
+        let select_before = self.custom_action(move |editor, g| {
+            editor.select_live(g, &pages, &before);
+            Ok(())
+        });
+        let pages = Rc::clone(change);
+        let select_after = self.custom_action(move |editor, g| {
+            editor.select_live(g, &pages, &after.borrow());
+            Ok(())
+        });
+        (
+            Program::Seq(vec![forward, select_after]),
+            Program::Seq(vec![remember, inverse, select_before]),
+        )
+    }
+
+    /// Selects those of `ids` that are on the page in front, when the change is on that page.
+    fn select_live(&mut self, g: &Graph, change: &Change, ids: &[JsString]) {
+        let page = &self.state.current_page_id;
+        if !change.page_ids.contains(page) {
+            return;
+        }
+        let live = ids
+            .iter()
+            .filter(|id| g.page_of(id).as_ref() == Some(page))
+            .cloned()
+            .collect();
+        self.set_selected_ids(live);
     }
 
     /// `recordEdit(ctx, { label, ownStep: true }, run)` for an edit that ran outside the editor's
@@ -803,7 +857,7 @@ impl Editor {
     }
 
     pub(super) fn run_change(&mut self, g: &mut Graph, change: &Change, side: Side) -> R<()> {
-        self.restore_document_change(g, change, side, false)
+        self.restore_document_change(g, change, side, self.keeps_selection)
     }
 }
 

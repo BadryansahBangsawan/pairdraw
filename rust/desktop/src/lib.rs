@@ -452,6 +452,7 @@ impl App {
         }
         let mut editor = core_editor::Editor::new(document.graph_mut())?;
         editor.observe_edits(document.edits.clone());
+        editor.keeps_selection = true;
         editor.state.theme = theme;
         editor.set_viewport_motion(true);
         let mut viewport = Viewport::new(width, height);

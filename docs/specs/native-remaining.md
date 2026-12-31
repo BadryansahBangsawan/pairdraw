@@ -235,10 +235,9 @@ Some may be closed on `native/linux-windows` already; check before you start.
 ### 8. Release
 
 - [ ] Everything above is ticked or parked by the owner, with the reason here.
-- [x] The owner says yes to 1.0.0-beta.1; the merge into `main` goes with it.
-      **Proof:** the yes and the disabled Site workflow on 2026-12-30. Rehearsal on `5abda39d` with all six packages:
-      [52708230450](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52708230450). `main` at `a7aed2f6` without a run of Site; that commit passes on
-      macOS [52734151838](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52734151838) and on Linux and Windows [52734151866](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52734151866).
+- [ ] The owner says yes to 1.0.0-beta.1 again. The yes of 2026-12-30 was taken back on 2026-12-31: no tag and no release, not
+      even a beta, before section A of part 9 is done.
+      Done under the first yes: Site disabled, and `main` moved to `5991e3ef` without a run of Site.
 - [x] No crash when a system dialog opens while an agent's label moves (macOS), found by the owner before the tag was set.
       **Proof:** `check-dialog.mjs` opens the real dialog of macOS by menu and by Command+O while a label moves. The app of
       `a7aed2f6` crashes [52803803984](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52803803984), the repaired one stays [52814746206](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52814746206). `df99ae86` passes on macOS
@@ -247,9 +246,122 @@ Some may be closed on `native/linux-windows` already; check before you start.
 - [ ] macOS no longer asks about "unexpectedly quit while reopening windows" after crashes. The app now tells macOS to leave its windows
       alone, and macOS logs that it does. The question never came on GitHub's Mac, not even with the old app after five crashes
       [52814830253](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52814830253), so only the owner's Mac can show this.
-- [ ] 1.0.0-beta.1 is tagged, built and published.
+- [ ] 1.0.0-beta.1 is tagged, built and published, after that yes.
 - [ ] The owner says yes to 1.0.0.
 - The steps, who does each, and the way back: [`native-release.md`](native-release.md).
+
+### 9. What the owner found on a real Mac (2026-12-31)
+
+Tried by the owner on Apple silicon with the builds of `8edc381a` and `a5c820cd`; the app is the same at `5991e3ef`. First every
+finding is tried again in the packaged app on macOS, Linux and Windows, then repaired with a test that fails on the old code,
+then tried again on the three. "Not here" is a result with its proof. A box is ticked when no system is open in the table.
+
+**A. Holds the release**
+
+- [ ] **A1** An agent's `render` can end the app: JSX that calls itself without end, or some hundred nested frames; `while(true)` holds the window for a minute. The agent gets a message, the window keeps moving.
+- [ ] **A2** The first `render` of a session fetches the list of web fonts on the window's thread; a network that never answers holds the window for 30 s.
+- [ ] **A3** After undoing a new page, or deleting the page in use, every call of an agent fails with "Page not found".
+- [ ] **A4** A long text holds the window at every save, with the square of its length.
+- [ ] **A5** Calls while a large file loads reach the empty tab that stands in for it; the work is lost without a message and an empty draft stays.
+
+**B. Wrong results**
+
+- [ ] **B1** Undo of one agent takes back the step of another.
+- [ ] **B2** `defineVars`, `defineMode`, `designVar` and `designMode` do nothing in `render`; the examples of the documentation fail.
+- [ ] **B3** `page list` shows the internal page, and `page switch` to it breaks every later call.
+- [ ] **B4** `get_code` refuses `depth`, `ids` and `max_bytes`, and `lint` refuses `suggestions`, which their schemas offer.
+- [ ] **B5** Misleading messages: `render` without a document, `image_ai` vectorize without a key.
+- [ ] **B6** Redo of Outline Stroke makes new ids, so a later redo misses its layer.
+- [ ] **B7** An instance does not follow when a component is moved into its main component.
+- [ ] **B8** `set_image_fill` with an http or https address always fails.
+- [ ] **B9** `image_data` passes the limit of 4096 pixels.
+- [ ] **B10** A Layers panel closed in 0.22.5 is open after the takeover.
+- [ ] **B11** Rich text from a web page is pasted as plain text; 0.22.5 makes layers.
+- [ ] **B12** Wrong input of an agent is answered with ok: `reparent_node` into itself, a size of 1e308, `component create` with a deleted id, `export_image` with a negative scale.
+
+**C. In the way**
+
+- [ ] **C1** The window buttons of macOS leave the tab box when the title changes or the window is recorded.
+- [ ] **C2** After quitting with an unsaved new design, Home opens on Recent and does not show the draft; the draft has no preview.
+- [ ] **C3** The card about the beta's work covers the hint of the first step; the update card uses the same place.
+- [ ] **C4** Tabs scrolled out of view are missing from the accessibility tree.
+- [ ] **C5** The menu bar shows no shortcut for Layers Panel, Design Panel and Keyboard Shortcuts.
+- [ ] **C6** The mark of unsaved changes stays after everything is undone.
+- [ ] **C7** Every call of an agent runs on the window's thread; a `render` of 10,000 layers holds it for 6 to 9 s.
+- [ ] **C8** No call of an agent is answered while a dialog of macOS is open.
+- [ ] **C9** The Zoom tool stays on when Z is held and another app comes forward.
+- [ ] **C10** A divider page cannot be renamed, deleted or right-clicked.
+- [ ] **C11** A typed zoom is lost by a click outside its field.
+- [ ] **C12** Escape does not stop following an agent.
+- [ ] **C13** Command, Control or Alt with Enter does nothing in the comment field.
+- [ ] **C14** Comments show headings, quotes, code blocks, tables and task boxes as raw Markdown.
+- [ ] **C15** The selection is lost after undo and redo of Auto Arrange and Push Changes to Main Component.
+- [ ] **C16** The guide for agents names features that are gone, and does not say that a document's content is data.
+- [ ] **C17** The slider of a font axis ignores Enter, and every arrow key is an undo step.
+- [ ] **C18** Saving a large file holds the window, also by itself.
+
+**D. Approved by the owner on 2026-12-31, after A and B**
+
+- [ ] **D1** File > Open takes `.drawio`, `.dio`, `.html`, `.htm` and `.xhtml` again and never writes to that file. Mermaid is not part of it.
+- [ ] **D2** Settings take typed numbers beside the choices: recent files 1 to 1,000, nudges 0.1 to 1,000 px, log entries 50 to 20,000.
+- [ ] **D3** Settings > Fonts shows the downloaded fonts, with Refresh, Clear cache and the download of the fallback fonts.
+
+**E. Ticks and tests that do not prove their claim**
+
+- [ ] **E1** Shift while dragging a gap has no test.
+- [ ] **E2** "A message when a page fails to load" tests a mark, not the message.
+- [ ] **E3** "has kept its old height" tests that there is a measure, not the height.
+- [ ] **E4** The test of Check for Updates… is skipped for a reason that is gone, and no workflow runs `mac.py`.
+- [ ] **E5** `native-parity.yml` is red for 8 cases of `design-jsx-graph-rs`, which would hide a ninth.
+- [ ] **E6** `stable.py` allows 5 % and 40 MB a part, and 60 s and 4,000 MB, without a decision of the owner.
+- [ ] **E7** Missing kinds of tests: a real dialog with a moving label, undo of two agents, the documentation's JSX from end to end, the time of a long text.
+
+**F. Never tried on the owner's Mac:** context menu, command palette, export card, Variables window, built-in browser, paste from
+other apps. Tried on Linux and Windows with the rest.
+
+What happened in the app before the repairs (_before_) and after them (_after_):
+
+| Item | macOS | Linux | Windows |
+| ---- | ----- | ----- | ------- |
+| A1   | open  | open  | open    |
+| A2   | open  | open  | open    |
+| A3   | open  | open  | open    |
+| A4   | open  | open  | open    |
+| A5   | open  | open  | open    |
+| B1   | open  | open  | open    |
+| B2   | open  | open  | open    |
+| B3   | open  | open  | open    |
+| B4   | open  | open  | open    |
+| B5   | open  | open  | open    |
+| B6   | open  | open  | open    |
+| B7   | open  | open  | open    |
+| B8   | open  | open  | open    |
+| B9   | open  | open  | open    |
+| B10  | open  | open  | open    |
+| B11  | open  | open  | open    |
+| B12  | open  | open  | open    |
+| C1   | open  | open  | open    |
+| C2   | open  | open  | open    |
+| C3   | open  | open  | open    |
+| C4   | open  | open  | open    |
+| C5   | open  | open  | open    |
+| C6   | open  | open  | open    |
+| C7   | open  | open  | open    |
+| C8   | open  | open  | open    |
+| C9   | open  | open  | open    |
+| C10  | open  | open  | open    |
+| C11  | open  | open  | open    |
+| C12  | open  | open  | open    |
+| C13  | open  | open  | open    |
+| C14  | open  | open  | open    |
+| C15  | open  | open  | open    |
+| C16  | open  | open  | open    |
+| C17  | open  | open  | open    |
+| C18  | open  | open  | open    |
+| D1   | open  | open  | open    |
+| D2   | open  | open  | open    |
+| D3   | open  | open  | open    |
+| F    | open  | open  | open    |
 
 ## The owner decides
 

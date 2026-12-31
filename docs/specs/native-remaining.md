@@ -329,7 +329,7 @@ its proof is the row there and the runs above the table.
 - [x] **E2** "A message when a page fails to load" tests a mark, not the message.
 - [x] **E3** "has kept its old height" tests that there is a measure, not the height.
 - [x] **E4** The test of Check for Updates… is skipped for a reason that is gone, and no workflow runs `mac.py`.
-- [ ] **E5** `native-parity.yml` is red for 8 cases of `design-jsx-graph-rs`, which would hide a ninth.
+- [x] **E5** `native-parity.yml` is red for 8 cases of `design-jsx-graph-rs`, which would hide a ninth.
 - [ ] **E6** `stable.py` allows 5 % and 40 MB a part, and 60 s and 4,000 MB, without a decision of the owner.
 - [ ] **E7** Missing kinds of tests: a real dialog with a moving label, undo of two agents, the documentation's JSX from end to end, the time of a long text.
 

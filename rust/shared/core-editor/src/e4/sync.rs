@@ -21,6 +21,24 @@ fn closest_component(g: &Graph, id: &JsString) -> R<Option<JsString>> {
     g.closest(id, &mut |_, n| Ok(kind(n) == "COMPONENT"))
 }
 
+/// Every component that is `id` or holds it, innermost first. A component moved into another is
+/// part of that one too, which `closest` alone would not say.
+fn components_holding(g: &Graph, id: &JsString) -> R<Vec<JsString>> {
+    let mut found: Vec<JsString> = Vec::new();
+    let mut from = Some(id.clone());
+    while let Some(start) = from {
+        let Some(component) = closest_component(g, &start)? else {
+            break;
+        };
+        if found.contains(&component) {
+            break;
+        }
+        from = g.node(&component).and_then(crate::truthy_parent).cloned();
+        found.push(component);
+    }
+    Ok(found)
+}
+
 /// `componentSyncOrder(graph, seeds)`.
 fn component_sync_order(g: &Graph, seeds: &[JsString]) -> R<Vec<JsString>> {
     let mut dependents: IndexMap<JsString, Vec<JsString>> = IndexMap::new();
@@ -88,11 +106,11 @@ fn component_sync_order(g: &Graph, seeds: &[JsString]) -> R<Vec<JsString>> {
 
 /// `syncComponentsHolding(graph, ids)` (`component-sync.ts:53`): brings the instances of every
 /// component holding one of `ids` in line with it, without laying out, and returns those
-/// components in discovery order.
+/// components in discovery order. Unlike the TS, an outer component counts too.
 fn sync_components_holding_ids(g: &mut Graph, ids: &[JsString]) -> R<Vec<JsString>> {
     let mut components: Vec<JsString> = Vec::new();
     for id in ids {
-        if let Some(component) = closest_component(g, id)? {
+        for component in components_holding(g, id)? {
             push_unique(&mut components, &component);
         }
     }
@@ -176,5 +194,104 @@ impl Editor {
                 Err(error)
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::{Cell, RefCell};
+    use std::rc::Rc;
+
+    use scene_graph::scene::{Delivery, Graph, IdGen, Sink};
+    use scene_graph::types::{JsString, decode_node_patch};
+
+    use crate::follow::EditLog;
+    use crate::{Editor, child_ids};
+
+    /// A graph whose events reach the editor, as an open document's do.
+    fn heard_graph() -> (Graph, Editor) {
+        let counter = Cell::new(0_u64);
+        let ids: IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+            counter.set(counter.get() + 1);
+            format!("0:{}", counter.get())
+        }));
+        let edits = EditLog::default();
+        let heard = edits.clone();
+        let sink: Sink = Box::new(move |delivery: &Delivery, flags| {
+            if let Delivery::Node(event) = delivery {
+                heard.note(event, flags);
+                crate::e4::note_event(event)?;
+            }
+            Ok(())
+        });
+        let g = Graph::with_sink(ids, sink, Rc::default()).expect("graph");
+        let mut editor = Editor::new(&g).expect("editor");
+        editor.observe_edits(edits);
+        (g, editor)
+    }
+
+    fn layer(g: &mut Graph, kind: &str, parent: &JsString, name: &str) -> JsString {
+        let props = decode_node_patch(&format!(r#"{{"name":"{name}","width":40,"height":40}}"#))
+            .expect("props");
+        let id = g.create_node(kind, parent, &props).expect("layer");
+        g.insert_child_at(&id, parent, f64::MAX).expect("insert");
+        id
+    }
+
+    /// The names under `id`, nested layers in brackets.
+    fn tree(g: &Graph, id: &JsString) -> String {
+        let node = g.node(id).expect("node");
+        let children: Vec<String> = child_ids(node)
+            .iter()
+            .map(|child| {
+                let name = g.node(child).and_then(|n| n.name.value()).expect("name");
+                format!("{}{}", name, tree(g, child))
+            })
+            .collect();
+        if children.is_empty() {
+            String::new()
+        } else {
+            format!("[{}]", children.join(" "))
+        }
+    }
+
+    #[test]
+    fn instances_follow_a_component_moved_into_their_main_component() {
+        let (mut g, mut editor) = heard_graph();
+        let page = g.get_pages(false).into_iter().next().expect("page");
+        let main = layer(&mut g, "COMPONENT", &page, "Main");
+        layer(&mut g, "RECTANGLE", &main, "a");
+        let moved = layer(&mut g, "COMPONENT", &page, "Moved");
+        let dot = layer(&mut g, "RECTANGLE", &moved, "dot");
+        layer(&mut g, "RECTANGLE", &moved, "edge");
+        let instance = editor
+            .create_instance_from_component(&mut g, &main, Some(100.0), Some(0.0), None)
+            .expect("instance")
+            .expect("made");
+        editor.follow_edits(&mut g).expect("follow");
+        assert_eq!(tree(&g, &instance), "[a]");
+
+        editor
+            .reorder_child_with_undo(&mut g, &moved, &main, 1.0)
+            .expect("move");
+        editor.follow_edits(&mut g).expect("follow");
+        assert_eq!(tree(&g, &instance), "[a Moved[dot edge]]");
+
+        for round in 0..2 {
+            editor.undo_or_redo(&mut g, false).expect("undo");
+            editor.follow_edits(&mut g).expect("follow");
+            assert_eq!(tree(&g, &instance), "[a]", "round {round}");
+            editor.undo_or_redo(&mut g, true).expect("redo");
+            editor.follow_edits(&mut g).expect("follow");
+            assert_eq!(tree(&g, &instance), "[a Moved[dot edge]]", "round {round}");
+        }
+
+        // A later edit inside the moved component is an edit of the main component too.
+        editor.delete_nodes(&mut g, &[dot], None).expect("delete");
+        editor.follow_edits(&mut g).expect("follow");
+        assert_eq!(tree(&g, &instance), "[a Moved[edge]]");
+        editor.undo_or_redo(&mut g, false).expect("undo");
+        editor.follow_edits(&mut g).expect("follow");
+        assert_eq!(tree(&g, &instance), "[a Moved[dot edge]]");
     }
 }

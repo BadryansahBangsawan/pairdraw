@@ -1201,6 +1201,7 @@ mod tests {
         );
         let host = FontHost::from_faces(faces);
         let node = text_node("مرحبا", "Shard Family");
+        let units: Vec<u16> = "مرحبا".encode_utf16().collect();
         assert_eq!(
             character_family(host.faces(), &node, &units, 0).as_deref(),
             Some("Shard Family")

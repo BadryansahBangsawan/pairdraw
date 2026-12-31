@@ -266,7 +266,7 @@ mod tests {
     #[test]
     fn path_text_with_stroke_geometry_needs_every_part() {
         let mut node = text_node();
-        node.text_path_data = Field::Value(Some(a_text_path()));
+        node.text_path_data = Field::Value(Some(a_text_path().into()));
         node.derived_text_glyphs = Field::Value(Some(vec![a_glyph()]));
         node.stroke_geometry = Field::Value(vec![a_stroke_geometry()]);
         assert!(is_path_text_with_stroke_geometry(&node));
@@ -287,7 +287,7 @@ mod tests {
     fn a_box_is_not_path_text() {
         let mut node = text_node();
         node.type_ = Field::Value(scene_graph::types::NodeType::Rectangle);
-        node.text_path_data = Field::Value(Some(a_text_path()));
+        node.text_path_data = Field::Value(Some(a_text_path().into()));
         node.derived_text_glyphs = Field::Value(Some(vec![a_glyph()]));
         node.stroke_geometry = Field::Value(vec![a_stroke_geometry()]);
         assert!(!is_path_text_with_stroke_geometry(&node));

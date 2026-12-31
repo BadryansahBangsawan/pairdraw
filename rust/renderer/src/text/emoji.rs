@@ -318,18 +318,16 @@ mod tests {
     fn character_family_falls_back_through_default_then_emoji_metrics() {
         let host = core_font_host::FontHost::new().expect("a host");
         let node = text_node("A🎨\u{10fffd}");
+        let units: Vec<u16> = "A🎨\u{10fffd}".encode_utf16().collect();
         assert_eq!(
-            character_family(host.faces(), &node, "A🎨\u{10fffd}", 0).as_deref(),
+            character_family(host.faces(), &node, &units, 0).as_deref(),
             Some(DEFAULT_FONT_FAMILY)
         );
         assert_eq!(
-            character_family(host.faces(), &node, "A🎨\u{10fffd}", 1).as_deref(),
+            character_family(host.faces(), &node, &units, 1).as_deref(),
             Some(EMOJI_METRICS_FAMILY)
         );
-        assert_eq!(
-            character_family(host.faces(), &node, "A🎨\u{10fffd}", 3),
-            None
-        );
+        assert_eq!(character_family(host.faces(), &node, &units, 3), None);
     }
 
     /// `emojiText`: the characters a saved emoji glyph stands for.
@@ -382,8 +380,9 @@ mod tests {
         faces.set_fallback_families(vec!["Custom Fallback".to_owned()], Vec::new());
         let mut node = text_node("🎨");
         node.font_family = Field::Value(JsString::from("Missing Family"));
+        let units: Vec<u16> = "🎨".encode_utf16().collect();
         assert_eq!(
-            character_family(&faces, &node, "🎨", 0).as_deref(),
+            character_family(&faces, &node, &units, 0).as_deref(),
             Some("Custom Fallback")
         );
     }
@@ -400,8 +399,9 @@ mod tests {
         faces.set_fallback_families(vec!["Alias Fallback".to_owned()], Vec::new());
         let mut node = text_node("🎨");
         node.font_family = Field::Value(JsString::from("Missing Family"));
+        let units: Vec<u16> = "🎨".encode_utf16().collect();
         assert_eq!(
-            character_family(&faces, &node, "🎨", 0).as_deref(),
+            character_family(&faces, &node, &units, 0).as_deref(),
             Some("Alias Fallback")
         );
     }

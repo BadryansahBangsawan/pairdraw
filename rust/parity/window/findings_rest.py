@@ -18,6 +18,7 @@ import time
 import findings_system as system
 import scenes
 from app import Lost
+from findings_mcp import MOST_LAID_OUT
 from findings_ui import (
     HAPPENS, app_with, chosen, command, holds, item, main, named, new_folder, nodes_of, picture, pixels, press_layer, reached, settle, timed, tree_of,
     until, verdict,
@@ -316,6 +317,58 @@ def paste_from_another_program():
         seen["copied words reach another program"] = "Words from elsewhere" in there
         print(f"-- another program reads {there[:200]!r}", flush=True)
     return result(seen)
+
+
+TOO_DEEP = f"{MOST_LAID_OUT} auto-layout frames"
+
+
+def deep_page(count):
+    """A page of boxes in one another, as a web page has them, with one text in the last."""
+    return "".join(f'<div style="background:#{(at * 37) % 200 + 20:02X}8040;padding:1px">' for at in range(count)) + "Words inside" + "</div>" * count
+
+
+@part("B14")
+def paste_of_a_deep_page():
+    """Boxes in one another come as layers, or past what can be laid out with a message, and never as one text."""
+    wrong, facts = [], []
+    # A box of its own each time, as a tree this deep must not slow the next paste down. The first is the control.
+    for count in (5, 80, 400):
+        with app_with(scenes.many_layers(new_folder() / "one.pen", 9)) as app:
+            system.focus(app)
+            x, y, w, h = app.desk.box(app.window)
+            app.desk.click(x + w // 2, y + int(h * 0.25))
+
+            def all_of_them():
+                return {one["id"]: one for one in nodes_of(tree_of(app, 2 * count + 10))}
+
+            before = all_of_them()
+            system.copy_rich(deep_page(count), "Words inside")
+            time.sleep(0.5)
+            begin = time.perf_counter()
+            app.desk.key("ctrl+v")
+            told = ""
+            while time.perf_counter() - begin < 60:
+                fresh = [one for key, one in all_of_them().items() if key not in before]
+                told = told or next((one.name for one in app.tree() if TOO_DEEP in one.name), "")
+                if fresh or told:
+                    break
+                time.sleep(0.3)
+            took = time.perf_counter() - begin
+            settle(app, 1)
+            fresh = [one for key, one in all_of_them().items() if key not in before]
+            picture(app, f"nested-{count}")
+            kinds = [one["type"] for one in fresh]
+            boxes = len(kinds) - kinds.count("TEXT")
+            facts.append(f"{count} boxes in one another: {boxes} boxes and {kinds.count('TEXT')} texts after {took:.1f} s, told {told!r}")
+            print(f"-- {facts[-1]}", flush=True)
+            whole = boxes >= count and "Words inside" in str(fresh)
+            if count == 5:
+                reached(whole, f"not even a shallow page becomes layers: {facts}")
+            # What the layout engine cannot lay out is refused with a message, as in 0.22.5, and leaves nothing.
+            elif not whole and not (count > MOST_LAID_OUT and told and not fresh):
+                wrong.append(count)
+            app.check_alive()
+    return verdict(wrong, f"neither layers nor the message at {wrong}; {'; '.join(facts)}")
 
 
 # Last, as macOS asks about the server for the page, and its question lies over the window.

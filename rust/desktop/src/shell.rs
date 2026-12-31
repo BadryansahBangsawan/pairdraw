@@ -1227,8 +1227,9 @@ pub trait FilePicker {
     fn dialog(&self) -> Option<Box<dyn FilePicker>> {
         None
     }
-    /// Another of its kind that asks on a thread beside the window's; `None` for one that has to stay here.
-    fn elsewhere(&self) -> Option<Box<dyn FilePicker + Send>> {
+    /// Another of its kind that asks on a thread beside the window's, with a dialog of `window`; `None` for one that has
+    /// to stay here.
+    fn elsewhere(&self, _window: rfd::FileDialog) -> Option<Box<dyn FilePicker + Send>> {
         None
     }
     /// A `.fig`, `.jam` or `.pen` to open, or `None` when cancelled.
@@ -1340,28 +1341,31 @@ pub fn save_filter(name: &str) -> (String, String) {
     }
 }
 
-/// The system dialogs (`rfd`, the macOS `NSOpenPanel`/`NSSavePanel`).
-pub struct SystemFilePicker;
+/// The system dialogs (`rfd`, the macOS `NSOpenPanel`/`NSSavePanel`), with what each starts from: the window it is of.
+#[derive(Default)]
+pub struct SystemFilePicker(rfd::FileDialog);
 
 impl FilePicker for SystemFilePicker {
     fn dialog(&self) -> Option<Box<dyn FilePicker>> {
-        Some(Box::new(SystemFilePicker))
+        Some(Box::new(SystemFilePicker::default()))
     }
 
     #[cfg(not(target_os = "macos"))]
-    fn elsewhere(&self) -> Option<Box<dyn FilePicker + Send>> {
-        Some(Box::new(SystemFilePicker))
+    fn elsewhere(&self, window: rfd::FileDialog) -> Option<Box<dyn FilePicker + Send>> {
+        Some(Box::new(SystemFilePicker(window)))
     }
 
     fn pick_open(&mut self) -> Option<String> {
-        rfd::FileDialog::new()
+        self.0
+            .clone()
             .files(native("designFiles"), &["fig", "jam", "pen"])
             .pick_file()
             .map(|path| path.to_string_lossy().into_owned())
     }
 
     fn pick_image(&mut self) -> Option<String> {
-        rfd::FileDialog::new()
+        self.0
+            .clone()
             .files(
                 text_or("menu", "imageFiles", "Images"),
                 &["png", "jpg", "jpeg", "webp"],
@@ -1371,7 +1375,8 @@ impl FilePicker for SystemFilePicker {
     }
 
     fn pick_images(&mut self) -> Vec<String> {
-        rfd::FileDialog::new()
+        self.0
+            .clone()
             .files(
                 text_or("menu", "imageFiles", "Images"),
                 &PLACE_IMAGE_EXTENSIONS,
@@ -1385,7 +1390,8 @@ impl FilePicker for SystemFilePicker {
 
     fn pick_save(&mut self, name: &str) -> Option<String> {
         let (label, extension) = save_filter(name);
-        rfd::FileDialog::new()
+        self.0
+            .clone()
             .files(label, &[&extension])
             .set_file_name(name)
             .save_as(&[&extension])
@@ -1404,8 +1410,8 @@ impl FilePicker for SystemFilePicker {
             (native("figmaDesign"), "fig")
         };
         let dialog = match folder {
-            Some(folder) => rfd::FileDialog::new().set_directory(folder),
-            None => rfd::FileDialog::new(),
+            Some(folder) => self.0.clone().set_directory(folder),
+            None => self.0.clone(),
         };
         dialog
             .files(label, &[extension])
@@ -1416,13 +1422,15 @@ impl FilePicker for SystemFilePicker {
     }
 
     fn pick_folder(&mut self) -> Option<String> {
-        rfd::FileDialog::new()
+        self.0
+            .clone()
             .pick_folder()
             .map(|path| path.to_string_lossy().into_owned())
     }
 
     fn pick_token_files(&mut self) -> Vec<String> {
-        rfd::FileDialog::new()
+        self.0
+            .clone()
             .files(native("designTokens"), &["json", "tokens", "zip"])
             .pick_files()
             .unwrap_or_default()
@@ -1432,14 +1440,16 @@ impl FilePicker for SystemFilePicker {
     }
 
     fn pick_css(&mut self) -> Option<String> {
-        rfd::FileDialog::new()
+        self.0
+            .clone()
             .files("CSS", &["css"])
             .pick_file()
             .map(|path| path.to_string_lossy().into_owned())
     }
 
     fn pick_export(&mut self, name: &str, label: &str, extension: &str) -> Option<String> {
-        rfd::FileDialog::new()
+        self.0
+            .clone()
             .files(label, &[extension])
             .set_file_name(name)
             .save_as(&[extension])

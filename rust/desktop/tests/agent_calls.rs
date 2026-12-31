@@ -18,11 +18,12 @@ use core_web_font::{
 use desktop_services::credentials::{BackendError, CredentialBackend, CredentialStore};
 use i_slint_backend_testing::mock_elapsed_time;
 use pairdraw_desktop::services::DynCredentialBackend;
-use pairdraw_desktop::shell::dialogs::dialog_open;
+use pairdraw_desktop::shell::dialogs::{dialog_open, keeps_out};
 use pairdraw_desktop::shell::{FilePicker, NoFilePicker, Shell};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{headless_app, headless_shell, open_headless_session, web_fonts};
 use serde_json::{Value, json};
+use slint::winit_030::winit::event::{DeviceId, ElementState, MouseButton, WindowEvent};
 use ui_theme::theme::AppTheme;
 
 /// The least a Mac gives the thread of the window.
@@ -464,7 +465,7 @@ impl FilePicker for Holding {
         Some(Box::new(self.clone()))
     }
 
-    fn elsewhere(&self) -> Option<Box<dyn FilePicker + Send>> {
+    fn elsewhere(&self, _: rfd::FileDialog) -> Option<Box<dyn FilePicker + Send>> {
         Some(Box::new(self.clone()))
     }
 
@@ -490,12 +491,20 @@ fn a_dialog_that_holds_its_thread_holds_no_call() {
     let count = layers();
     shell().borrow_mut().file_picker = Box::new(Holding(desk.port, desk.token.clone()));
     shell().borrow_mut().dispatch("open");
+    let press = WindowEvent::MouseInput {
+        device_id: DeviceId::dummy(),
+        state: ElementState::Pressed,
+        button: MouseButton::Left,
+    };
+    assert!(keeps_out(&press) && keeps_out(&WindowEvent::CloseRequested));
+    assert!(!keeps_out(&WindowEvent::RedrawRequested));
     let started = Instant::now();
     while dialog_open() && started.elapsed() < Duration::from_secs(20) {
         desk.turn();
     }
     let heard = std::mem::take(&mut *HEARD.lock().expect("heard"));
     assert!(!dialog_open(), "the answer of the dialog came");
+    assert!(!keeps_out(&press));
     assert_eq!(heard.len(), 2);
     assert!(heard.iter().all(|reply| reply["ok"] == true), "{heard:?}");
     assert_eq!(layers(), count + 1);

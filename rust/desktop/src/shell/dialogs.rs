@@ -6,15 +6,20 @@
 //! loop of its own, and what follows the answer is handed over with the question.
 //!
 //! On Linux and Windows the call that shows a dialog holds its thread or keeps the app's events back, so there it is
-//! made on a thread of its own ([`FilePicker::elsewhere`]) and the window goes on. A Mac shows dialogs on the first
-//! thread only.
+//! made on a thread of its own ([`FilePicker::elsewhere`]) and the window goes on: it draws, and answers agents. The
+//! person still answers the dialog first: it stays above the window that asked, and [`keeps_out`] holds back what they
+//! do to the app. A Mac shows dialogs on the first thread only.
 
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 
-use super::windows::when_free;
+use slint::ComponentHandle as _;
+use slint::winit_030::WinitWindowAccessor as _;
+use slint::winit_030::winit::event::{TouchPhase, WindowEvent};
+
+use super::windows::{self, when_free};
 use super::{FilePicker, Shell};
 use crate::App;
 
@@ -134,7 +139,7 @@ fn show_next() {
         return;
     };
     let open = Open::begin();
-    if let Some(mut picker) = asked.picker.elsewhere() {
+    if let Some(mut picker) = asked.picker.elsewhere(dialog_of(&asked.shell)) {
         ELSEWHERE.set(Some((asked.shell, asked.then, open)));
         let (ask, locale) = (asked.ask, super::locale());
         let empty = Answer(Vec::new());
@@ -151,6 +156,40 @@ fn show_next() {
     let answer = asked.ask.put(&mut *asked.picker);
     drop(open);
     go_on(asked.shell, asked.then, answer);
+}
+
+/// A dialog that belongs to the window of `shell`. Wayland's own windows have no name the system's dialog knows.
+fn dialog_of(shell: &Weak<RefCell<Shell>>) -> rfd::FileDialog {
+    let dialog = rfd::FileDialog::new();
+    let window = shell.upgrade().and_then(|shell| {
+        let mut windows = windows::all().into_iter();
+        windows.find(|window| Rc::ptr_eq(&window.shell, &shell))
+    });
+    window
+        .and_then(|window| {
+            let window = window.window.window();
+            window.with_winit_window(|winit| dialog.clone().set_parent(winit))
+        })
+        .unwrap_or(dialog)
+}
+
+/// Whether `event` is held back from the app: what a person starts while a dialog of the system is open, in any window.
+/// Before dialogs had their own thread nothing reached the app; now the system disables the window that asked only on
+/// Windows. The end of what was started before goes through, and so does what the system tells of the window.
+pub fn keeps_out(event: &WindowEvent) -> bool {
+    let starts = match event {
+        WindowEvent::KeyboardInput { event, .. } => event.state.is_pressed(),
+        WindowEvent::MouseInput { state, .. } => state.is_pressed(),
+        WindowEvent::Touch(touch) => touch.phase == TouchPhase::Started,
+        WindowEvent::MouseWheel { .. }
+        | WindowEvent::PinchGesture { .. }
+        | WindowEvent::Ime(_)
+        | WindowEvent::HoveredFile(_)
+        | WindowEvent::DroppedFile(_)
+        | WindowEvent::CloseRequested => true,
+        _ => false,
+    };
+    starts && dialog_open()
 }
 
 fn go_on(shell: Weak<RefCell<Shell>>, then: Then, answer: Vec<String>) {

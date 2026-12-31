@@ -2705,7 +2705,7 @@ fn build_gui_window(
         Rc::clone(&redraw),
         theme,
         DEFAULT_ACCENT,
-        Box::new(shell::SystemFilePicker),
+        Box::new(shell::SystemFilePicker::default()),
     );
     {
         // The canvas region changed size: the editor in front and the texture follow.
@@ -2823,6 +2823,9 @@ fn build_gui_window(
         let drag = file_drag::FileDrag::new(ui.as_weak(), std::rc::Weak::clone(&shell));
         let state = shell::WindowState::new(std::rc::Weak::clone(&shell));
         ui.window().on_winit_window_event(move |_, event| {
+            if shell::dialogs::keeps_out(event) {
+                return EventResult::PreventDefault;
+            }
             if let Some(shell) = shell.upgrade() {
                 shell::nudge_window_event(&shell, event);
             }

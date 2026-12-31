@@ -12,13 +12,14 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 
 type Answer = Box<dyn Any + Send>;
 type Work = Box<dyn FnOnce() -> Answer + Send>;
-type Ready = Box<dyn Fn() -> bool>;
+type Look = Box<dyn FnMut() -> Option<Answer>>;
 
 /// What one call lacked so far, and what came of it.
 pub struct Later {
     answers: HashMap<String, Answer>,
     asked: HashMap<String, Work>,
-    waits: HashMap<String, Ready>,
+    /// What is looked for here, on the thread of the call.
+    waits: HashMap<String, Look>,
     /// Work under way.
     running: HashSet<String>,
     /// What did not come in time; the call makes do without it.
@@ -103,9 +104,48 @@ pub fn wait_for(key: String, ready: impl Fn() -> bool + 'static) {
             && !later.last
             && !later.forgone.contains(&key)
         {
-            later.waits.entry(key).or_insert_with(|| Box::new(ready));
+            let look = move || ready().then(|| Box::new(()) as Answer);
+            later.waits.entry(key).or_insert_with(|| Box::new(look));
         }
     });
+}
+
+/// As [`need`], for an answer that comes on this thread: `ask` returns what looks for it, again and again while the call
+/// waits and not once more after it came. Only for a call that is held.
+pub fn look_for<T: Clone + Send + 'static, L: FnMut() -> Option<T> + 'static>(
+    key: String,
+    ask: impl FnOnce() -> L,
+) -> Option<T> {
+    let known = HELD.with(|held| {
+        let held = held.borrow();
+        let later = held.as_ref()?;
+        if let Some(answer) = later.answers.get(&key) {
+            return Some(answer.downcast_ref::<T>().cloned());
+        }
+        (later.last || later.forgone.contains(&key) || later.waits.contains_key(&key))
+            .then_some(None)
+    });
+    if let Some(known) = known {
+        return known;
+    }
+    let mut look = ask();
+    let here = look();
+    HELD.with(|held| {
+        let mut held = held.borrow_mut();
+        let later = held.as_mut()?;
+        if let Some(answer) = &here {
+            later.answers.insert(key, Box::new(answer.clone()));
+        } else {
+            let look = move || look().map(|answer| Box::new(answer) as Answer);
+            later.waits.insert(key, Box::new(look));
+        }
+        here
+    })
+}
+
+/// Whether a call runs that keeps its answers.
+pub fn is_held() -> bool {
+    HELD.with(|held| held.borrow().is_some())
 }
 
 /// The call that runs does something now that cannot be taken back: from here on nothing holds it.
@@ -162,14 +202,22 @@ impl Later {
             self.running.remove(&key);
             self.answers.insert(key, answer);
         }
-        self.waits.retain(|_, ready| !ready());
+        let mut found = Vec::new();
+        self.waits.retain(|key, look| match look() {
+            Some(answer) => {
+                found.push((key.clone(), answer));
+                false
+            }
+            None => true,
+        });
+        self.answers.extend(found);
         self.running.is_empty() && self.waits.is_empty()
     }
 
-    /// Whether the work named `key` is under way.
+    /// Whether the call waits for what is named `key`.
     #[must_use]
     pub fn is_running(&self, key: &str) -> bool {
-        self.running.contains(key)
+        self.running.contains(key) || self.waits.contains_key(key)
     }
 
     /// What the call waits for now took too long: it goes on without it, and may wait for something else.
@@ -212,6 +260,27 @@ mod tests {
         let held = hold(later);
         assert_eq!(need("a".to_owned(), work), Some(true));
         assert!(!held.end().lacks());
+    }
+
+    #[test]
+    fn a_call_looks_for_what_comes_on_its_own_thread() {
+        let asked = std::rc::Rc::new(std::cell::Cell::new(0));
+        let ask = || {
+            asked.set(asked.get() + 1);
+            let mut looks = 0;
+            move || {
+                looks += 1;
+                (looks == 3).then_some(looks)
+            }
+        };
+        let held = hold(Later::default());
+        assert_eq!(look_for("page".to_owned(), ask), None);
+        let mut later = held.end();
+        assert!(later.lacks() && !later.is_ready() && later.is_ready());
+        let held = hold(later);
+        assert_eq!(look_for("page".to_owned(), ask), Some(3));
+        assert!(!held.end().lacks());
+        assert_eq!(asked.get(), 1);
     }
 
     #[test]

@@ -13,7 +13,7 @@ pub use windows::{Host, pump, snapshot};
 
 use std::path::PathBuf;
 use std::sync::mpsc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use skia_safe::image::RequiredProperties;
 use skia_safe::{EncodedImageFormat, IRect, Image};
@@ -46,19 +46,14 @@ impl Shot {
         (tx, Self(rx))
     }
 
-    pub fn wait(self, longest: Duration) -> Result<Vec<u8>, String> {
-        let deadline = Instant::now() + longest;
-        loop {
-            match self.0.try_recv() {
-                Ok(taken) => return taken,
-                Err(mpsc::TryRecvError::Disconnected) => {
-                    return Err("The page did not answer".to_owned());
-                }
-                Err(mpsc::TryRecvError::Empty) if Instant::now() >= deadline => {
-                    return Err("The snapshot timed out".to_owned());
-                }
-                Err(mpsc::TryRecvError::Empty) => wait_a_moment(),
+    /// The picture, or what went wrong, once it is here.
+    pub fn look(&self) -> Option<Result<Vec<u8>, String>> {
+        match self.0.try_recv() {
+            Ok(taken) => Some(taken),
+            Err(mpsc::TryRecvError::Disconnected) => {
+                Some(Err("The page did not answer".to_owned()))
             }
+            Err(mpsc::TryRecvError::Empty) => None,
         }
     }
 }

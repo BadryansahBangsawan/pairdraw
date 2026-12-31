@@ -8,6 +8,7 @@ use std::collections::{HashSet, VecDeque};
 use std::rc::{Rc, Weak};
 use std::time::{Duration, Instant};
 
+use crate::browser::PAGE_ANSWER;
 use core_editor::later::Later;
 use pairdraw_mcp_host::IMAGE_ORDER;
 use pairdraw_mcp_server::{DISCONNECTED_MESSAGE, ToolCallReply, ToolCallRequest};
@@ -29,6 +30,10 @@ const PATIENCE_FOR_A_PERSON: Duration = Duration::from_secs(60);
 /// here. The caller has 120 seconds, and is told then that the edit may still come: what was paid for is placed.
 const PATIENCE_FOR_AN_IMAGE: Duration = Duration::from_secs(190);
 
+/// How long it waits for the page of the built-in browser. Every question to a page has an end of its own, the last after
+/// 70 seconds, and says what went wrong, which comes first here.
+const PATIENCE_FOR_A_PAGE: Duration = Duration::from_secs(75);
+
 /// How often a call runs again; what it lacks shows step by step: its layers, then their icons, then their fonts.
 const MOST_RUNS: usize = 6;
 
@@ -39,6 +44,8 @@ pub(crate) struct Call {
     /// What the panel of agents knows of it, once it started.
     pub(crate) running: Option<agents::Running>,
     pub(crate) started: bool,
+    /// The document and the page it went to first.
+    pub(crate) went_to: Option<(String, String)>,
     /// The file it waits for, as long as that takes: the answer says what is on the disk.
     pub(crate) writes: Option<crate::mcp::Writes>,
     runs: usize,
@@ -73,6 +80,7 @@ pub(super) fn arrived(request: ToolCallRequest, reply: oneshot::Sender<ToolCallR
             later: Later::default(),
             running: None,
             started: false,
+            went_to: None,
             writes: None,
             runs: 0,
             since: Instant::now(),
@@ -153,6 +161,8 @@ impl Call {
         }
         let patience = if self.later.is_running(IMAGE_ORDER) {
             PATIENCE_FOR_AN_IMAGE
+        } else if self.later.is_running(PAGE_ANSWER) {
+            PATIENCE_FOR_A_PAGE
         } else if crate::mcp::asks_for_a_key(&self.request)
             || crate::mcp::asks_for_an_element(&self.request)
         {

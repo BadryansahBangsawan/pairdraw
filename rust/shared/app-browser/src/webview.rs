@@ -38,6 +38,16 @@ pub enum ScriptRequest {
     PageText,
 }
 
+/// What [`Webview::ask`] asks: what [`Webview::evaluate`] or [`Webview::screenshot`] would.
+#[derive(Clone, Debug, PartialEq)]
+pub enum PageQuestion {
+    Script(ScriptRequest),
+    Picture(String),
+}
+
+/// Looks for the answer of the page and does not wait for it. Not to be asked again once the answer came.
+pub type PageAnswer = Box<dyn FnMut() -> Option<Result<Value, String>>>;
+
 /// The webview seam: the built-in browser window U7 implements with wry.
 ///
 /// - `evaluate` and `screenshot` return the raw reply the `browser_*` command would hand the
@@ -70,6 +80,15 @@ pub trait Webview {
     fn end_pick(&self) {}
     /// Captures PNG bytes as base64 text (`browser_screenshot`).
     fn screenshot(&self, kind: &str) -> Result<Value, String>;
+    /// Asks the page something and does not wait. The answer comes while the thread of the window goes on with its events;
+    /// a webview with scripted replies has it at once.
+    fn ask(&self, question: PageQuestion) -> PageAnswer {
+        let answer = match &question {
+            PageQuestion::Script(request) => self.evaluate(request),
+            PageQuestion::Picture(kind) => self.screenshot(kind),
+        };
+        Box::new(move || Some(answer.clone()))
+    }
     /// Subscribes to one window event; returns the unsubscribe function.
     fn listen(
         &self,

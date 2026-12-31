@@ -7,7 +7,7 @@ use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use app_browser::act::BrowserActInput;
-use app_browser::webview::{ScriptRequest, Webview, WebviewChannel};
+use app_browser::webview::{PageAnswer, PageQuestion, ScriptRequest, Webview, WebviewChannel};
 use base64::Engine as _;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -16,6 +16,7 @@ use wry::{NewWindowResponse, PageLoadEvent, WebContext, WebView as WryWebView, W
 
 use crate::webview_host::{Host, browser_data, pump, snapshot, wait_a_moment};
 
+use super::asking::{a_moment, look};
 use super::{
     ACT_WAIT, CAPTURE_RESULT_LIMIT, CAPTURE_WAIT, DEFAULT_BROWSER_HEIGHT, DEFAULT_BROWSER_WIDTH,
     ElementPick, KEY_LIMIT, MARK_WAIT, PAGE_METRICS, PICK_CANCELLED, POLL_PAUSE, PROBE_WAIT,
@@ -67,9 +68,10 @@ struct Inner {
     last_title: String,
 }
 
+#[derive(Clone)]
 pub struct PortableBrowserWebview {
     inner: Rc<RefCell<Inner>>,
-    pick: RefCell<Option<ElementPick>>,
+    pick: Rc<RefCell<Option<ElementPick>>>,
 }
 
 impl PortableBrowserWebview {
@@ -84,7 +86,7 @@ impl PortableBrowserWebview {
                 events: Vec::new(),
                 last_title: String::new(),
             })),
-            pick: RefCell::new(None),
+            pick: Rc::default(),
         }
     }
 
@@ -119,7 +121,8 @@ impl PortableBrowserWebview {
                     .get("title")
                     .and_then(Value::as_str)
                     .is_none_or(str::is_empty)
-                && let Ok(title) = self.eval_text_sync("document.title", Duration::from_secs(2), "")
+                && let Ok(title) =
+                    self.wait_for(self.eval_text("document.title", Duration::from_secs(2), ""))
                 && let Some(obj) = event.payload.as_object_mut()
             {
                 obj.insert("title".into(), Value::String(title));
@@ -184,7 +187,7 @@ impl PortableBrowserWebview {
         Ok(rx)
     }
 
-    fn eval_text_sync(
+    async fn eval_text(
         &self,
         script: &str,
         timeout: Duration,
@@ -205,13 +208,13 @@ impl PortableBrowserWebview {
                     if Instant::now() >= deadline {
                         return Err(expired.to_owned());
                     }
-                    wait_a_moment();
+                    a_moment().await;
                 }
             }
         }
     }
 
-    fn eval_awaited_sync(
+    async fn eval_awaited(
         &self,
         body: &str,
         wait: Duration,
@@ -222,13 +225,13 @@ impl PortableBrowserWebview {
         let read = read_slot_script(&slot)?;
         let start = start_script(&slot, body)?;
         let deadline = Instant::now() + wait;
-        let _ = self.eval_text_sync(&start, wait, expired)?;
+        let _ = self.eval_text(&start, wait, expired).await?;
         let outcome = loop {
             if Instant::now() >= deadline {
                 break Err(expired.to_owned());
             }
             let remaining = deadline.saturating_duration_since(Instant::now());
-            let reported = match self.eval_text_sync(&read, remaining, expired) {
+            let reported = match self.eval_text(&read, remaining, expired).await {
                 Ok(r) => r,
                 Err(err) => break Err(err),
             };
@@ -237,7 +240,7 @@ impl PortableBrowserWebview {
                 Ok(None) => {
                     let sleep_until = Instant::now() + POLL_PAUSE;
                     while Instant::now() < sleep_until && Instant::now() < deadline {
-                        wait_a_moment();
+                        a_moment().await;
                     }
                 }
                 Err(err) => break Err(err),
@@ -246,7 +249,9 @@ impl PortableBrowserWebview {
         if outcome.is_err()
             && let Ok(script) = delete_slot_script(&slot)
         {
-            let _ = self.eval_text_sync(&script, Duration::from_secs(2), expired);
+            let _ = self
+                .eval_text(&script, Duration::from_secs(2), expired)
+                .await;
         }
         outcome
     }
@@ -258,12 +263,14 @@ impl PortableBrowserWebview {
             .selector(&|script| self.ask(script))
     }
 
-    fn page_area(&self, kind: ShotKind, zoom: f64) -> Result<ShotArea, String> {
-        let reported = self.eval_text_sync(
-            PAGE_METRICS,
-            Duration::from_secs(10),
-            "The page did not answer in time.",
-        )?;
+    async fn page_area(&self, kind: ShotKind, zoom: f64) -> Result<ShotArea, String> {
+        let reported = self
+            .eval_text(
+                PAGE_METRICS,
+                Duration::from_secs(10),
+                "The page did not answer in time.",
+            )
+            .await?;
         #[derive(Deserialize)]
         #[serde(rename_all = "camelCase")]
         struct PageMetrics {
@@ -292,17 +299,19 @@ impl PortableBrowserWebview {
         )))
     }
 
-    fn element_rect(&self, zoom: f64) -> Result<ShotRect, String> {
+    async fn element_rect(&self, zoom: f64) -> Result<ShotRect, String> {
         let selector = self.picked()?;
         let quoted = serde_json::to_string(&selector).map_err(|error| error.to_string())?;
         let script = format!(
             "(() => {{ const el = document.querySelector({quoted}); if (!el) return \"\"; el.scrollIntoView({{block:\"nearest\",inline:\"nearest\"}}); const r = el.getBoundingClientRect(); return JSON.stringify({{x:r.x,y:r.y,width:r.width,height:r.height,viewWidth:innerWidth}}); }})()"
         );
-        let reported = self.eval_text_sync(
-            &script,
-            Duration::from_secs(10),
-            "The page did not answer in time.",
-        )?;
+        let reported = self
+            .eval_text(
+                &script,
+                Duration::from_secs(10),
+                "The page did not answer in time.",
+            )
+            .await?;
         if reported.is_empty() {
             return Err("The element is not on the page".to_owned());
         }
@@ -329,7 +338,7 @@ impl PortableBrowserWebview {
         capped_element(rect, view.view_width * zoom)
     }
 
-    fn capture_png(&self, area: ShotArea) -> Result<Vec<u8>, String> {
+    async fn capture_png(&self, area: ShotArea) -> Result<Vec<u8>, String> {
         let shot = {
             let inner = self.inner.borrow();
             let inst = inner
@@ -338,28 +347,38 @@ impl PortableBrowserWebview {
                 .ok_or_else(|| "The browser window is not open".to_owned())?;
             snapshot(&inst.webview, area)?
         };
-        // The page may report something while it is waited for.
-        shot.wait(CAPTURE_WAIT)
+        let deadline = Instant::now() + CAPTURE_WAIT;
+        loop {
+            if let Some(taken) = shot.look() {
+                return taken;
+            }
+            if Instant::now() >= deadline {
+                return Err("The snapshot timed out".to_owned());
+            }
+            // The page may report something meanwhile.
+            a_moment().await;
+        }
     }
 
-    fn run_act(&self, input: &BrowserActInput) -> Result<String, String> {
+    async fn run_act(&self, input: &BrowserActInput) -> Result<String, String> {
         match input.kind.as_str() {
             "click" => {
                 selector_ok(&input.selector, true)?;
-                self.eval_text_sync(
+                self.eval_text(
                     &act_script(
                         &json!({ "kind": "click", "selector": input.selector }).to_string(),
                     ),
                     ACT_WAIT,
                     "The action timed out.",
                 )
+                .await
             }
             "type" => {
                 selector_ok(&input.selector, true)?;
                 if input.text.len() > TEXT_LIMIT {
                     return Err("The text is too long.".to_owned());
                 }
-                self.eval_text_sync(
+                self.eval_text(
                     &act_script(
                         &json!({ "kind": "type", "selector": input.selector, "text": input.text })
                             .to_string(),
@@ -367,6 +386,7 @@ impl PortableBrowserWebview {
                     ACT_WAIT,
                     "The action timed out.",
                 )
+                .await
             }
             "key" => {
                 selector_ok(&input.selector, true)?;
@@ -376,7 +396,7 @@ impl PortableBrowserWebview {
                 if input.key.len() > KEY_LIMIT {
                     return Err("The key is too long.".to_owned());
                 }
-                self.eval_text_sync(
+                self.eval_text(
                     &act_script(
                         &json!({ "kind": "key", "selector": input.selector, "key": input.key })
                             .to_string(),
@@ -384,18 +404,19 @@ impl PortableBrowserWebview {
                     ACT_WAIT,
                     "The action timed out.",
                 )
+                .await
             }
             "scroll" => {
                 selector_ok(&input.selector, true)?;
                 scroll_ok(input.dx, input.dy)?;
-                self.eval_text_sync(
+                self.eval_text(
                     &act_script(
                         &json!({ "kind": "scroll", "selector": input.selector, "dx": input.dx, "dy": input.dy })
                             .to_string(),
                     ),
                     ACT_WAIT,
                     "The action timed out.",
-                )
+                ).await
             }
             "wait-selector" => {
                 selector_ok(&input.selector, true)?;
@@ -404,24 +425,10 @@ impl PortableBrowserWebview {
                 );
                 let deadline = Instant::now() + ACT_WAIT;
                 loop {
-                    if self.eval_text_sync(&script, PROBE_WAIT, "The action timed out.")? == "yes" {
-                        return Ok("{\"code\":\"ok\"}".to_owned());
-                    }
-                    if Instant::now() >= deadline {
-                        return Err("The action timed out.".to_owned());
-                    }
-                    let pause_until = Instant::now() + POLL_PAUSE;
-                    while Instant::now() < pause_until && Instant::now() < deadline {
-                        wait_a_moment();
-                    }
-                }
-            }
-            "wait-navigation" => {
-                let script = act_script(&json!({ "kind": "probe-href" }).to_string());
-                let started = self.eval_text_sync(&script, PROBE_WAIT, "The action timed out.")?;
-                let deadline = Instant::now() + ACT_WAIT;
-                loop {
-                    if self.eval_text_sync(&script, PROBE_WAIT, "The action timed out.")? != started
+                    if self
+                        .eval_text(&script, PROBE_WAIT, "The action timed out.")
+                        .await?
+                        == "yes"
                     {
                         return Ok("{\"code\":\"ok\"}".to_owned());
                     }
@@ -430,12 +437,138 @@ impl PortableBrowserWebview {
                     }
                     let pause_until = Instant::now() + POLL_PAUSE;
                     while Instant::now() < pause_until && Instant::now() < deadline {
-                        wait_a_moment();
+                        a_moment().await;
+                    }
+                }
+            }
+            "wait-navigation" => {
+                let script = act_script(&json!({ "kind": "probe-href" }).to_string());
+                let started = self
+                    .eval_text(&script, PROBE_WAIT, "The action timed out.")
+                    .await?;
+                let deadline = Instant::now() + ACT_WAIT;
+                loop {
+                    if self
+                        .eval_text(&script, PROBE_WAIT, "The action timed out.")
+                        .await?
+                        != started
+                    {
+                        return Ok("{\"code\":\"ok\"}".to_owned());
+                    }
+                    if Instant::now() >= deadline {
+                        return Err("The action timed out.".to_owned());
+                    }
+                    let pause_until = Instant::now() + POLL_PAUSE;
+                    while Instant::now() < pause_until && Instant::now() < deadline {
+                        a_moment().await;
                     }
                 }
             }
             _ => Err("The action is not one the browser can run.".to_owned()),
         }
+    }
+
+    /// For who cannot come back later. The page's events run meanwhile, the app's own do not.
+    fn wait_for<T>(&self, answer: impl Future<Output = T>) -> T {
+        let mut answer = std::pin::pin!(answer);
+        loop {
+            match look(answer.as_mut()) {
+                Some(answer) => return answer,
+                None => wait_a_moment(),
+            }
+        }
+    }
+
+    async fn page_answer(&self, request: &ScriptRequest) -> Result<Value, String> {
+        let text = match request {
+            ScriptRequest::ReadElement { selector } => {
+                selector_ok(selector, true)?;
+                let req = json!({ "kind": "element", "selector": selector }).to_string();
+                self.eval_text(
+                    &read_script(&req),
+                    READ_WAIT,
+                    "The page did not answer in time.",
+                )
+                .await?
+            }
+            ScriptRequest::ReadOutline => {
+                let req = json!({ "kind": "outline" }).to_string();
+                self.eval_text(
+                    &read_script(&req),
+                    READ_WAIT,
+                    "The page did not answer in time.",
+                )
+                .await?
+            }
+            ScriptRequest::Act(input) => self.run_act(input).await?,
+            ScriptRequest::MarkElement { selector } => {
+                selector_ok(selector, false)?;
+                let req = if selector.is_empty() {
+                    json!({ "action": "clear" }).to_string()
+                } else {
+                    json!({ "action": "show", "selector": selector }).to_string()
+                };
+                self.eval_text(
+                    &mark_script(&req),
+                    MARK_WAIT,
+                    "The page did not answer in time.",
+                )
+                .await?
+            }
+            ScriptRequest::CapturePage => capture_html(
+                self.eval_awaited(
+                    &capture_call("__pairdrawCapturePage()"),
+                    CAPTURE_WAIT,
+                    "The capture timed out",
+                    CAPTURE_RESULT_LIMIT,
+                )
+                .await?,
+            )?,
+            ScriptRequest::CaptureElement => {
+                let selector = self.picked()?;
+                capture_html(
+                    self.eval_awaited(
+                        &capture_call(&element_call(&selector)?),
+                        CAPTURE_WAIT,
+                        "The capture timed out",
+                        CAPTURE_RESULT_LIMIT,
+                    )
+                    .await?,
+                )?
+            }
+            ScriptRequest::PageText => {
+                self.eval_text(
+                    page_text_script(),
+                    READ_WAIT,
+                    "The page did not answer in time.",
+                )
+                .await?
+            }
+        };
+        Ok(Value::String(text))
+    }
+
+    async fn picture(&self, kind: &str) -> Result<Value, String> {
+        let zoom = self
+            .inner
+            .borrow()
+            .instance
+            .as_ref()
+            .ok_or_else(|| "The browser window is not open".to_owned())?
+            .zoom;
+        let zoom = if zoom.is_finite() && zoom > 0.0 {
+            zoom
+        } else {
+            1.0
+        };
+        let area = match shot_kind(kind)? {
+            ShotKind::Element => ShotArea::Rect(self.element_rect(zoom).await?),
+            other => self.page_area(other, zoom).await?,
+        };
+        let bytes = self.capture_png(area).await?;
+        Ok(Value::String(
+            base64::engine::general_purpose::STANDARD.encode(bytes),
+        ))
     }
 }
 
@@ -591,60 +724,22 @@ impl Webview for PortableBrowserWebview {
     }
 
     fn evaluate(&self, request: &ScriptRequest) -> Result<Value, String> {
-        let text = match request {
-            ScriptRequest::ReadElement { selector } => {
-                selector_ok(selector, true)?;
-                let req = json!({ "kind": "element", "selector": selector }).to_string();
-                self.eval_text_sync(
-                    &read_script(&req),
-                    READ_WAIT,
-                    "The page did not answer in time.",
-                )?
+        self.wait_for(self.page_answer(request))
+    }
+
+    fn screenshot(&self, kind: &str) -> Result<Value, String> {
+        self.wait_for(self.picture(kind))
+    }
+
+    fn ask(&self, question: PageQuestion) -> PageAnswer {
+        let page = self.clone();
+        let mut answer = Box::pin(async move {
+            match question {
+                PageQuestion::Script(request) => page.page_answer(&request).await,
+                PageQuestion::Picture(kind) => page.picture(&kind).await,
             }
-            ScriptRequest::ReadOutline => {
-                let req = json!({ "kind": "outline" }).to_string();
-                self.eval_text_sync(
-                    &read_script(&req),
-                    READ_WAIT,
-                    "The page did not answer in time.",
-                )?
-            }
-            ScriptRequest::Act(input) => self.run_act(input)?,
-            ScriptRequest::MarkElement { selector } => {
-                selector_ok(selector, false)?;
-                let req = if selector.is_empty() {
-                    json!({ "action": "clear" }).to_string()
-                } else {
-                    json!({ "action": "show", "selector": selector }).to_string()
-                };
-                self.eval_text_sync(
-                    &mark_script(&req),
-                    MARK_WAIT,
-                    "The page did not answer in time.",
-                )?
-            }
-            ScriptRequest::CapturePage => capture_html(self.eval_awaited_sync(
-                &capture_call("__pairdrawCapturePage()"),
-                CAPTURE_WAIT,
-                "The capture timed out",
-                CAPTURE_RESULT_LIMIT,
-            )?)?,
-            ScriptRequest::CaptureElement => {
-                let selector = self.picked()?;
-                capture_html(self.eval_awaited_sync(
-                    &capture_call(&element_call(&selector)?),
-                    CAPTURE_WAIT,
-                    "The capture timed out",
-                    CAPTURE_RESULT_LIMIT,
-                )?)?
-            }
-            ScriptRequest::PageText => self.eval_text_sync(
-                page_text_script(),
-                READ_WAIT,
-                "The page did not answer in time.",
-            )?,
-        };
-        Ok(Value::String(text))
+        });
+        Box::new(move || look(answer.as_mut()))
     }
 
     fn pick(&self) -> bool {
@@ -658,29 +753,6 @@ impl Webview for PortableBrowserWebview {
         if let Some(mut pick) = self.pick.borrow_mut().take() {
             pick.stop(&|script| self.ask(script));
         }
-    }
-
-    fn screenshot(&self, kind: &str) -> Result<Value, String> {
-        let zoom = self
-            .inner
-            .borrow()
-            .instance
-            .as_ref()
-            .ok_or_else(|| "The browser window is not open".to_owned())?
-            .zoom;
-        let zoom = if zoom.is_finite() && zoom > 0.0 {
-            zoom
-        } else {
-            1.0
-        };
-        let area = match shot_kind(kind)? {
-            ShotKind::Element => ShotArea::Rect(self.element_rect(zoom)?),
-            other => self.page_area(other, zoom)?,
-        };
-        let bytes = self.capture_png(area)?;
-        Ok(Value::String(
-            base64::engine::general_purpose::STANDARD.encode(bytes),
-        ))
     }
 
     fn listen(

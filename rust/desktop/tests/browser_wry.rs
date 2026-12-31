@@ -39,6 +39,8 @@ const TEST_PAGE: &str = r#"<!doctype html>
   <script>
     // A key on the button stands for a person who clicks the heading.
     document.getElementById('go').addEventListener('keydown', (event) => {
+      // The page has its hands full and answers nobody.
+      if (event.key === 'b') setTimeout(() => { for (const end = Date.now() + 3000; Date.now() < end; ) {} }, 100)
       if (event.key !== 'c') return
       const box = document.getElementById('heading').getBoundingClientRect()
       window.dispatchEvent(new MouseEvent('click', { clientX: box.x + 8, clientY: box.y + 8, cancelable: true }))
@@ -206,6 +208,7 @@ fn run_test() {
     );
 
     the_person_picks_an_element(&shell);
+    a_busy_page_does_not_hold_the_window(&shell);
     a_refused_page_is_said(&shell);
 
     let _ = shell.borrow().browser_hub().close();
@@ -315,6 +318,68 @@ fn the_person_picks_an_element(shell: &Rc<RefCell<Shell>>) {
         before + 1,
         "one picture, though the call ran twice"
     );
+    shell.borrow_mut().stop_local_mcp_server();
+}
+
+/// What an agent asks the page waits for the page alone. The app goes on, and what the answer is for is done once.
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
+fn a_busy_page_does_not_hold_the_window(shell: &Rc<RefCell<Shell>>) {
+    let page = shell.borrow().browser_hub().webview();
+    let state = || {
+        let app = pairdraw_desktop::headless_app().expect("app");
+        let app = app.borrow();
+        let steps =
+            (0..).take_while(|depth| app.editor.undo.peek_undo(f64::from(*depth)).is_some());
+        (steps.count(), app.document.graph().nodes().len())
+    };
+    let desk = AgentDesk::open(shell);
+    for (args, made) in [
+        (json!({ "action": "read_outline" }), 0),
+        (
+            json!({ "action": "read_element", "selector": "#heading" }),
+            0,
+        ),
+        (json!({ "action": "screenshot", "kind": "visible" }), 0),
+        (
+            json!({ "action": "screenshot_to_canvas", "kind": "visible" }),
+            1,
+        ),
+        (json!({ "action": "snapshot" }), 1),
+    ] {
+        let (steps, layers) = state();
+        page.evaluate(&ScriptRequest::Act(app_browser::act::BrowserActInput {
+            kind: "key".to_owned(),
+            selector: "#go".to_owned(),
+            text: String::new(),
+            key: "b".to_owned(),
+            dx: 0.0,
+            dy: 0.0,
+        }))
+        .expect("a busy page");
+        std::thread::sleep(Duration::from_millis(300));
+        let call = desk.browser(args.clone());
+        let (asked, mut longest) = (Instant::now(), Duration::ZERO);
+        let answer = loop {
+            let turned = Instant::now();
+            turn();
+            longest = longest.max(turned.elapsed());
+            if let Ok(answer) = call.try_recv() {
+                break answer;
+            }
+            assert!(asked.elapsed() < Duration::from_secs(20), "{args}");
+        };
+        let took = asked.elapsed();
+        assert!(
+            took > Duration::from_secs(1),
+            "{args}: a busy page, {took:?}"
+        );
+        assert!(answer.contains(r#""ok":true"#), "{args}: {answer}");
+        assert!(
+            longest < Duration::from_secs(1),
+            "{args} held the window for {longest:?}"
+        );
+        assert_eq!(state(), (steps + made, layers + made), "{args}");
+    }
     shell.borrow_mut().stop_local_mcp_server();
 }
 

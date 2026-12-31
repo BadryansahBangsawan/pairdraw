@@ -116,22 +116,6 @@ pub(crate) fn asks_for_a_key(request: &ToolCallRequest) -> bool {
         && request.args.get("name").and_then(Value::as_str) == Some("image_ai")
 }
 
-/// A call that runs again goes where it went first: the person may look at another document or page by then.
-fn stay_with(request: &mut ToolCallRequest, document: &str, page: &str) {
-    let Some(args) = request.args.as_object_mut() else {
-        return;
-    };
-    let page = Some(page).filter(|page| !page.is_empty() && !page.starts_with("pending:"));
-    for (key, id) in [("document_id", Some(document)), ("page_id", page)] {
-        let named = args.get(key).and_then(Value::as_str);
-        if let Some(id) = id
-            && named.is_none_or(str::is_empty)
-        {
-            args.insert(key.to_owned(), Value::String(id.to_owned()));
-        }
-    }
-}
-
 /// Whether a call may ask the person to click an element of the built-in browser's page.
 pub(crate) fn asks_for_an_element(request: &ToolCallRequest) -> bool {
     let args = request.args.get("args");
@@ -141,13 +125,14 @@ pub(crate) fn asks_for_an_element(request: &ToolCallRequest) -> bool {
         && (says("action") == Some("element") || says("kind") == Some("element"))
 }
 
-/// Whether a call that is taken back leaves nothing behind. What asks a service of its own, a browser page or the
-/// comments is not taken back, and a command of the app has no edit to take back.
+/// Whether a call that is taken back leaves nothing behind. What asks a service of its own or the comments is not
+/// taken back, and a command of the app has no edit to take back. The built-in browser edits only once its page has
+/// answered, and waits for nothing after that.
 fn can_run_again(request: &ToolCallRequest) -> bool {
     let tool = request.args.get("name").and_then(Value::as_str);
     match request.command.as_str() {
         "tool" => tool.is_some_and(|tool| {
-            !matches!(tool, "browser" | "image_ai" | "notes") && !host_app_command_name(tool)
+            !matches!(tool, "image_ai" | "notes") && !host_app_command_name(tool)
         }),
         command => core_rpc::COMMANDS.contains(&command),
     }
@@ -333,7 +318,8 @@ pub struct DesktopMcpBridge {
     id_prefix: String,
     /// Shared clipboard state for browser element capture imports over MCP.
     browser_clipboard: std::rc::Rc<std::cell::RefCell<crate::clipboard::DesktopClipboard>>,
-    /// The document and the page of the call that runs, when it found one open.
+    /// The document and the page of the call that runs, when it found one open. It goes there when it runs again: the
+    /// person may look at others by then.
     went_to: Option<(String, String)>,
     /// The file the call that runs has to wait for.
     writes: Option<Writes>,
@@ -1345,6 +1331,7 @@ impl DesktopMcpBridge {
         }
         // Nothing can wait for this answer, so what it needs is downloaded here.
         let _here = core_font_host::download_here();
+        self.went_to = None;
         let mut reply = self.answer(shell, req);
         while let Some(writes) = self.writes.take() {
             shell.finish_saves_of(&writes.app);
@@ -1377,21 +1364,19 @@ impl DesktopMcpBridge {
         } else if can_run_again(&call.request)
             || asks_for_a_key(&call.request)
             || opens_a_file(&call.request)
-            || asks_for_an_element(&call.request)
         {
-            self.went_to = None;
+            self.went_to = call.went_to.take();
             let held = later::hold(std::mem::take(&mut call.later));
             let reply = self.answer(shell, call.request.clone());
             call.later = held.end();
+            call.went_to = self.went_to.take();
             if call.later.lacks() {
                 call.running = agents::pause_call();
-                if let Some((document, page)) = self.went_to.take() {
-                    stay_with(&mut call.request, &document, &page);
-                }
                 return None;
             }
             reply
         } else {
+            self.went_to = None;
             self.answer(shell, call.request.clone())
         };
         if let Some(writes) = self.writes.take() {
@@ -1450,9 +1435,15 @@ impl DesktopMcpBridge {
         let selection_only = pairdraw_mcp_host::shares_only_selection(&route_args);
         // The shared selection is the one in front, whatever the session worked on before.
         let session_id = session_id.filter(|_| !selection_only);
-        let document_id =
-            self.map_document_id(shell, route_args.get("document_id").and_then(Value::as_str));
-        let page_id = route_args.get("page_id").and_then(Value::as_str);
+        let (went_to_document, went_to_page) = self.went_to.take().unzip();
+        let document_id = self
+            .map_document_id(shell, route_args.get("document_id").and_then(Value::as_str))
+            .or(went_to_document);
+        let page_id = route_args
+            .get("page_id")
+            .and_then(Value::as_str)
+            .filter(|id| !id.is_empty())
+            .or(went_to_page.as_deref());
 
         shell.workspace.borrow_mut().sync_tabs();
         let edits_document = request_edits_document(&req);
@@ -1507,7 +1498,8 @@ impl DesktopMcpBridge {
         let target_page_name = resolved.page_name;
         let opened_for_call = resolved.opened_for_call;
         if !opened_for_call && !selection_only {
-            self.went_to = Some((target_tab_id.clone(), target_page_id.clone()));
+            let page = Some(&target_page_id).filter(|page| !page.starts_with("pending:"));
+            self.went_to = Some((target_tab_id.clone(), page.cloned().unwrap_or_default()));
         }
 
         let keys = asks_for_a_key(&req).then(|| image_keys(shell, &req));

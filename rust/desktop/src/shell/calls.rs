@@ -9,6 +9,7 @@ use std::rc::{Rc, Weak};
 use std::time::{Duration, Instant};
 
 use core_editor::later::Later;
+use pairdraw_mcp_host::IMAGE_ORDER;
 use pairdraw_mcp_server::{DISCONNECTED_MESSAGE, ToolCallReply, ToolCallRequest};
 use serde_json::Value;
 use tokio::sync::oneshot;
@@ -23,6 +24,10 @@ const PATIENCE: Duration = Duration::from_secs(15);
 
 /// How long it waits when the person may have to answer the system first.
 const PATIENCE_FOR_A_PERSON: Duration = Duration::from_secs(60);
+
+/// How long it waits for an image service. A request ends after 180 seconds by itself and says so, which comes first
+/// here. The caller has 120 seconds, and is told then that the edit may still come: what was paid for is placed.
+const PATIENCE_FOR_AN_IMAGE: Duration = Duration::from_secs(190);
 
 /// How often a call runs again; what it lacks shows step by step: its layers, then their icons, then their fonts.
 const MOST_RUNS: usize = 6;
@@ -134,7 +139,9 @@ impl Call {
         if self.request.is_cancelled() || self.later.is_ready() {
             return true;
         }
-        let patience = if crate::mcp::asks_for_a_key(&self.request) {
+        let patience = if self.later.is_running(IMAGE_ORDER) {
+            PATIENCE_FOR_AN_IMAGE
+        } else if crate::mcp::asks_for_a_key(&self.request) {
             PATIENCE_FOR_A_PERSON
         } else {
             PATIENCE

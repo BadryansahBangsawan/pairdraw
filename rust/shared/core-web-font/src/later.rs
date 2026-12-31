@@ -157,6 +157,12 @@ impl Later {
         self.running.is_empty() && self.waits.is_empty()
     }
 
+    /// Whether the work named `key` is under way.
+    #[must_use]
+    pub fn is_running(&self, key: &str) -> bool {
+        self.running.contains(key)
+    }
+
     /// What the call waits for now took too long: it goes on without it, and may wait for something else.
     pub fn give_up(&mut self) {
         self.forgone.extend(self.running.drain());

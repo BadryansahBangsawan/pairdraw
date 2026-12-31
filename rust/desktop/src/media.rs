@@ -5,7 +5,7 @@
 //! `ImageAiApp` seam.
 
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use desktop_media::credentials::{
     BackendError, CredentialBackend, CredentialError, CredentialErrorCode, CredentialRef,
@@ -27,7 +27,9 @@ use desktop_media::vectorize::preprocess::{VectorizeImageEngine, preprocess_for_
 use desktop_media::vectorize::providers::VectorizeProviderId;
 use desktop_media::vectorize::request::VectorizePreparer;
 use desktop_services::credentials::CredentialStore;
-use pairdraw_mcp_host::{HttpClientSource, ImageAiApp, ImageAiRuntime, LiveHttpClients};
+use pairdraw_mcp_host::{
+    HttpClientSource, ImageAiApp, ImageAiRuntime, LiveHttpClients, SharedImageAiRuntime,
+};
 use scene_graph::scene::Graph;
 use scene_graph::types::{JsString, SceneNode, encode_node};
 use serde_json::Value;
@@ -469,18 +471,20 @@ pub fn build_image_ai_runtime(
 
 /// `pairdraw_mcp_host::ImageAiApp` implementation backed by the desktop runtime.
 pub struct DesktopImageAiApp {
-    runtime: ImageAiRuntime,
+    runtime: SharedImageAiRuntime,
 }
 
 impl DesktopImageAiApp {
     pub fn new(runtime: ImageAiRuntime) -> Self {
-        Self { runtime }
+        Self {
+            runtime: Arc::new(Mutex::new(runtime)),
+        }
     }
 }
 
 impl ImageAiApp for DesktopImageAiApp {
-    fn runtime(&mut self) -> &mut ImageAiRuntime {
-        &mut self.runtime
+    fn runtime(&self) -> SharedImageAiRuntime {
+        Arc::clone(&self.runtime)
     }
 }
 

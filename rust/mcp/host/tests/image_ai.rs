@@ -5,6 +5,7 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
 use base64::Engine as _;
+use core_editor::{Editor, later};
 use desktop_media::credentials::{BackendError, MemoryCredentialBackend};
 use desktop_media::http::{
     BodyError, HttpClient, HttpError, HttpRequest, RawResponse, RecordedHttp, ResponseBody,
@@ -19,12 +20,16 @@ use desktop_media::vectorize::preferences::VectorizePreferences;
 use desktop_media::vectorize::providers::VectorizeProviderId;
 use desktop_media::vectorize::request::VectorizePreparer;
 use pairdraw_mcp_host::parity_compare::{compare_reply_with_written_files, compare_value_adr044};
-use pairdraw_mcp_host::{CachedEditorRunner, HttpClientSource, ImageAiApp, ImageAiRuntime};
+use pairdraw_mcp_host::{
+    CachedEditorRunner, HostCallSession, HttpClientSource, IMAGE_ORDER, ImageAiApp, ImageAiRuntime,
+    SharedImageAiRuntime,
+};
 use pairdraw_mcp_manifest::policy::ToolPolicy;
 use pairdraw_mcp_manifest::skill::AgentKind;
 use pairdraw_mcp_server::{
     HostRpcCaller, PairdrawMcpHandler, RpcCaller, ToolCallRequest, ToolHost,
 };
+use scene_graph::scene::Graph;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
@@ -196,12 +201,16 @@ impl HttpClient for ScriptedHttpClient {
 }
 
 struct ReplayImageAi {
-    runtime: ImageAiRuntime,
+    runtime: SharedImageAiRuntime,
+}
+
+fn shared(runtime: ImageAiRuntime) -> SharedImageAiRuntime {
+    Arc::new(Mutex::new(runtime))
 }
 
 impl ImageAiApp for ReplayImageAi {
-    fn runtime(&mut self) -> &mut ImageAiRuntime {
-        &mut self.runtime
+    fn runtime(&self) -> SharedImageAiRuntime {
+        Arc::clone(&self.runtime)
     }
 }
 
@@ -292,7 +301,7 @@ fn build_app(case: &ImageAiCase) -> (ReplayImageAi, Arc<Mutex<ScriptedHttpState>
     }));
     (
         ReplayImageAi {
-            runtime: ImageAiRuntime {
+            runtime: shared(ImageAiRuntime {
                 http: Box::new(ScriptedHttpSource {
                     state: Arc::clone(&state),
                 }),
@@ -307,7 +316,7 @@ fn build_app(case: &ImageAiCase) -> (ReplayImageAi, Arc<Mutex<ScriptedHttpState>
                     fail: case.vector_preprocess_null,
                 }),
                 stock_photo,
-            },
+            }),
         },
         state,
     )
@@ -695,7 +704,7 @@ async fn stock_photo_runs_three_photo_requests_concurrently() {
     stock_photo.set_pexels_api_key(Some("pk-test"));
     let server = Arc::new(ThreeAtOnce::default());
     let app = ReplayImageAi {
-        runtime: ImageAiRuntime {
+        runtime: shared(ImageAiRuntime {
             http: Box::new(MeetingHttp(Arc::clone(&server))),
             credentials: Box::new(MemoryCredentialBackend::new()),
             image_ai_preferences: ImageAiPreferences::default(),
@@ -706,7 +715,7 @@ async fn stock_photo_runs_three_photo_requests_concurrently() {
             }),
             vectorize_preparer: Box::new(ScriptedVectorizer { fail: false }),
             stock_photo,
-        },
+        }),
     };
     let runner = CachedEditorRunner::new();
     let host = Arc::new(
@@ -752,7 +761,7 @@ async fn stock_photo_runs_three_photo_requests_concurrently() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn without_a_readable_key_store_the_missing_key_is_named() {
     let app = ReplayImageAi {
-        runtime: ImageAiRuntime {
+        runtime: shared(ImageAiRuntime {
             http: Box::new(MeetingHttp(Arc::default())),
             credentials: Box::new(MemoryCredentialBackend::with_failure(
                 BackendError::Unavailable,
@@ -765,7 +774,7 @@ async fn without_a_readable_key_store_the_missing_key_is_named() {
             }),
             vectorize_preparer: Box::new(ScriptedVectorizer { fail: false }),
             stock_photo: StockPhotoClient::new(),
-        },
+        }),
     };
     let runner = CachedEditorRunner::new();
     let host = Arc::new(
@@ -809,4 +818,79 @@ async fn without_a_readable_key_store_the_missing_key_is_named() {
         Some(format!("No {service} API key is saved. {end}"))
     };
     assert_eq!(said, [None, missing("OpenAI"), missing("Recraft")]);
+}
+
+/// A service that takes orders and never delivers.
+#[derive(Clone, Default)]
+struct Closed(Arc<Mutex<usize>>);
+
+impl HttpClientSource for Closed {
+    fn client(&self) -> Box<dyn HttpClient + Send> {
+        Box::new(self.clone())
+    }
+}
+
+impl HttpClient for Closed {
+    fn fetch(&mut self, _: &HttpRequest) -> Result<RawResponse, HttpError> {
+        *self.0.lock().expect("the lock") += 1;
+        loop {
+            std::thread::park();
+        }
+    }
+}
+
+/// A call that waited long enough says so, changes nothing and orders nothing again.
+#[test]
+fn an_order_nobody_answers_is_not_sent_again() {
+    let mut next = 0;
+    let ids = std::rc::Rc::new(std::cell::RefCell::new(move |_: &Graph| {
+        next += 1;
+        format!("0:{next}")
+    }));
+    let graph = Graph::new(ids).expect("graph");
+    let editor = Editor::new(&graph).expect("editor");
+    let layers = graph.nodes().len();
+    let credentials = MemoryCredentialBackend::new();
+    let _ = set_image_ai_credential(&credentials, "openai", "sk-test");
+    let service = Closed::default();
+    let app = ReplayImageAi {
+        runtime: shared(ImageAiRuntime {
+            http: Box::new(service.clone()),
+            credentials: Box::new(credentials),
+            image_ai_preferences: ImageAiPreferences::default(),
+            vectorize_preferences: VectorizePreferences::default(),
+            prepare_engine: Box::new(ScriptedPrepare {
+                width: 1,
+                height: 1,
+            }),
+            vectorize_preparer: Box::new(ScriptedVectorizer { fail: false }),
+            stock_photo: StockPhotoClient::new(),
+        }),
+    };
+    let mut session = HostCallSession::new();
+    session.set_image_ai_app(Some(Box::new(app)));
+    let request = ToolCallRequest {
+        command: "tool".to_owned(),
+        args: json!({ "name": "image_ai", "args": { "action": "generate", "prompt": "a cup" } }),
+        cancelled: Arc::default(),
+    };
+
+    let held = later::hold(later::Later::default());
+    let (editor, graph, _) = session.execute_owned(editor, graph, &request, None);
+    let mut call = held.end();
+    assert!(call.lacks(), "it waits for the service");
+    call.start(|| {});
+    assert!(call.is_running(IMAGE_ORDER) && !call.is_ready());
+    call.give_up();
+    let held = later::hold(call);
+    let (_, graph, result) = session.execute_owned(editor, graph, &request, None);
+    let mut call = held.end();
+    assert!(!call.lacks(), "nothing is ordered again");
+    call.start(|| {});
+    let error = result.reply.error.unwrap_or_default();
+    assert!(error.contains("not sent again"), "{error}");
+    assert_eq!(graph.nodes().len(), layers);
+    // The one order may still be on its way.
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!(*service.0.lock().expect("the lock"), 1);
 }

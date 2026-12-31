@@ -10,6 +10,10 @@
 //! configured runtime (live `UreqHttp` + keychain backend + renderer CanvasKit); the recording
 //! harness returns a runtime over `desktop_media::http::RecordedHttp`.
 
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+
+use core_editor::later;
 use desktop_media::credentials::CredentialBackend;
 use desktop_media::http::{HttpClient, HttpError, HttpRequest, UreqHttp};
 use desktop_media::image_ai::agent::{agent_result, vectorize_agent_result};
@@ -38,6 +42,12 @@ use sg_script::Script;
 pub const IMAGE_AI_UNAVAILABLE: &str = "Image AI runs in the app, with the image service and key set up in Settings → Image services; it is not available here.";
 pub const VECTORIZE_UNAVAILABLE: &str = "Vectorizing runs in the app, with the vectorize service and key set up in its Settings; it is not available here.";
 pub const STOCK_PHOTO_NO_KEY: &str = "No stock photo service has a key. Ask the user to add a Pexels or Unsplash key: Insert photo in the toolbar asks for one.";
+
+/// A service was asked and did not answer in time. It is not asked again: it may count every request.
+const UNANSWERED: &str = "The image service did not answer in time. The request was sent and may count, so it is not sent again; ask the user before trying once more.";
+
+/// What a call orders from a service, for [`later`]. A call orders once, so there is one name for all.
+pub const IMAGE_ORDER: &str = "an order from an image service";
 
 const LAYER_NAME_MAX_LENGTH: usize = 40;
 const STOCK_PHOTO_TARGET_TYPES: [&str; 11] = [
@@ -85,7 +95,42 @@ pub struct ImageAiRuntime {
 /// The app side of the `image_ai` tool's services. Implementations must be a `Send` command
 /// proxy when the renderer/CanvasKit engine stays on the GUI thread.
 pub trait ImageAiApp: Send {
-    fn runtime(&mut self) -> &mut ImageAiRuntime;
+    fn runtime(&self) -> SharedImageAiRuntime;
+}
+
+/// Shared with the thread that asks a service.
+pub type SharedImageAiRuntime = Arc<Mutex<ImageAiRuntime>>;
+
+/// The answer to an order, with the image it was ordered for.
+#[derive(Clone)]
+struct Delivery<T> {
+    image: Option<String>,
+    answer: Result<T, String>,
+}
+
+/// Orders something from a service. A call that can wait is taken back and runs again when the answer is here; it finds
+/// the answer under the name of its order, whatever the document looks like by then, and orders nothing a second time.
+/// `Err` as well when the image it was ordered for is another one now, with `changed`.
+fn order<T: Clone + Send + 'static>(
+    runtime: SharedImageAiRuntime,
+    image: Option<String>,
+    changed: impl FnOnce() -> String,
+    ask: impl FnOnce(&mut ImageAiRuntime) -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    let ordered_for = image.clone();
+    let delivery = later::need(IMAGE_ORDER.to_owned(), move || Delivery {
+        image: ordered_for,
+        answer: match runtime.lock() {
+            Ok(mut runtime) => ask(&mut runtime),
+            Err(_) => Err("Image AI backend lock poisoned".to_owned()),
+        },
+    });
+    let delivery = delivery.ok_or_else(|| UNANSWERED.to_owned())?;
+    let made = delivery.answer?;
+    if delivery.image != image {
+        return Err(changed());
+    }
+    Ok(made)
 }
 
 fn js(text: &str) -> JsString {
@@ -313,7 +358,7 @@ pub fn run_action(
     g: &mut Graph,
     old_tool: &str,
     args: &Value,
-    runtime: Option<&mut ImageAiRuntime>,
+    runtime: Option<SharedImageAiRuntime>,
 ) -> Result<Value, String> {
     match old_tool {
         "generate_image" => generate_image(script, g, args, runtime),
@@ -330,7 +375,7 @@ fn generate_image(
     script: &mut Script,
     g: &mut Graph,
     args: &Value,
-    runtime: Option<&mut ImageAiRuntime>,
+    runtime: Option<SharedImageAiRuntime>,
 ) -> Result<Value, String> {
     let prompt = arg_str(args, "prompt").unwrap_or_default().to_owned();
     let target_id = arg_str(args, "id").map(str::to_owned);
@@ -380,18 +425,27 @@ fn generate_image(
         orientation,
         transparent,
     };
-    let mut http = runtime.http.client();
-    let outcome = request_image_generation(
-        &mut *http,
-        &runtime.image_ai_preferences,
-        &*runtime.credentials,
-        &request,
-        &mut || {},
-    );
-    let bytes = match agent_result(outcome) {
-        Ok(bytes) => bytes,
-        Err(error) => return Err(media_error_message(&error)),
+    let previous_hash = target
+        .as_ref()
+        .and_then(|(_, node)| vectorizable_image_fill(node));
+    let changed = || {
+        let name = target.as_ref().map(|(_, node)| node_name(node));
+        format!(
+            "The image of \"{}\" changed before the new one arrived",
+            name.unwrap_or_default()
+        )
     };
+    let bytes = order(runtime, previous_hash.clone(), changed, move |runtime| {
+        let mut http = runtime.http.client();
+        let outcome = request_image_generation(
+            &mut *http,
+            &runtime.image_ai_preferences,
+            &*runtime.credentials,
+            &request,
+            &mut || {},
+        );
+        agent_result(outcome).map_err(|error| media_error_message(&error))
+    })?;
     let Some((_format, image_width, image_height)) = sg_images::image_header(&bytes) else {
         return Err("The image service returned no image this document can show".to_owned());
     };
@@ -401,7 +455,6 @@ fn generate_image(
     let size_value = json!({ "width": image_width, "height": image_height });
 
     if let Some((id, target_node)) = target {
-        let previous_hash = vectorizable_image_fill(&target_node);
         let Some(current) = g.node(&js(&id)).cloned() else {
             return Err(format!(
                 "\"{}\" was deleted before the image arrived",
@@ -470,7 +523,7 @@ fn generate_svg(
     script: &mut Script,
     g: &mut Graph,
     args: &Value,
-    runtime: Option<&mut ImageAiRuntime>,
+    runtime: Option<SharedImageAiRuntime>,
 ) -> Result<Value, String> {
     let prompt = arg_str(args, "prompt").unwrap_or_default().to_owned();
     let parent_id = arg_str(args, "parent_id")
@@ -485,18 +538,18 @@ fn generate_svg(
     let Some(runtime) = runtime else {
         return Err(IMAGE_AI_UNAVAILABLE.to_owned());
     };
-    let mut http = runtime.http.client();
-    let outcome = request_svg_generation(
-        &mut *http,
-        &runtime.vectorize_preferences,
-        &*runtime.credentials,
-        &prompt,
-        &mut || {},
-    );
-    let svg = match agent_result(outcome) {
-        Ok(svg) => svg,
-        Err(error) => return Err(media_error_message(&error)),
-    };
+    let description = prompt.clone();
+    let svg = order(runtime, None, String::new, move |runtime| {
+        let mut http = runtime.http.client();
+        let outcome = request_svg_generation(
+            &mut *http,
+            &runtime.vectorize_preferences,
+            &*runtime.credentials,
+            &description,
+            &mut || {},
+        );
+        agent_result(outcome).map_err(|error| media_error_message(&error))
+    })?;
     if g.node(&js(&parent_id)).is_none() {
         return Err(format!("Parent \"{parent_id}\" was deleted meanwhile"));
     }
@@ -533,12 +586,12 @@ type LayerEdit = fn(&mut ImageAiRuntime, &[u8], &str) -> Result<Vec<u8>, String>
 fn edit_layer_image(
     g: &mut Graph,
     args: &Value,
-    runtime: Option<&mut ImageAiRuntime>,
+    runtime: Option<SharedImageAiRuntime>,
     edit: LayerEdit,
 ) -> Result<Value, String> {
-    if runtime.is_none() {
+    let Some(runtime) = runtime else {
         return Err(IMAGE_AI_UNAVAILABLE.to_owned());
-    }
+    };
     let id = arg_str(args, "id").unwrap_or_default().to_owned();
     let Some(node) = g.node(&js(&id)).cloned() else {
         return Err(format!("Node \"{id}\" not found"));
@@ -550,13 +603,13 @@ fn edit_layer_image(
     let Some(bytes) = g.images.get(&js(&fill_hash)).cloned() else {
         return Err(format!("The image data of \"{name}\" is missing"));
     };
-    let runtime = runtime.expect("checked above");
-    let prompt = arg_str(args, "prompt").unwrap_or_default();
-    let result = edit(runtime, &bytes, prompt)?;
+    let prompt = arg_str(args, "prompt").unwrap_or_default().to_owned();
+    let changed = || format!("The image of \"{name}\" changed before the edit finished");
+    let result = order(runtime, Some(fill_hash.clone()), changed, move |runtime| {
+        edit(runtime, &bytes, &prompt)
+    })?;
     if !swap_layer_image(g, &id, &fill_hash, &result) {
-        return Err(format!(
-            "The image of \"{name}\" changed before the edit finished"
-        ));
+        return Err(changed());
     }
     let mut out = Map::new();
     out.insert("id".into(), Value::String(id));
@@ -568,7 +621,7 @@ fn edit_layer_image(
 fn remove_background(
     g: &mut Graph,
     args: &Value,
-    runtime: Option<&mut ImageAiRuntime>,
+    runtime: Option<SharedImageAiRuntime>,
 ) -> Result<Value, String> {
     edit_layer_image(g, args, runtime, |runtime, bytes, _prompt| {
         let mut http = runtime.http.client();
@@ -587,7 +640,7 @@ fn remove_background(
 fn replace_background(
     g: &mut Graph,
     args: &Value,
-    runtime: Option<&mut ImageAiRuntime>,
+    runtime: Option<SharedImageAiRuntime>,
 ) -> Result<Value, String> {
     edit_layer_image(g, args, runtime, |runtime, bytes, prompt| {
         let mut http = runtime.http.client();
@@ -607,7 +660,7 @@ fn replace_background(
 fn vectorize_image(
     g: &mut Graph,
     args: &Value,
-    runtime: Option<&mut ImageAiRuntime>,
+    runtime: Option<SharedImageAiRuntime>,
 ) -> Result<Value, String> {
     let id = arg_str(args, "id").unwrap_or_default().to_owned();
     let Some(node) = g.node(&js(&id)).cloned() else {
@@ -628,42 +681,36 @@ fn vectorize_image(
             node_name(&node)
         ));
     };
-    let provider = selected_vectorize_provider(&runtime.vectorize_preferences);
-    let provider_name = provider.definition().name;
-    // A store that cannot be read has no key for the caller, as with the other image tools.
-    let api_key = resolve_vectorize_credential(&*runtime.credentials, provider)
-        .ok()
-        .flatten();
-    let mut http = runtime.http.client();
-    let result = request_vector_svg(
-        &mut *http,
-        provider,
-        api_key,
-        &bytes,
-        &mut *runtime.vectorize_preparer,
-        &mut || {},
-    );
-    let svg = vectorize_agent_result(provider_name, result)
-        .map_err(|error| media_error_message(&error))?;
-
-    // The service may outlast the layer or its image: another edit can change either meanwhile.
-    let Some(current) = g.node(&js(&id)).cloned() else {
-        return Err(format!(
+    // The service may outlast the image: another edit can change it meanwhile.
+    let changed = || {
+        format!(
             "The image of \"{}\" changed before vectorizing finished",
             node_name(&node)
-        ));
+        )
     };
-    if vectorizable_image_fill(&current).as_deref() != Some(image_hash.as_str()) {
-        return Err(format!(
-            "The image of \"{}\" changed before vectorizing finished",
-            node_name(&node)
-        ));
-    }
+    let svg = order(runtime, Some(image_hash), changed, move |runtime| {
+        let provider = selected_vectorize_provider(&runtime.vectorize_preferences);
+        // A store that cannot be read has no key for the caller, as with the other image tools.
+        let api_key = resolve_vectorize_credential(&*runtime.credentials, provider)
+            .ok()
+            .flatten();
+        let mut http = runtime.http.client();
+        let result = request_vector_svg(
+            &mut *http,
+            provider,
+            api_key,
+            &bytes,
+            &mut *runtime.vectorize_preparer,
+            &mut || {},
+        );
+        vectorize_agent_result(provider.definition().name, result)
+            .map_err(|error| media_error_message(&error))
+    })?;
     let profile = text_of(&g.document_color_space);
     let vectorized_result = core_editor::e9::svg_to_vector_paths(
         &svg,
-        node_width(&current),
-        node_height(&current),
+        node_width(&node),
+        node_height(&node),
         None,
         false,
         Some(&profile),
@@ -688,13 +735,13 @@ fn vectorize_image(
     let Some(frame_id) = frame_id else {
         return Err(format!(
             "Could not add the vectors beside \"{}\"",
-            node_name(&current)
+            node_name(&node)
         ));
     };
     let Some(frame) = g.node(&frame_id).cloned() else {
         return Err(format!(
             "Could not add the vectors beside \"{}\"",
-            node_name(&current)
+            node_name(&node)
         ));
     };
     Ok(json!({
@@ -729,6 +776,8 @@ fn stock_fill(image_hash: &str) -> Value {
         "imageHash": image_hash
     })
 }
+
+type Photo = Result<(StockPhotoResult, Vec<u8>), String>;
 
 struct StockFlow {
     slot: usize,
@@ -777,12 +826,16 @@ fn validate_stock_target(g: &Graph, id: &str) -> Result<(), String> {
 fn stock_photo(
     g: &mut Graph,
     args: &Value,
-    runtime: Option<&mut ImageAiRuntime>,
+    runtime: Option<SharedImageAiRuntime>,
 ) -> Result<Value, String> {
     let Some(runtime) = runtime else {
         return Err(STOCK_PHOTO_NO_KEY.to_owned());
     };
-    let Some(provider_name) = runtime.stock_photo.active_provider().map(str::to_owned) else {
+    let provider_name = runtime
+        .lock()
+        .ok()
+        .and_then(|runtime| runtime.stock_photo.active_provider().map(str::to_owned));
+    let Some(provider_name) = provider_name else {
         return Err(STOCK_PHOTO_NO_KEY.to_owned());
     };
     let Some(service) = StockPhotoService::parse(&provider_name) else {
@@ -827,35 +880,17 @@ fn stock_photo(
             Err(message) => slots[idx] = Some(json!({ "id": id, "error": message })),
         }
     }
-    // TS runs `Promise.all(reqs.map(applyPhoto))`, so each request's search and download overlap
-    // with the others. One scoped thread per request over its own `HttpClient` client and a
-    // snapshot of the stock client keeps results in request order while the network waits overlap.
-    let expected: Vec<(usize, String)> = flows
+    let wanted: Vec<(usize, String)> = flows
         .iter()
         .map(|flow| (flow.slot, flow.id.clone()))
         .collect();
-    let clients: Vec<(Box<dyn HttpClient + Send>, StockPhotoClient)> = flows
-        .iter()
-        .map(|_| (runtime.http.client(), runtime.stock_photo.clone()))
-        .collect();
-    let outcomes: Vec<Result<(StockPhotoResult, Vec<u8>), String>> = std::thread::scope(|scope| {
-        let handles: Vec<_> = flows
-            .into_iter()
-            .zip(clients)
-            .map(|(flow, (client, stock))| {
-                scope.spawn(move || run_stock_flow(service, &flow, client, stock))
-            })
-            .collect();
-        handles
-            .into_iter()
-            .map(|handle| {
-                handle
-                    .join()
-                    .unwrap_or_else(|_| Err("The stock photo request failed".to_owned()))
-            })
-            .collect()
-    });
-    for ((slot, id), outcome) in expected.into_iter().zip(outcomes) {
+    let mut photos = order(runtime, None, String::new, move |runtime| {
+        Ok(stock_photos(service, flows, runtime))
+    })?;
+    for (slot, id) in wanted {
+        let outcome = photos
+            .remove(&slot)
+            .unwrap_or_else(|| Err("The stock photo request failed".to_owned()));
         slots[slot] = Some(match outcome {
             Err(message) => json!({ "id": id, "error": message }),
             Ok((photo, bytes)) => {
@@ -893,6 +928,37 @@ fn stock_photo(
     Ok(Value::Object(out))
 }
 
+/// The photo of every flow, by its slot.
+///
+/// TS runs `Promise.all(reqs.map(applyPhoto))`, so each request's search and download overlap with the others: one
+/// scoped thread per request over its own `HttpClient` client and a snapshot of the stock client.
+fn stock_photos(
+    service: StockPhotoService,
+    flows: Vec<StockFlow>,
+    runtime: &ImageAiRuntime,
+) -> HashMap<usize, Photo> {
+    std::thread::scope(|scope| {
+        let handles: Vec<_> = flows
+            .into_iter()
+            .map(|flow| {
+                let (client, stock) = (runtime.http.client(), runtime.stock_photo.clone());
+                let slot = flow.slot;
+                let photo = scope.spawn(move || run_stock_flow(service, &flow, client, stock));
+                (slot, photo)
+            })
+            .collect();
+        handles
+            .into_iter()
+            .map(|(slot, handle)| {
+                let photo = handle
+                    .join()
+                    .unwrap_or_else(|_| Err("The stock photo request failed".to_owned()));
+                (slot, photo)
+            })
+            .collect()
+    })
+}
+
 /// One request's independent stock-photo flow: search, pick the photo, download it, and report
 /// an Unsplash use (errors ignored). Runs on its own thread; the caller applies the bytes to the
 /// graph in request order.
@@ -901,7 +967,7 @@ fn run_stock_flow(
     flow: &StockFlow,
     mut client: Box<dyn HttpClient + Send>,
     mut stock: StockPhotoClient,
-) -> Result<(StockPhotoResult, Vec<u8>), String> {
+) -> Photo {
     let options = StockPhotoSearchOptions {
         per_page: (flow.index + 3.0).min(15.0),
         page: None,

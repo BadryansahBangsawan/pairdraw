@@ -3532,14 +3532,11 @@ fn run_image_ai(
         Err(msg) => return ToolCallReply::err(msg),
     };
     let args = js_value_to_json(&validated);
-    let mut locked = match history.image_ai.as_ref() {
-        Some(app) => match app.lock() {
-            Ok(guard) => Some(guard),
-            Err(_) => return ToolCallReply::err("Image AI backend lock poisoned"),
-        },
+    let runtime = match history.image_ai.as_ref().map(|app| app.lock()) {
+        Some(Ok(app)) => Some(app.runtime()),
+        Some(Err(_)) => return ToolCallReply::err("Image AI backend lock poisoned"),
         None => None,
     };
-    let runtime = locked.as_deref_mut().map(|app| app.runtime());
     scoped_tool_reply_result(script, g, |script, g| {
         Ok(
             match crate::image_ai::run_action(script, g, old_tool, &args, runtime) {

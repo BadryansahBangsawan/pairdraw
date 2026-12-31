@@ -17,7 +17,10 @@ pub use host::{
     host_app_command_name, name_as_asked, reply_call_failed, request_edits_document,
     source_format_for_path, write_call_label,
 };
-pub use image_ai::{HttpClientSource, ImageAiApp, ImageAiRuntime, LiveHttpClients};
+pub use image_ai::{
+    HttpClientSource, IMAGE_ORDER, ImageAiApp, ImageAiRuntime, LiveHttpClients,
+    SharedImageAiRuntime,
+};
 pub use selection_scope::shares_only_selection;
 
 fn shape_text(data: &[u8], text: &str) -> Option<Vec<u16>> {

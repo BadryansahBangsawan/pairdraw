@@ -113,6 +113,22 @@ pub(crate) fn asks_for_a_key(request: &ToolCallRequest) -> bool {
         && request.args.get("name").and_then(Value::as_str) == Some("image_ai")
 }
 
+/// A call that runs again goes where it went first: the person may look at another document or page by then.
+fn stay_with(request: &mut ToolCallRequest, document: &str, page: &str) {
+    let Some(args) = request.args.as_object_mut() else {
+        return;
+    };
+    let page = Some(page).filter(|page| !page.is_empty() && !page.starts_with("pending:"));
+    for (key, id) in [("document_id", Some(document)), ("page_id", page)] {
+        let named = args.get(key).and_then(Value::as_str);
+        if let Some(id) = id
+            && named.is_none_or(str::is_empty)
+        {
+            args.insert(key.to_owned(), Value::String(id.to_owned()));
+        }
+    }
+}
+
 /// Whether a call that is taken back leaves nothing behind. What asks a service of its own, a browser page or the
 /// comments is not taken back, and a command of the app has no edit to take back.
 fn can_run_again(request: &ToolCallRequest) -> bool {
@@ -137,7 +153,7 @@ fn opens_a_file(request: &ToolCallRequest) -> bool {
         || command == "document" && action.and_then(Value::as_str) == Some("open")
 }
 
-/// The keys an `image_ai` call uses. The call waits for them only: what it asks a service for is not asked twice.
+/// The keys an `image_ai` call uses, which it waits for.
 fn image_keys(
     shell: &Shell,
     request: &ToolCallRequest,
@@ -155,7 +171,6 @@ fn image_keys(
     if later::lacks() {
         return Err(ToolCallReply::err(WAITS));
     }
-    later::go_through();
     keys.ok_or_else(|| ToolCallReply::err(KEYS_WITHHELD))
 }
 
@@ -306,6 +321,8 @@ pub struct DesktopMcpBridge {
     id_prefix: String,
     /// Shared clipboard state for browser element capture imports over MCP.
     browser_clipboard: std::rc::Rc<std::cell::RefCell<crate::clipboard::DesktopClipboard>>,
+    /// The document and the page of the call that runs, when it found one open.
+    went_to: Option<(String, String)>,
 }
 
 impl Default for DesktopMcpBridge {
@@ -318,6 +335,7 @@ impl Default for DesktopMcpBridge {
             browser_clipboard: std::rc::Rc::new(std::cell::RefCell::new(
                 crate::clipboard::DesktopClipboard::new(),
             )),
+            went_to: None,
         }
     }
 }
@@ -1220,11 +1238,15 @@ impl DesktopMcpBridge {
             || asks_for_a_key(&call.request)
             || opens_a_file(&call.request)
         {
+            self.went_to = None;
             let held = later::hold(std::mem::take(&mut call.later));
             let reply = self.answer(shell, call.request.clone());
             call.later = held.end();
             if call.later.lacks() {
                 call.running = agents::pause_call();
+                if let Some((document, page)) = self.went_to.take() {
+                    stay_with(&mut call.request, &document, &page);
+                }
                 return None;
             }
             reply
@@ -1261,20 +1283,6 @@ impl DesktopMcpBridge {
                 }
             }
             return self.handle_app_command(shell, tool_name, &raw_args);
-        }
-
-        let keys = if asks_for_a_key(&req) {
-            match image_keys(shell, &req) {
-                Ok(keys) => Some(keys),
-                Err(refused) => return refused,
-            }
-        } else {
-            None
-        };
-
-        crate::web_fonts::wait_for_catalogs();
-        if later::lacks() {
-            return ToolCallReply::err(WAITS);
         }
 
         // Resolve the target document tab against the real Workspace registry.
@@ -1352,6 +1360,27 @@ impl DesktopMcpBridge {
         let target_page_id = resolved.page_id;
         let target_page_name = resolved.page_name;
         let opened_for_call = resolved.opened_for_call;
+        if !opened_for_call && !selection_only {
+            self.went_to = Some((target_tab_id.clone(), target_page_id.clone()));
+        }
+
+        let keys = asks_for_a_key(&req).then(|| image_keys(shell, &req));
+        let keys = keys.transpose().and_then(|keys| {
+            crate::web_fonts::wait_for_catalogs();
+            if later::lacks() {
+                return Err(ToolCallReply::err(WAITS));
+            }
+            Ok(keys)
+        });
+        let keys = match keys {
+            Ok(keys) => keys,
+            Err(refused) => {
+                if opened_for_call {
+                    shell.workspace.borrow_mut().remove_tab(&target_tab_id);
+                }
+                return refused;
+            }
+        };
         let mut provisional_app = None;
         if opened_for_call {
             let mut ws = shell.workspace.borrow_mut();

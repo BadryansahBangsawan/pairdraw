@@ -15,6 +15,7 @@ use std::time::{Duration, Instant};
 use core_web_font::{
     FetchError, FetchInit, FetchResponse, RecordedFontFetch, UreqFetch, WebFontFetch,
 };
+use desktop_media::http::{HttpClient, HttpError, HttpRequest, RawResponse, UreqHttp};
 use desktop_services::credentials::{BackendError, CredentialBackend, CredentialStore};
 use i_slint_backend_testing::mock_elapsed_time;
 use pairdraw_desktop::services::DynCredentialBackend;
@@ -22,6 +23,7 @@ use pairdraw_desktop::shell::dialogs::{dialog_open, keeps_out};
 use pairdraw_desktop::shell::{FilePicker, NoFilePicker, Shell};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{headless_app, headless_shell, open_headless_session, web_fonts};
+use pairdraw_mcp_host::HttpClientSource;
 use serde_json::{Value, json};
 use slint::winit_030::winit::event::{DeviceId, ElementState, MouseButton, WindowEvent};
 use ui_theme::theme::AppTheme;
@@ -510,6 +512,173 @@ fn a_locked_keyring_does_not_hold_the_person() {
 const PICTURE: &str =
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 
+/// A store with a key for every service.
+struct Keys;
+
+impl CredentialBackend for Keys {
+    fn read(&self, _: &str) -> Result<Option<String>, BackendError> {
+        Ok(Some("sk-test".to_owned()))
+    }
+
+    fn write(&self, _: &str, _: &str) -> Result<(), BackendError> {
+        Ok(())
+    }
+
+    fn remove(&self, _: &str) -> Result<(), BackendError> {
+        Ok(())
+    }
+}
+
+/// An image service on this computer that counts what is ordered and delivers when its door opens.
+#[derive(Clone)]
+struct ImageService(u16, Arc<Orders>);
+
+#[derive(Default)]
+struct Orders {
+    count: Mutex<usize>,
+    open: Mutex<bool>,
+    opened: Condvar,
+}
+
+impl ImageService {
+    fn start() -> Self {
+        let door = TcpListener::bind("127.0.0.1:0").expect("a listener");
+        let service = Self(
+            door.local_addr().expect("an address").port(),
+            Arc::default(),
+        );
+        let orders = Arc::clone(&service.1);
+        std::thread::spawn(move || {
+            for stream in door.incoming().flatten() {
+                let orders = Arc::clone(&orders);
+                std::thread::spawn(move || orders.take(stream));
+            }
+        });
+        service
+    }
+
+    fn orders(&self) -> usize {
+        *self.1.count.lock().expect("a count")
+    }
+
+    fn deliver(&self, open: bool) {
+        *self.1.open.lock().expect("a door") = open;
+        self.1.opened.notify_all();
+    }
+}
+
+impl Orders {
+    fn take(&self, mut stream: TcpStream) {
+        let mut heard = Vec::new();
+        let mut part = [0; 4096];
+        while !heard.ends_with(b"}") {
+            let count = stream.read(&mut part).expect("an order");
+            heard.extend_from_slice(&part[..count]);
+        }
+        *self.count.lock().expect("a count") += 1;
+        let open = self.open.lock().expect("a door");
+        // Whoever waits for it on the window's thread cannot open the door.
+        let limit = Duration::from_secs(10);
+        let _open = self.opened.wait_timeout_while(open, limit, |open| !*open);
+        let body = json!({ "data": [{ "b64_json": PICTURE }] }).to_string();
+        let _ = write!(
+            stream,
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
+            body.len()
+        );
+    }
+}
+
+impl HttpClientSource for ImageService {
+    fn client(&self) -> Box<dyn HttpClient + Send> {
+        Box::new(Ordering(self.0))
+    }
+}
+
+/// The app's own client, whose every address is the service.
+struct Ordering(u16);
+
+impl HttpClient for Ordering {
+    fn fetch(&mut self, request: &HttpRequest) -> Result<RawResponse, HttpError> {
+        let mut request = request.clone();
+        request.url = format!("http://127.0.0.1:{}/", self.0);
+        UreqHttp::new().fetch(&request)
+    }
+}
+
+/// A picture an agent orders holds nobody but its session, is ordered once whatever becomes of it, and goes where it
+/// was ordered for, as one step.
+fn a_picture_is_ordered_once_and_holds_no_window() {
+    let _net = recorded();
+    let desk = Desk::open("order");
+    let service = ImageService::start();
+    let store = CredentialStore::new(DynCredentialBackend(Box::new(Keys)));
+    let shell = shell();
+    shell.borrow().workspace.borrow_mut().credential_store = Arc::new(Mutex::new(store));
+    shell.borrow_mut().set_media_http(Arc::new(service.clone()));
+    let order = json!({ "action": "generate", "prompt": "a cup" });
+    let turn_until_ordered = |call: &Reply, count: usize| {
+        let started = Instant::now();
+        while service.orders() < count && started.elapsed() < Duration::from_secs(20) {
+            desk.turn();
+            if let Ok(reply) = call.try_recv() {
+                panic!("answered before it was delivered: {reply}");
+            }
+        }
+        assert_eq!(service.orders(), count);
+    };
+    let front = || {
+        let shell = shell.borrow();
+        let workspace = shell.workspace.borrow();
+        workspace.registry.active_tab().map(|tab| tab.id.clone())
+    };
+
+    let (before, count) = (steps(), layers());
+    let board = front().expect("the document");
+    let picture = desk.tool("a", "image_ai", &order);
+    turn_until_ordered(&picture, 1);
+    let listed = desk.send("list_documents", &json!({}));
+    let listed = desk.answer(&listed, Duration::from_secs(3));
+    assert!(listed.is_some_and(|reply| reply["ok"] == true));
+    assert!(picture.try_recv().is_err(), "it waits for the service");
+    // The person works on elsewhere meanwhile.
+    shell.borrow_mut().new_tab();
+    assert_ne!(front().as_ref(), Some(&board));
+    service.deliver(true);
+    let picture = desk.answers(&picture);
+    assert_eq!(picture["ok"], true, "{picture}");
+    shell.borrow_mut().select_tab(&board);
+    assert_eq!((steps(), layers()), (before + 1, count + 1));
+    shell.borrow_mut().dispatch("edit.undo");
+    assert_eq!((steps(), layers()), (before, count));
+
+    // The document it was ordered for is gone.
+    service.deliver(false);
+    let picture = desk.tool("a", "image_ai", &order);
+    turn_until_ordered(&picture, 2);
+    let workspace = Rc::clone(&shell.borrow().workspace);
+    workspace.borrow_mut().new_design().expect("a design");
+    workspace.borrow_mut().remove_tab(&board);
+    let count = layers();
+    service.deliver(true);
+    let picture = desk.answers(&picture);
+    let gone = format!("Document \"{board}\" not found");
+    assert_eq!(error_of(&picture), gone);
+    assert_eq!(layers(), count);
+
+    // Nobody listens any more.
+    service.deliver(false);
+    let unheard = desk.tool("b", "image_ai", &order);
+    turn_until_ordered(&unheard, 3);
+    shell.borrow_mut().stop_local_mcp_server();
+    service.deliver(true);
+    for _ in 0..200 {
+        desk.turn();
+    }
+    assert_eq!((service.orders(), layers()), (3, count));
+    desk.never_stood_still();
+}
+
 /// A dialog that holds the thread it is asked on until the agent has its answer, as those of Linux do.
 #[derive(Clone)]
 struct Holding(u16, String);
@@ -688,6 +857,7 @@ fn calls_of_agents() {
         ("holding", a_dialog_that_holds_its_thread_holds_no_call),
         ("keyring", a_locked_keyring_does_not_hold_the_window),
         ("vectorize", a_locked_keyring_does_not_hold_the_person),
+        ("order", a_picture_is_ordered_once_and_holds_no_window),
         ("scripts", no_script_of_an_agent_ends_or_holds_the_app),
         ("deep", a_design_nested_too_deep_is_refused),
         ("long", a_long_script_does_not_hold_the_window),

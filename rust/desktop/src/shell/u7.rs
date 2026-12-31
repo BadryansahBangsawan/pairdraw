@@ -30,12 +30,15 @@ use app_browser::window::{
     open_browser_window, reload_browser_window, screenshot_browser, size_browser_window,
     zoom_browser_window,
 };
+use core_editor::later::{self, Later};
 use slint::{ComponentHandle as _, SharedString};
 
 use super::windows::when_free;
 use super::{Shell, text_or};
-use crate::browser::{AppBrowserCanvas, AppBrowserEditor, BrowserHub, to_app_plugin_data};
-use crate::{MainWindow, U7};
+use crate::browser::{
+    AppBrowserCanvas, AppBrowserEditor, BrowserHub, PageOfCall, to_app_plugin_data,
+};
+use crate::{App, MainWindow, U7};
 
 /// The browser card's zoom field: the value set last, else the window's own.
 fn zoom_shown(draft: Option<&str>, zoom: i32) -> String {
@@ -158,17 +161,34 @@ pub struct U7UiState {
     pub node_error: String,
     pub node_error_tone: i32,
     pub node_refreshing: bool,
+    /// Counts the refreshes, so that only the last one speaks to the section.
+    node_request: u32,
     /// What the element is for that the person picks in the page now.
-    picks_for: Option<PickFor>,
+    picks_for: Option<Asked>,
 }
 
-#[derive(Clone, Copy)]
-enum PickFor {
-    Import,
-    Picture,
+/// What the person asked of the page. The window works on until the page has answered.
+struct Asked {
+    /// The document it is for.
+    app: Weak<RefCell<App>>,
+    what: Wish,
+    later: Later,
 }
 
-/// How often the page is asked whether the person picked something.
+enum Wish {
+    Import { picked: bool },
+    Picture { kind: String },
+    Refresh { id: String, request: u32 },
+}
+
+/// What came of it.
+enum Answer {
+    Html(Result<String, String>),
+    Picture(Result<Vec<u8>, String>, String),
+    Refreshed(BrowserNodeOutcome, String, u32),
+}
+
+/// How often the page is asked whether the person picked something, or whether it has an answer.
 const LOOK_AGAIN: Duration = Duration::from_millis(50);
 
 /// Goes on once the person picked an element. Meanwhile the window works on: their click comes through its event loop.
@@ -181,6 +201,17 @@ fn when_picked(shell: Weak<RefCell<Shell>>, hub: Weak<BrowserHub>) {
             when_free(shell, Shell::browser_picked);
         } else {
             when_picked(shell, hub);
+        }
+    });
+}
+
+/// Goes on once the page has answered.
+fn when_answered(shell: Weak<RefCell<Shell>>, mut asked: Asked) {
+    slint::Timer::single_shot(LOOK_AGAIN, move || {
+        if asked.later.is_ready() {
+            when_free(shell, |shell| shell.ask_page(asked));
+        } else {
+            when_answered(shell, asked);
         }
     });
 }
@@ -520,37 +551,96 @@ impl Shell {
         if !self.browser.state.borrow().open {
             return;
         }
+        let wish = Wish::Import {
+            picked: pick_element,
+        };
         if pick_element {
-            self.browser_pick(PickFor::Import);
+            self.browser_pick(wish);
         } else {
-            self.import_from_browser(false);
+            self.ask_page_for(wish);
         }
     }
 
+    fn asked(&self, what: Wish) -> Option<Asked> {
+        Some(Asked {
+            app: Rc::downgrade(&self.app()?),
+            what,
+            later: Later::default(),
+        })
+    }
+
     /// The person picks an element. What they pressed last is what it is for.
-    fn browser_pick(&mut self, picks_for: PickFor) {
-        let waits = self.u7.borrow_mut().picks_for.replace(picks_for).is_some();
+    fn browser_pick(&mut self, wish: Wish) {
+        let Some(asked) = self.asked(wish) else {
+            return;
+        };
+        let waits = self.u7.borrow_mut().picks_for.replace(asked).is_some();
         if !waits {
             when_picked(Weak::clone(&self.self_ref), Rc::downgrade(&self.browser));
         }
     }
 
     fn browser_picked(&mut self) {
-        let picks_for = self.u7.borrow_mut().picks_for.take();
-        match picks_for {
-            Some(PickFor::Import) => self.import_from_browser(true),
-            Some(PickFor::Picture) => self.place_browser_shot("element"),
-            None => {}
+        let asked = self.u7.borrow_mut().picks_for.take();
+        if let Some(asked) = asked {
+            self.ask_page(asked);
         }
     }
 
-    fn import_from_browser(&mut self, pick_element: bool) {
-        let webview = self.browser.webview();
-        let html = if pick_element {
-            capture_browser_element(webview.as_ref())
-        } else {
-            capture_browser_page(webview.as_ref())
+    fn ask_page_for(&mut self, wish: Wish) {
+        if let Some(asked) = self.asked(wish) {
+            self.ask_page(asked);
+        }
+    }
+
+    /// Asks the page as the call of an agent does: once, and again here with what it answered.
+    fn ask_page(&mut self, mut asked: Asked) {
+        let Some(app) = asked.app.upgrade() else {
+            self.forget(&asked.what);
+            return;
         };
+        let page = PageOfCall(self.browser.webview());
+        let held = later::hold(std::mem::take(&mut asked.later));
+        let answer = match &asked.what {
+            Wish::Import { picked: true } => Answer::Html(capture_browser_element(&page)),
+            Wish::Import { picked: false } => Answer::Html(capture_browser_page(&page)),
+            Wish::Picture { kind } => {
+                Answer::Picture(screenshot_browser(&page, kind), kind.clone())
+            }
+            Wish::Refresh { id, request } => {
+                Answer::Refreshed(self.refresh_snapshot(&app, id, &page), id.clone(), *request)
+            }
+        };
+        asked.later = held.end();
+        if asked.later.lacks() {
+            when_answered(Weak::clone(&self.self_ref), asked);
+            return;
+        }
+        match answer {
+            Answer::Html(html) => self.import_from_browser(&app, html),
+            Answer::Picture(png, kind) => self.place_browser_shot(&app, png, &kind),
+            Answer::Refreshed(outcome, id, request) => {
+                self.snapshot_refreshed(&app, &outcome, &id, request);
+            }
+        }
+    }
+
+    /// The document was closed meanwhile. What the person picked for it is not for the next.
+    fn forget(&self, wish: &Wish) {
+        match wish {
+            Wish::Import { picked: true } => self.browser.webview().end_pick(),
+            Wish::Picture { kind } if kind == "element" => self.browser.webview().end_pick(),
+            Wish::Refresh { request, .. } => {
+                let mut st = self.u7.borrow_mut();
+                if st.node_request == *request {
+                    st.node_refreshing = false;
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn import_from_browser(&mut self, app: &Rc<RefCell<App>>, html: Result<String, String>) {
         let html = match html {
             Ok(h) => h,
             Err(err) => {
@@ -559,11 +649,8 @@ impl Shell {
                 return;
             }
         };
-        let Some(app_rc) = self.app() else {
-            return;
-        };
         let placed = {
-            let mut app = app_rc.borrow_mut();
+            let mut app = app.borrow_mut();
             let mut canvas = AppBrowserCanvas {
                 app: &mut app,
                 clipboard: &mut self.u6.clipboard,
@@ -592,16 +679,23 @@ impl Shell {
         if !self.browser.state.borrow().open {
             return;
         }
+        let wish = Wish::Picture {
+            kind: kind.to_owned(),
+        };
         if kind == "element" {
-            self.browser_pick(PickFor::Picture);
+            self.browser_pick(wish);
         } else {
-            self.place_browser_shot(kind);
+            self.ask_page_for(wish);
         }
     }
 
-    fn place_browser_shot(&mut self, kind: &str) {
-        let webview = self.browser.webview();
-        let png = match screenshot_browser(webview.as_ref(), kind) {
+    fn place_browser_shot(
+        &mut self,
+        app: &Rc<RefCell<App>>,
+        png: Result<Vec<u8>, String>,
+        kind: &str,
+    ) {
+        let png = match png {
             Ok(bytes) => bytes,
             Err(err) => {
                 self.set_browser_notice(2, capture_failure_text(&err));
@@ -609,11 +703,8 @@ impl Shell {
                 return;
             }
         };
-        let Some(app_rc) = self.app() else {
-            return;
-        };
         let placed = {
-            let mut app = app_rc.borrow_mut();
+            let mut app = app.borrow_mut();
             let mut canvas = AppBrowserCanvas {
                 app: &mut app,
                 clipboard: &mut self.u6.clipboard,
@@ -712,41 +803,55 @@ impl Shell {
         let Some(id) = self.selected_browser_node_id() else {
             return;
         };
-        let Some(app_rc) = self.app() else { return };
-        {
+        let request = {
             let mut st = self.u7.borrow_mut();
             st.node_refreshing = true;
             st.node_error.clear();
             st.node_error_tone = 0;
-        }
-        self.refresh_u7();
-        let webview = self.browser.webview();
-        let now_iso = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
-        let outcome = {
-            let mut app = app_rc.borrow_mut();
-            let mut editor = AppBrowserEditor::new(&mut app);
-            let mut state = self.browser.state.borrow_mut();
-            refresh_browser_node(
-                &mut editor,
-                &id,
-                webview.as_ref(),
-                &mut state,
-                true,
-                &now_iso,
-            )
+            st.node_request += 1;
+            st.node_request
         };
-        self.u7.borrow_mut().node_refreshing = false;
-        match outcome {
-            BrowserNodeOutcome::Ok { .. } => {
-                self.after_panel_edit();
-            }
-            BrowserNodeOutcome::Err { error } => {
+        self.refresh_u7();
+        self.ask_page_for(Wish::Refresh { id, request });
+    }
+
+    fn refresh_snapshot(
+        &self,
+        app: &Rc<RefCell<App>>,
+        id: &str,
+        page: &PageOfCall,
+    ) -> BrowserNodeOutcome {
+        let now_iso = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+        let mut app = app.borrow_mut();
+        let mut editor = AppBrowserEditor::new(&mut app);
+        let mut state = self.browser.state.borrow_mut();
+        refresh_browser_node(&mut editor, id, page, &mut state, true, &now_iso)
+    }
+
+    fn snapshot_refreshed(
+        &mut self,
+        app: &Rc<RefCell<App>>,
+        outcome: &BrowserNodeOutcome,
+        id: &str,
+        request: u32,
+    ) {
+        if matches!(outcome, BrowserNodeOutcome::Ok { .. }) {
+            self.after_panel_edit();
+        }
+        // The section may show another snapshot by now, or a later refresh of this one.
+        if self.u7.borrow().node_request == request {
+            self.u7.borrow_mut().node_refreshing = false;
+            let shown = self.app().is_some_and(|shown| Rc::ptr_eq(&shown, app))
+                && self.selected_browser_node_id().as_deref() == Some(id);
+            if let BrowserNodeOutcome::Err { error } = outcome
+                && shown
+            {
                 let tone = if error == failure_code::DESKTOP_ONLY {
                     1
                 } else {
                     2
                 };
-                self.set_node_error(tone, browser_node_failure_heading(&error, &failure_copy()));
+                self.set_node_error(tone, browser_node_failure_heading(error, &failure_copy()));
             }
         }
         self.refresh_u7();
@@ -859,6 +964,7 @@ impl Shell {
                 if last_id.is_some() {
                     let mut st = self.u7.borrow_mut();
                     st.node_last_id = None;
+                    st.node_request += 1;
                     st.node_error.clear();
                     st.node_error_tone = 0;
                     st.node_refreshing = false;

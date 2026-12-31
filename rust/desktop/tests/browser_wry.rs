@@ -41,7 +41,16 @@ const TEST_PAGE: &str = r#"<!doctype html>
     document.getElementById('go').addEventListener('keydown', (event) => {
       // The page has its hands full and answers nobody.
       if (event.key === 'b') setTimeout(() => { for (const end = Date.now() + 3000; Date.now() < end; ) {} }, 100)
-      if (event.key !== 'c') return
+      // Its first question for a style takes long: the capture of an element.
+      if (event.key === 'd') {
+        const style = window.getComputedStyle
+        window.getComputedStyle = (...of) => {
+          window.getComputedStyle = style
+          for (const end = Date.now() + 2500; Date.now() < end; ) {}
+          return style.call(window, ...of)
+        }
+      }
+      if (event.key !== 'c' && event.key !== 'd') return
       const box = document.getElementById('heading').getBoundingClientRect()
       window.dispatchEvent(new MouseEvent('click', { clientX: box.x + 8, clientY: box.y + 8, cancelable: true }))
     })
@@ -209,6 +218,7 @@ fn run_test() {
 
     the_person_picks_an_element(&shell);
     a_busy_page_does_not_hold_the_window(&shell);
+    a_busy_page_does_not_hold_the_person(&shell);
     a_refused_page_is_said(&shell);
 
     let _ = shell.borrow().browser_hub().close();
@@ -249,15 +259,7 @@ fn the_person_picks_an_element(shell: &Rc<RefCell<Shell>>) {
     };
     let click = || {
         turn_until("the page lets the person pick", waits_for_click);
-        page.evaluate(&ScriptRequest::Act(app_browser::act::BrowserActInput {
-            kind: "key".to_owned(),
-            selector: "#go".to_owned(),
-            text: String::new(),
-            key: "c".to_owned(),
-            dx: 0.0,
-            dy: 0.0,
-        }))
-        .expect("a click");
+        press_in_page(shell, "c");
     };
     let layers = || {
         let app = pairdraw_desktop::headless_app().expect("app");
@@ -324,14 +326,8 @@ fn the_person_picks_an_element(shell: &Rc<RefCell<Shell>>) {
 /// What an agent asks the page waits for the page alone. The app goes on, and what the answer is for is done once.
 #[cfg(any(target_os = "macos", target_os = "linux", windows))]
 fn a_busy_page_does_not_hold_the_window(shell: &Rc<RefCell<Shell>>) {
-    let page = shell.borrow().browser_hub().webview();
-    let state = || {
-        let app = pairdraw_desktop::headless_app().expect("app");
-        let app = app.borrow();
-        let steps =
-            (0..).take_while(|depth| app.editor.undo.peek_undo(f64::from(*depth)).is_some());
-        (steps.count(), app.document.graph().nodes().len())
-    };
+    let app = pairdraw_desktop::headless_app().expect("app");
+    let state = || steps_and_layers(&app);
     let desk = AgentDesk::open(shell);
     for (args, made) in [
         (json!({ "action": "read_outline" }), 0),
@@ -347,15 +343,7 @@ fn a_busy_page_does_not_hold_the_window(shell: &Rc<RefCell<Shell>>) {
         (json!({ "action": "snapshot" }), 1),
     ] {
         let (steps, layers) = state();
-        page.evaluate(&ScriptRequest::Act(app_browser::act::BrowserActInput {
-            kind: "key".to_owned(),
-            selector: "#go".to_owned(),
-            text: String::new(),
-            key: "b".to_owned(),
-            dx: 0.0,
-            dy: 0.0,
-        }))
-        .expect("a busy page");
+        press_in_page(shell, "b");
         std::thread::sleep(Duration::from_millis(300));
         let call = desk.browser(args.clone());
         let (asked, mut longest) = (Instant::now(), Duration::ZERO);
@@ -381,6 +369,117 @@ fn a_busy_page_does_not_hold_the_window(shell: &Rc<RefCell<Shell>>) {
         assert_eq!(state(), (steps + made, layers + made), "{args}");
     }
     shell.borrow_mut().stop_local_mcp_server();
+}
+
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
+fn press_in_page(shell: &Rc<RefCell<Shell>>, key: &str) {
+    let page = shell.borrow().browser_hub().webview();
+    page.evaluate(&ScriptRequest::Act(app_browser::act::BrowserActInput {
+        kind: "key".to_owned(),
+        selector: "#go".to_owned(),
+        text: String::new(),
+        key: key.to_owned(),
+        dx: 0.0,
+        dy: 0.0,
+    }))
+    .expect("a key in the page");
+}
+
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
+fn steps_and_layers(app: &Rc<RefCell<pairdraw_desktop::App>>) -> (usize, usize) {
+    let app = app.borrow();
+    let steps = (0..).take_while(|depth| app.editor.undo.peek_undo(f64::from(*depth)).is_some());
+    (steps.count(), app.document.graph().nodes().len())
+}
+
+/// Turns the app until `done` and says how long that took, and its longest turn.
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
+fn turns_until(what: &str, mut done: impl FnMut() -> bool) -> (Duration, Duration) {
+    let (started, mut longest) = (Instant::now(), Duration::ZERO);
+    while !done() {
+        assert!(started.elapsed() < Duration::from_secs(20), "{what}");
+        let turned = Instant::now();
+        turn();
+        longest = longest.max(turned.elapsed());
+    }
+    (started.elapsed(), longest)
+}
+
+/// What the person asks the page waits for the page alone too, and comes into the document it was asked in.
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
+fn a_busy_page_does_not_hold_the_person(shell: &Rc<RefCell<Shell>>) {
+    let page = shell.borrow().browser_hub().webview();
+    let window = headless_window().expect("window");
+    let ui = window.global::<pairdraw_desktop::U7>();
+    let app = pairdraw_desktop::headless_app().expect("app");
+    let presses: [(&str, &dyn Fn()); 4] = [
+        ("Import page", &|| ui.invoke_import_page()),
+        ("a picture", &|| ui.invoke_place_shot("visible".into())),
+        ("a full picture", &|| ui.invoke_place_shot("full".into())),
+        ("a picture for another tab", &|| {
+            ui.invoke_place_shot("visible".into());
+            shell.borrow_mut().dispatch("new");
+        }),
+    ];
+    for (name, press) in presses {
+        let (steps, layers) = steps_and_layers(&app);
+        press_in_page(shell, "b");
+        std::thread::sleep(Duration::from_millis(300));
+        let pressed = Instant::now();
+        press();
+        let pressed = pressed.elapsed();
+        let (took, longest) = turns_until(name, || steps_and_layers(&app).1 > layers);
+        let held = longest.max(pressed);
+        assert!(
+            held < Duration::from_secs(1),
+            "{name} held the window for {held:?}"
+        );
+        assert!(
+            took > Duration::from_secs(1),
+            "{name}: a busy page, {took:?}"
+        );
+        (0..20).for_each(|_| turn());
+        assert_eq!(steps_and_layers(&app).0, steps + 1, "{name}: one step");
+    }
+
+    let app = pairdraw_desktop::headless_app().expect("app");
+    let (steps, layers) = steps_and_layers(&app);
+    ui.invoke_import_element();
+    turn_until("the page lets the person pick", || {
+        page.evaluate(&ScriptRequest::ReadElement {
+            selector: "[data-pairdraw-pick]".to_owned(),
+        })
+        .is_ok_and(|element| element.to_string().contains("div"))
+    });
+    press_in_page(shell, "d");
+    let (took, longest) = turns_until("the element", || steps_and_layers(&app).1 > layers);
+    assert!(took > Duration::from_secs(1), "a slow capture, {took:?}");
+    assert!(
+        longest < Duration::from_secs(1),
+        "the picked element held the window for {longest:?}"
+    );
+    assert_eq!(steps_and_layers(&app).0, steps + 1);
+
+    let desk = AgentDesk::open(shell);
+    let made = desk.browser(json!({ "action": "snapshot" }));
+    turn_until("a snapshot", || made.try_recv().is_ok());
+    shell.borrow_mut().stop_local_mcp_server();
+    shell.borrow_mut().refresh_u7();
+    let (steps, layers) = steps_and_layers(&app);
+    press_in_page(shell, "b");
+    std::thread::sleep(Duration::from_millis(300));
+    let pressed = Instant::now();
+    ui.invoke_node_refresh();
+    let pressed = pressed.elapsed();
+    let (took, longest) = turns_until("the refresh", || steps_and_layers(&app).0 > steps);
+    let held = longest.max(pressed);
+    assert!(
+        held < Duration::from_secs(1),
+        "Refresh held the window for {held:?}"
+    );
+    assert!(took > Duration::from_secs(1), "a busy page, {took:?}");
+    assert!(!ui.get_node_refreshing() && ui.get_node_error().is_empty());
+    assert_eq!(steps_and_layers(&app), (steps + 1, layers));
 }
 
 /// The app's own server, for the calls of an agent.

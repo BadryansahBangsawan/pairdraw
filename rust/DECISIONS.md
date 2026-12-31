@@ -1311,3 +1311,16 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   the document as it is then. Closing a tab, quitting, and an agent's call on the file wait for it.
 - Consequences: a change made during a save stays unsaved. The bytes are the same as before in 66 of 66 cases. A test or a tool
   that reads a file right after Save must call `finish_saves()` first. `rust/desktop/tests/save_beside.rs` proves it.
+
+## ADR-083: an agent's call waits beside the window, and asks others only once
+
+- Status: Accepted, 2026-12-31 (decided by the agent to repair findings A2, A9, A10 and C19 of the owner)
+- Context: a call of an agent ran on the window's thread to its end. A font, a key, an image service or a page of the built-in
+  browser that did not answer held the window and every other agent.
+- Decision: a call that lacks something is taken back, and runs again when it is there
+  (`rust/shared/core-web-font/src/later.rs`). It keeps every answer it got, so an order that costs money and a question to a
+  page are sent once. It stays with the document and the page it went to first. It waits 15 s, 60 s when a person may have to
+  answer, 75 s for a page, whose questions end by themselves after 70 s, and 190 s for an image service, whose requests end
+  after 180 s.
+- Consequences: other calls and the person overtake a call that waits; what they change meanwhile is what it finds. A client
+  hears after 120 s that the edit may still come. `rust/desktop/tests/agent_calls.rs` and `browser_wry.rs` prove it.

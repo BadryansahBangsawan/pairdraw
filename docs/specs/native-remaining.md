@@ -261,7 +261,7 @@ its proof is the row there and the runs above the table.
 
 - [x] **A1** An agent's `render` can end the app: JSX that calls itself without end, or some hundred nested frames; `while(true)` holds the window for a minute. The agent gets a message, the window keeps moving.
 - [x] **A2** The first `render` of a session fetches the list of web fonts on the window's thread; a network that never answers holds the window for 30 s.
-- [x] **A3** After undoing a new page, or deleting the page in use, every call of an agent fails with "Page not found".
+- [ ] **A3** After undoing a new page, or deleting the page in use, every call of an agent fails with "Page not found". Repaired and proven as first asked; open since 2027-01-01: an agent may not delete the only page either.
 - [x] **A4** A long text holds the window at every save, with the square of its length.
 - [ ] **A5** Calls while a large file loads reach the empty tab that stands in for it; the work is lost without a message and an empty draft stays.
 - [x] **A6** Found by the probes: the built-in browser ends the app on macOS as soon as an address is sent.

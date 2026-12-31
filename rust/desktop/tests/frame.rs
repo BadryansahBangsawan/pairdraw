@@ -867,6 +867,27 @@ fn a_typed_zoom_is_kept_by_a_press_beside_its_card() {
     assert_eq!(browser.get_zoom_percent(), 60);
 }
 
+/// Shift+Tab goes back to the field before, and what is typed then stays out of the one left.
+fn shift_tab_leaves_a_number_field() {
+    open_with((1440.0, 900.0), LocalStorage::memory());
+    draw("RECTANGLE", (500.0, 300.0), (700.0, 500.0));
+    let radius = || {
+        ElementHandle::find_by_accessible_label(&*window(), "Radius")
+            .find(|found| found.accessible_role() == Some(AccessibleRole::Spinbox))
+            .expect("the radius")
+    };
+    let field = radius();
+    let (at, size) = (field.absolute_position(), field.size());
+    click(at.x + size.width / 2.0, at.y + size.height / 2.0);
+    key("5");
+    key(Key::Backtab);
+    wait(20);
+    assert_eq!(radius().accessible_value().as_deref(), Some("5"), "left");
+    key("9");
+    key(Key::Return);
+    assert_eq!(radius().accessible_value().as_deref(), Some("5"));
+}
+
 /// A run of arrow keys on a slider is one step of undo, settled by Enter, as a drag is by letting go.
 fn a_run_of_arrows_on_a_slider_is_one_undo_step() {
     open_with((1440.0, 900.0), LocalStorage::memory());
@@ -1337,6 +1358,10 @@ fn frame() {
         (
             "a_typed_zoom_is_kept_by_a_press_beside_its_card",
             a_typed_zoom_is_kept_by_a_press_beside_its_card,
+        ),
+        (
+            "shift_tab_leaves_a_number_field",
+            shift_tab_leaves_a_number_field,
         ),
         (
             "a_run_of_arrows_on_a_slider_is_one_undo_step",

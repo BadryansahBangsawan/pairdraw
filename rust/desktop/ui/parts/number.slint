@@ -130,9 +130,16 @@ export component NumberField inherits FieldSurface {
         }
         root.drag = 0;
     }
+    /// Set while Shift+Tab goes back: the field would otherwise take the keyboard again and reopen.
+    property <bool> leaving;
+    Timer {
+        interval: 1ms;
+        running: root.leaving;
+        triggered => { root.leaving = false; }
+    }
     // Reached with Tab, the field opens at once.
     FocusScope {
-        enabled: root.enabled && !root.editing;
+        enabled: root.enabled && !root.editing && !root.leaving;
         focus-on-click: false;
         changed has-focus => { if (self.has-focus) { root.edit(); } }
     }
@@ -209,6 +216,10 @@ export component NumberField inherits FieldSurface {
                             }
                             edited => { if (root.numeric) { Num.typed(root.field-id, self.text); } }
                             key-pressed(event) => {
+                                if (event.text == Key.Backtab || (event.text == Key.Tab && event.modifiers.shift)) {
+                                    root.leaving = true;
+                                    return reject;
+                                }
                                 if (event.text == Key.Escape) {
                                     root.committed = true;
                                     root.editing = false;

@@ -417,6 +417,7 @@ struct Keyring(Arc<Lock>);
 #[derive(Default)]
 struct Lock {
     asked: Mutex<Vec<String>>,
+    window_asked: Mutex<bool>,
     open: Mutex<bool>,
     opened: Condvar,
 }
@@ -425,8 +426,10 @@ impl CredentialBackend for Keyring {
     fn read(&self, account: &str) -> Result<Option<String>, BackendError> {
         let lock = &self.0;
         lock.asked.lock().expect("asked").push(account.to_owned());
+        let window = std::thread::current().name() == Some(WINDOW);
+        *lock.window_asked.lock().expect("asked") |= window;
         let mut open = lock.open.lock().expect("a lock");
-        while !*open && std::thread::current().name() != Some(WINDOW) {
+        while !*open && !window {
             open = lock.opened.wait(open).expect("a lock");
         }
         Ok(None)
@@ -478,6 +481,34 @@ fn a_locked_keyring_does_not_hold_the_window() {
     ];
     assert_eq!(asked(), accounts);
 }
+
+/// The person vectorizes a picture while the keyring is locked: the window does not wait for the key.
+fn a_locked_keyring_does_not_hold_the_person() {
+    let _net = recorded();
+    let desk = Desk::open("vectorize");
+    let made = desk.tool("a", "render", &json!({ "jsx": "<Frame w={10} h={10} />" }));
+    let id = desk.answers(&made)["result"]["id"].clone();
+    let fill = json!({ "id": id, "image_data": PICTURE });
+    let filled = desk.answers(&desk.tool("a", "set_image_fill", &fill));
+    assert_eq!(filled["ok"], true, "{filled}");
+    let keyring = Keyring::default();
+    let backend = DynCredentialBackend(Box::new(keyring.clone()));
+    let store = Arc::new(Mutex::new(CredentialStore::new(backend)));
+    shell().borrow().workspace.borrow_mut().credential_store = store;
+    let id = id.as_str().expect("an id");
+    shell().borrow_mut().run_vectorize_node(&id.into());
+    let started = Instant::now();
+    while keyring.0.asked.lock().expect("asked").is_empty() {
+        assert!(started.elapsed() < Duration::from_secs(10), "nobody asked");
+        desk.turn();
+    }
+    *keyring.0.open.lock().expect("a lock") = true;
+    keyring.0.opened.notify_all();
+    assert!(!*keyring.0.window_asked.lock().expect("asked"));
+}
+
+const PICTURE: &str =
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 
 /// A dialog that holds the thread it is asked on until the agent has its answer, as those of Linux do.
 #[derive(Clone)]
@@ -650,12 +681,13 @@ const WINDOW: &str = "window";
 
 #[test]
 fn calls_of_agents() {
-    let scenes: [(&str, fn()); 9] = [
+    let scenes: [(&str, fn()); 11] = [
         ("silent", a_silent_network_does_not_hold_the_window),
         ("font", a_call_waits_for_its_font_and_keeps_its_place),
         ("dialog", calls_are_answered_while_a_dialog_is_open),
         ("holding", a_dialog_that_holds_its_thread_holds_no_call),
         ("keyring", a_locked_keyring_does_not_hold_the_window),
+        ("vectorize", a_locked_keyring_does_not_hold_the_person),
         ("scripts", no_script_of_an_agent_ends_or_holds_the_app),
         ("deep", a_design_nested_too_deep_is_refused),
         ("long", a_long_script_does_not_hold_the_window),

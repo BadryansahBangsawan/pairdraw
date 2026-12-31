@@ -1229,7 +1229,6 @@ impl Shell {
             .find(|d| d.id == provider)
             .map_or("Recraft", |d| d.name);
         let creds = Arc::clone(&self.workspace.borrow().credential_store);
-        let api_key = get_vectorize_key(&creds, provider);
         let http = Arc::clone(&self.media_http);
         let sync_io = self.u8.borrow().sync_io;
         let again = node_id.clone();
@@ -1240,18 +1239,22 @@ impl Shell {
         if !self.begin_media_run("vectorizingImage", run) {
             return;
         }
-        if sync_io {
+        let request = move || {
+            // The store of the system may be locked, or ask the person first.
+            let api_key = get_vectorize_key(&creds, provider);
             let mut client = http.client();
             let mut prep = SkiaVectorizePreparer;
-            let res = request_vector_svg(
+            request_vector_svg(
                 &mut *client,
                 provider,
                 api_key,
                 &bytes,
                 &mut prep,
                 &mut || {},
-            );
-            self.finish_vectorize_async(provider_name, res, node_id, &hash);
+            )
+        };
+        if sync_io {
+            self.finish_vectorize_async(provider_name, request(), node_id, &hash);
             return;
         }
         let node_id_str = node_id.spelled();
@@ -1261,16 +1264,7 @@ impl Shell {
             return;
         };
         std::thread::spawn(move || {
-            let mut client = http.client();
-            let mut prep = SkiaVectorizePreparer;
-            let result = request_vector_svg(
-                &mut *client,
-                provider,
-                api_key,
-                &bytes,
-                &mut prep,
-                &mut || {},
-            );
+            let result = request();
             send_media_event(
                 &queue,
                 &window_weak,

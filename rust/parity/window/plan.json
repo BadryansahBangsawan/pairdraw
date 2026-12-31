@@ -1,19 +1,82 @@
 {
   "from": 52814746328,
   "from_macos": 52814746168,
-  "linux": [],
-  "windows": [],
+  "linux": [
+    {
+      "name": "ui-dialogs",
+      "run": "findings_ui.py --only C8,C1",
+      "minutes": 45,
+      "env": "SHOW=1",
+      "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
+    },
+    {
+      "name": "ui-window",
+      "run": "findings_ui.py --only C2,C3,C4,C5,C6,C9,C10,C11,C12",
+      "minutes": 45,
+      "env": "SHOW=1",
+      "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
+    },
+    {
+      "name": "ui-panels",
+      "run": "findings_ui.py --only C13,C14,C15,C17,B10,B11,D2,D3",
+      "minutes": 45,
+      "env": "SHOW=1",
+      "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
+    },
+    {
+      "name": "ui-rest",
+      "run": "findings_rest.py",
+      "minutes": 45,
+      "env": "SHOW=1",
+      "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
+    }
+  ],
+  "windows": [
+    {
+      "name": "ui-dialogs",
+      "run": "findings_ui.py --only C8,C1",
+      "minutes": 45,
+      "env": "SHOW=1"
+    },
+    {
+      "name": "ui-window",
+      "run": "findings_ui.py --only C2,C3,C4,C5,C6,C9,C10,C11,C12",
+      "minutes": 45,
+      "env": "SHOW=1"
+    },
+    {
+      "name": "ui-panels",
+      "run": "findings_ui.py --only C13,C14,C15,C17,B10,B11,D2,D3",
+      "minutes": 45,
+      "env": "SHOW=1"
+    },
+    {
+      "name": "ui-rest",
+      "run": "findings_rest.py",
+      "minutes": 45,
+      "env": "SHOW=1"
+    }
+  ],
   "macos": [
     {
-      "name": "ui-canvas",
-      "run": "findings_rest.py --only MENU,CANVAS",
+      "name": "ui-dialogs",
+      "run": "findings_ui.py --only C8,C1",
       "minutes": 45
     },
     {
-      "name": "mac-open",
-      "run": "mac.py",
-      "minutes": 45,
-      "files": true
+      "name": "ui-window",
+      "run": "findings_ui.py --only C2,C3,C4,C5,C6,C9,C10,C11,C12",
+      "minutes": 45
+    },
+    {
+      "name": "ui-panels",
+      "run": "findings_ui.py --only C13,C14,C15,C17,B10,B11,D2,D3",
+      "minutes": 45
+    },
+    {
+      "name": "ui-rest",
+      "run": "findings_rest.py",
+      "minutes": 45
     }
   ]
 }

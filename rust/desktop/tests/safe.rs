@@ -1490,8 +1490,6 @@ fn save_as_opens_beside_the_document() {
 
 // -- all of it ------------------------------------------------------------------------------------
 
-/// Slint's testing platform belongs to one thread, so the scenes run one after another in a single
-/// test; every failing one is named.
 // -- 22: undone back to what the file holds ----------------------------------------------------------
 
 fn undo() {
@@ -1612,6 +1610,8 @@ fn the_tab_and_the_title_are_marked_together() {
     assert_eq!(marks(), (true, true), "redone");
 }
 
+/// Slint's testing platform belongs to one thread, so the scenes run one after another in a single
+/// test; every failing one is named.
 #[test]
 fn nothing_made_is_lost() {
     std::fs::create_dir_all(temp_dir()).expect("dir");

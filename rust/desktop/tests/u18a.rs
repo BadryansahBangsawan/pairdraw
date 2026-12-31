@@ -917,6 +917,30 @@ fn an_empty_page_of_dashes_is_a_line() {
     assert!(!pages[0].divider && pages[1].divider && !pages[2].divider);
     assert_eq!(pages[1].height, 9.0);
     assert_eq!(pages[2].top, 45.0);
+
+    // The line can be taken away and named again, as in the web app.
+    let (x, y, width, height) = *boxes("---").first().expect("the line");
+    let middle = (x + width / 2.0, y + height / 2.0);
+    assert!(height <= 9.0, "{height}");
+    right_click(middle);
+    let entries: Vec<String> = shell()
+        .borrow()
+        .context_menu_entries()
+        .iter()
+        .map(|entry| entry.label.clone())
+        .collect();
+    assert!(entries.iter().any(|label| label == "Delete"), "{entries:?}");
+    key(Key::Escape);
+    click(middle);
+    click(middle);
+    assert!(
+        window()
+            .global::<Panels>()
+            .get_pages()
+            .iter()
+            .any(|page| page.editing),
+        "a double click renames"
+    );
 }
 
 // -- recovered changes ----------------------------------------------------------------------------

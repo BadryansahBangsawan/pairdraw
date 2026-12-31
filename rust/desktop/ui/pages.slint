@@ -28,9 +28,12 @@ export component PageBar inherits Press {
     }
 }
 
+/// A page of dashes is a line with no page to go to; it is renamed, moved and deleted as any other.
 component PageRow inherits DragRow {
     in property <PageRowData> page;
-    height: 34px;
+    property <bool> line: root.page.divider && !root.page.editing;
+    height: root.line ? 9px : 34px;
+    background: root.line ? transparent : root.selected ? Theme.selected : self.hovered ? Theme.inset : transparent;
     selected: root.page.current && !root.page.editing;
     still: root.page.editing;
     border-width: root.page.editing ? 2px : 0px;
@@ -38,11 +41,19 @@ component PageRow inherits DragRow {
     accessible-role: button;
     accessible-label: root.page.editing ? "" : root.page.name;
     accessible-item-selected: root.page.current;
-    accessible-action-default => { Panels.page-click(root.page.id); }
-    clicked => { Panels.page-click(root.page.id); }
+    accessible-action-default => { if (!root.line) { Panels.page-click(root.page.id); } }
+    clicked => { if (!root.line) { Panels.page-click(root.page.id); } }
     double-clicked => { Panels.page-rename-start(root.page.id); }
     context(x, y) => { Panels.page-context(root.page.id, x, y); }
+    if root.line: Rectangle {
+        x: 10px;
+        y: 4px;
+        width: parent.width - 20px;
+        height: 1px;
+        background: Theme.line;
+    }
     HorizontalLayout {
+        visible: !root.line;
         padding-left: 12px;
         padding-right: 8px;
         spacing: 9px;
@@ -106,14 +117,7 @@ export component PagesList inherits VerticalLayout {
             alignment: start;
             for page in Panels.pages: Rectangle {
                 height: page.divider && !page.editing ? 9px : 36px;
-                if page.divider && !page.editing: Rectangle {
-                    x: 10px;
-                    y: 4px;
-                    width: parent.width - 20px;
-                    height: 1px;
-                    background: Theme.line;
-                }
-                if !page.divider || page.editing: PageRow {
+                PageRow {
                     y: 0px;
                     page: page;
                     dragged(y) => {

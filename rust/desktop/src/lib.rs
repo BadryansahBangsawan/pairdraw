@@ -135,6 +135,9 @@ pub struct App {
     /// The name the document has when its file does not give it: a draft's, a copy's, or the one
     /// typed in its tab.
     pub name: Option<String>,
+    /// This one only stands behind the loading screen until its file is read. It goes then, with
+    /// whatever was done to it: it is never saved or kept.
+    pub waits_for_file: bool,
     /// `savedRevision`: [`App::revision`] when the document was opened or last saved.
     saved_revision: u64,
     /// The changes the history does not hold: an agent's, typing, a new name.
@@ -474,6 +477,7 @@ impl App {
             mcp_edits: 0,
             write_warnings: Vec::new(),
             name: None,
+            waits_for_file: false,
             typed: None,
             input: shell::canvas_input::Input::default(),
             ime: None,
@@ -510,7 +514,7 @@ impl App {
 
     /// `hasUnsavedChanges()`: the document changed since it was opened or saved.
     pub fn has_unsaved_changes(&self) -> bool {
-        self.revision() != self.saved_revision || self.typed_since()
+        !self.waits_for_file && (self.revision() != self.saved_revision || self.typed_since())
     }
 
     /// Whether the text being typed is not counted yet: typing writes the layer as it goes, and

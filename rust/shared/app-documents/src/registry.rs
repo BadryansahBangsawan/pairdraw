@@ -72,6 +72,11 @@ pub struct Tab {
     pub preparation_progress: Option<f64>,
 }
 
+/// What an agent is told while the file of the document called `name` is still being read.
+pub fn still_loading(name: &str) -> String {
+    format!("\"{name}\" is still loading, so nothing was done. Try again shortly.")
+}
+
 impl Tab {
     fn new(id: String, kind: TabKind) -> Self {
         Self {
@@ -849,6 +854,10 @@ impl DocumentRegistry {
                 Some(id) => format!("Document \"{id}\" not found"),
                 None => format!("No active {APP_NAME} document"),
             })?;
+        let closes = options.document_command == Some(DocumentCommand::Close);
+        if tab.preparation_progress.is_some() && !closes {
+            return Err(still_loading(&tab.name));
+        }
         let requested_page_id = page_id.filter(|id| !id.is_empty());
         if options.selection_only
             && let Some(requested) = requested_page_id
@@ -861,8 +870,11 @@ impl DocumentRegistry {
         let resolved_page_id = requested_page_id
             .map(str::to_owned)
             .unwrap_or_else(|| tab.current_page_id.clone());
-        // A document that lost its last page is where the next is made.
-        if tab.is_document() && tab.pages.is_empty() && requested_page_id.is_none() {
+        // A document closes before its pages are read as well, and one that lost its last page
+        // is where the next is made.
+        let without_page = tab.is_document() && tab.pages.is_empty()
+            || closes && tab.preparation_progress.is_some();
+        if without_page && requested_page_id.is_none() {
             return Ok(ResolvedTarget {
                 tab_id: tab.id,
                 document_name: tab.name,

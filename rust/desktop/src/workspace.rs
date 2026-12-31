@@ -41,8 +41,8 @@ pub struct Workspace {
     pub theme: Option<core_editor::e3::InterfaceTheme>,
     /// Persistent recovery snapshots store (files under app data dir or override).
     pub recovery_store: crate::services::RecoveryStoreHandle,
-    /// The tabs whose file is still being read.
-    loading: Vec<String>,
+    /// The tabs whose file is still being read, and the file.
+    loading: Vec<(String, String)>,
     /// The kept drafts, when this window has a place for them.
     pub drafts: Option<crate::services::SharedDraftStore>,
     /// Keychain / memory credential store.
@@ -328,10 +328,18 @@ impl Workspace {
             let current = app.page_id.spelled();
             let dirty = app.has_unsaved_changes();
             let blank = app.is_blank();
-            let path = app.path.clone();
+            let loading = self.loading_path(id);
+            let path = loading.map(str::to_owned).or_else(|| app.path.clone());
             let name = (path.is_some() || app.name.is_some()).then(|| app.document_name());
-            self.registry.set_tab_pages(id, pages, &current);
+            let progress = loading.map(|_| 0.0);
+            // The empty page behind the loading screen is not one of the file.
+            if loading.is_some() {
+                self.registry.set_tab_pages(id, Vec::new(), "");
+            } else {
+                self.registry.set_tab_pages(id, pages, &current);
+            }
             if let Some(tab) = self.registry.get_tab_mut(id) {
+                tab.preparation_progress = progress;
                 tab.dirty = dirty;
                 tab.blank = blank;
                 if let Some(name) = name {
@@ -426,7 +434,20 @@ impl Workspace {
 
     /// Whether the tab waits for its file to be read (`tab.isPreparing`).
     pub fn is_loading(&self, tab_id: &str) -> bool {
-        self.loading.iter().any(|tab| tab == tab_id)
+        self.loading_path(tab_id).is_some()
+    }
+
+    fn loading_path(&self, tab_id: &str) -> Option<&str> {
+        let mut loading = self.loading.iter();
+        let (_, path) = loading.find(|(tab, _)| tab == tab_id)?;
+        Some(path)
+    }
+
+    /// The tab that waits for the file `is_it` knows.
+    pub fn loading_tab(&self, is_it: impl Fn(&str) -> bool) -> Option<String> {
+        let mut loading = self.loading.iter();
+        let (tab, _) = loading.find(|(tab, path)| is_it(path) && self.apps.contains_key(tab))?;
+        Some(tab.clone())
     }
 
     /// A tab under the file's name that shows nothing until [`Workspace::finish_loading`].
@@ -436,9 +457,11 @@ impl Workspace {
             None => self.new_design()?,
         };
         if let Some(app) = self.apps.get(&id) {
-            app.borrow_mut().name = Some(app_documents::files::document_name_from_fig_path(path));
+            let mut app = app.borrow_mut();
+            app.name = Some(app_documents::files::document_name_from_fig_path(path));
+            app.waits_for_file = true;
         }
-        self.loading.push(id.clone());
+        self.loading.push((id.clone(), path.to_owned()));
         self.sync_tabs();
         Ok(id)
     }
@@ -446,7 +469,7 @@ impl Workspace {
     /// Reads the file into its waiting tab; `None` when the tab was closed meanwhile. A file that
     /// cannot be read takes its tab with it.
     pub fn finish_loading(&mut self, tab_id: &str, path: &str) -> Option<Result<(), String>> {
-        self.loading.retain(|tab| tab != tab_id);
+        self.loading.retain(|(tab, _)| tab != tab_id);
         self.registry.get_tab(tab_id)?;
         Some(match self.read_path(path) {
             Ok(app) => {

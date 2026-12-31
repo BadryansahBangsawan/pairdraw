@@ -20,7 +20,7 @@ impl Shell {
 
     /// Tells the document's machines whether a draft keeps it now.
     fn arm_draft(&self, app: &mut App) {
-        let on = self.drafts_on();
+        let on = self.drafts_on() && !app.waits_for_file;
         let sourceless = app.path.is_none();
         let services = &mut app.services;
         services.drafts.set_enabled(on);

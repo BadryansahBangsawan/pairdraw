@@ -352,6 +352,110 @@ fn the_page_in_front_can_go_and_the_agent_works_on() {
     desk.draws("a", "On it", 300.0, 200.0);
 }
 
+/// The person draws a rectangle.
+fn person_draws(x: f64) {
+    let app = headless_app().expect("app");
+    app.borrow_mut()
+        .add_rectangle(x, 700.0, 40.0, 40.0)
+        .expect("draws");
+}
+
+/// A file of a megabyte, which opens behind the loading screen, and a place for drafts. It is read once
+/// the answer says that the window has drawn.
+fn a_file_on_its_way(
+    path: &std::path::Path,
+) -> (
+    Rc<std::cell::Cell<bool>>,
+    pairdraw_desktop::services::SharedDraftStore,
+) {
+    let store: Box<dyn desktop_services::drafts::DraftStore> =
+        Box::new(desktop_services::drafts::MemoryDraftStore::new());
+    let store = Rc::new(std::cell::RefCell::new(store));
+    let drawn = Rc::new(std::cell::Cell::new(false));
+    let shell = headless_shell().expect("shell");
+    let mut shell = shell.borrow_mut();
+    shell.workspace.borrow_mut().drafts = Some(Rc::clone(&store));
+    shell.set_loading_screen(true);
+    shell.read_after_first_picture(Rc::clone(&drawn));
+    shell.open_path(&path.to_string_lossy());
+    (drawn, store)
+}
+
+fn work_waits_for_a_file_that_is_still_loading() {
+    let dir = std::env::temp_dir().join(format!("pairdraw-agents-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("a folder");
+    let large = dir.join("Large.pen");
+    let pen = r#"{"version":"2.8","children":[{"type":"frame","id":"f","name":"Real","x":0,"y":0,"width":9,"height":9}]}"#;
+    std::fs::write(&large, format!("{pen}{}", " ".repeat(1_100_000))).expect("writes");
+    let broken = dir.join("Broken.fig");
+    std::fs::write(&broken, vec![0_u8; 1_100_000]).expect("writes");
+
+    for (path, opens) in [(&large, true), (&broken, false)] {
+        let mut desk = Desk::open();
+        let (drawn, drafts) = a_file_on_its_way(path);
+        let jsx = json!({ "jsx": "<Frame name=\"Lost\" w={50} h={50} />" });
+        let mut answers = vec![
+            desk.call("a", "render", jsx),
+            desk.call("a", "get_page_tree", json!({})),
+            desk.request("open_file", json!({ "path": path })),
+        ];
+        let documents = desk.request("list_documents", json!({}));
+        let shell = headless_shell().expect("shell");
+        // Whatever else reaches the empty page behind the loading screen is not kept either.
+        person_draws(300.0);
+        shell.borrow_mut().advance_services_clock(120_000);
+        mock_elapsed_time(Duration::from_millis(200));
+        let kept = || drafts.borrow_mut().list().expect("drafts").len();
+        assert_eq!(kept(), 0, "a draft of a page nobody made");
+        answers.push(desk.history("a", "undo"));
+        answers.push(desk.request("save_file", json!({ "path": dir.join("Copy.fig") })));
+        // The person tries as well: to paste, to place an image and to save.
+        let mut ran = vec!["paste", "place-image", "save", "save-as", "variables"];
+        ran.retain(|id| shell.borrow_mut().dispatch(id));
+        assert_eq!(ran, Vec::<&str>::new());
+
+        let name = if opens { "Large" } else { "Broken" };
+        for answer in answers {
+            let said = answer.error.unwrap_or_default();
+            assert!(
+                said.contains(&format!("\"{name}\" is still loading")),
+                "{said}"
+            );
+        }
+        assert!(!dir.join("Copy.fig").exists());
+        let documents = documents.result.expect("the documents")["documents"].clone();
+        assert_eq!(documents.as_array().map(Vec::len), Some(1), "{documents}");
+        assert_eq!(documents[0]["name"], json!(name));
+        assert_eq!(documents[0]["path"], json!(path));
+        assert_eq!(documents[0]["loading"], json!(true));
+        assert_eq!(documents[0]["pages"], json!([]));
+
+        drawn.set(true);
+        for _ in 0..6 {
+            mock_elapsed_time(Duration::from_millis(50));
+        }
+        shell.borrow_mut().advance_services_clock(120_000);
+        assert_eq!(kept(), 0, "no draft stays behind");
+        if opens {
+            let after = desk.request("list_documents", json!({}));
+            let after = after.result.expect("the documents")["documents"][0].clone();
+            assert_eq!(
+                after["id"], documents[0]["id"],
+                "it keeps its name for agents"
+            );
+            assert_eq!(after["path"], json!(path));
+            assert!(after.get("loading").is_none(), "{after}");
+            assert!(has_layer("Real") && !has_layer("Lost"));
+            desk.draws("a", "Late", 300.0, 200.0);
+            assert!(has_layer("Late"));
+        } else {
+            assert!(headless_app().is_none(), "its tab is gone");
+        }
+        shell.borrow_mut().set_loading_screen(false);
+    }
+    std::fs::remove_dir_all(&dir).expect("removes");
+}
+
 fn pointers_glide_and_the_layer_is_dashed_until_they_arrive() {
     let mut desk = Desk::open();
     desk.draws("a", "One", 300.0, 200.0);
@@ -962,6 +1066,10 @@ fn agents_on_the_canvas() {
         (
             "the_page_in_front_can_go_and_the_agent_works_on",
             the_page_in_front_can_go_and_the_agent_works_on,
+        ),
+        (
+            "work_waits_for_a_file_that_is_still_loading",
+            work_waits_for_a_file_that_is_still_loading,
         ),
         (
             "following_keeps_the_agent_in_the_middle_until_the_person_pans",

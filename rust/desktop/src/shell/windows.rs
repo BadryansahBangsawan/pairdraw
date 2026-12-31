@@ -395,6 +395,7 @@ pub(super) fn document_tab(workspace: &Workspace, path: &str) -> Option<String> 
             })
         })
         .map(|(id, _, _)| id)
+        .or_else(|| workspace.loading_tab(|open| document_key(open) == key))
 }
 
 /// Files the system hands over ("Open With", a double-click in the file manager): the window in

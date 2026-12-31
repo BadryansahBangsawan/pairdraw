@@ -366,6 +366,28 @@ fn stepped(app: &mut crate::App, redo: bool) -> ToolCallReply {
     ToolCallReply::ok(json!({ "applied": true, "label": label }))
 }
 
+/// The line of `list_documents` for a document whose file is still being read; its pages are not known yet.
+fn loading_document(
+    shell: &Shell,
+    tab_id: &str,
+    display_id: &str,
+    name: &str,
+    active: &str,
+) -> Option<Value> {
+    let workspace = shell.workspace.borrow();
+    if !workspace.is_loading(tab_id) {
+        return None;
+    }
+    Some(json!({
+        "id": display_id,
+        "name": name,
+        "path": workspace.registry.get_tab(tab_id)?.path,
+        "active": tab_id == active,
+        "loading": true,
+        "pages": [],
+    }))
+}
+
 /// The shared texts call the settings page by the web app's name. Only a failed call's message is
 /// changed, never what a tool read from a document.
 fn name_images_page(reply: &mut ToolCallReply) {
@@ -528,6 +550,11 @@ impl DesktopMcpBridge {
         let mut documents = Vec::new();
         for (tab_id, tab_name, app) in tabs {
             let display_id = self.display_of(&tab_id);
+            if let Some(loading) = loading_document(shell, &tab_id, &display_id, &tab_name, &active)
+            {
+                documents.push(loading);
+                continue;
+            }
             let app = app.borrow();
             let pages_refs = app.page_refs();
             let current_page_id = app.page_id.spelled();
@@ -606,6 +633,12 @@ impl DesktopMcpBridge {
         // `handleOpenFile`: a tab that was open already stays the person's, so that a close without an id cannot
         // drop their changes.
         Self::remember_opened(shell, &tab_id, session_id, !open.contains(&tab_id));
+        // It shows already, but there is nothing to work on yet.
+        let loading = shell.workspace.borrow().is_loading(&tab_id);
+        if loading {
+            let name = app_documents::files::document_name_from_fig_path(path);
+            return Err(app_documents::registry::still_loading(&name));
+        }
         let target = self.target_json(shell, &tab_id);
         shell.refresh_after_mcp_change();
         Ok(target)
@@ -822,6 +855,17 @@ impl DesktopMcpBridge {
             .ok_or_else(|| format!("Document \"{document_id}\" not found"))?;
         shell.workspace.borrow_mut().sync_tabs();
         if let Some(page_id) = args.get("page_id").and_then(Value::as_str) {
+            if shell.workspace.borrow().is_loading(&tab_id) {
+                let name = shell
+                    .workspace
+                    .borrow()
+                    .registry
+                    .get_tab(&tab_id)
+                    .map(|tab| tab.name.clone());
+                return Err(app_documents::registry::still_loading(
+                    &name.unwrap_or_default(),
+                ));
+            }
             let app = shell
                 .workspace
                 .borrow()

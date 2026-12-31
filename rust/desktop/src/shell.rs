@@ -441,6 +441,37 @@ fn command_enabled(app: Option<&App>, id: &str) -> bool {
     }
 }
 
+/// The commands that work on the document in front, which its file has to be read for.
+fn needs_document(id: &str) -> bool {
+    id.contains('.')
+        || id.starts_with("export-")
+        || matches!(
+            id,
+            "save"
+                | "save-as"
+                | "copy"
+                | "cut"
+                | "paste"
+                | "paste-to-replace"
+                | "copy-properties"
+                | "paste-properties"
+                | "copy-as-png"
+                | "place-image"
+                | "variables"
+                | "view-comments"
+                | "toggle-comments"
+                | "toggle-preview"
+                | "toggle-auto-layout"
+                | "remove-auto-layout"
+                | "replace-in-instance"
+                | "text-add-link"
+                | "insert-icon"
+                | "find-layers"
+                | "view-split-right"
+                | "view-split-down"
+        )
+}
+
 /// Runs an editor command or view action on `app`; `false` when it is not available.
 fn run_on_app(app: &mut App, id: &str) -> bool {
     if !command_enabled(Some(app), id) {
@@ -1505,6 +1536,9 @@ impl Shell {
 
     /// Whether the command `id` (editor, view or app) can run now.
     pub fn can_run(&self, id: &str) -> bool {
+        if needs_document(id) && self.waits_for_file() {
+            return false;
+        }
         if id == "selection.delete" && self.delete_has_a_part() {
             return true;
         }
@@ -1637,10 +1671,19 @@ impl Shell {
         self.refresh_panels(false);
     }
 
+    /// Whether the document in front is still being read, behind the loading screen.
+    fn waits_for_file(&self) -> bool {
+        let workspace = self.workspace.borrow();
+        workspace.is_loading(workspace.registry.active_tab_id())
+    }
+
     /// Runs the command `id` (a menu item, a registry command or a palette item).
     pub fn dispatch(&mut self, id: &str) -> bool {
         if windows::is_parked(&self.window_label) {
             return self.run_without_window(id);
+        }
+        if needs_document(id) && self.waits_for_file() {
+            return false;
         }
         self.end_nudges();
         if matches!(id, "edit.undo" | "edit.redo") {

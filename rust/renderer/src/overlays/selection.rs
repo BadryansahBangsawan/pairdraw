@@ -529,8 +529,9 @@ pub fn draw_selection(
     let node_edit_id = overlays.node_edit_state.as_ref().map(|edit| &edit.node_id);
     let preview = overlays.rotation_preview();
 
-    if selected_ids.len() == 1 {
-        let id = selected_ids.iter().next().expect("one selected id");
+    if selected_ids.len() == 1
+        && let Some(id) = selected_ids.first()
+    {
         if node_edit_id != Some(id) {
             draw_single_selection(state, canvas, graph, id, selected_ids, overlays);
         }

@@ -1,12 +1,12 @@
 #!/bin/sh
-# Checks the plain library crates under rust/shared/, which rust-anything's gate reads only for
+# Checks the plain library crates under rust/shared/ and rust/renderer, which rust-anything's gate reads only for
 # `runtime` and through behaviour (ADR-021): format, clippy with warnings as errors, no unwrap,
 # expect, panic, todo or unimplemented outside tests, and the crate's own tests.
 # Usage, from the worktree root: [PROFILE=--release] sh rust/tools/check-shared.sh [crate dir ...]
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 export RUSTUP_TOOLCHAIN="${RUSTUP_TOOLCHAIN:-stable}"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/rust/target/ra}"
-[ $# -gt 0 ] || set -- "$ROOT"/rust/shared/*/
+[ $# -gt 0 ] || set -- "$ROOT"/rust/shared/*/ "$ROOT"/rust/renderer/
 status=0
 for crate in "$@"; do
   name=$(basename "$crate")

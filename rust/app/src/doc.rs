@@ -10,7 +10,7 @@ use std::rc::Rc;
 use crate::fsx;
 use fig_session::{Populate, Session};
 use scene_graph::scene::{Delivery, Flags, Graph};
-use scene_graph::types::{JsString, NodeField, NodePatch, SceneNode, Slot};
+use scene_graph::types::{JsString, SceneNode};
 
 pub fn text(s: &JsString) -> String {
     String::from_utf16_lossy(&s.0)

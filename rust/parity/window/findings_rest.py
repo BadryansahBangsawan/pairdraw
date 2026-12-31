@@ -1,0 +1,358 @@
+"""The parts the owner has never tried on a Mac: each opens, does its main work and closes.
+
+    python findings_rest.py [--only MENU,PASTE] <program, on macOS the folder with the app>
+
+Judged by the document, a written file or the clipboard, not by a picture. `not here` says that nothing is wrong,
+`happens` that a part does not do its work. How it runs and what it prints is `findings_ui.py`.
+"""
+
+import functools
+import http.server
+import io
+import json
+import re
+import threading
+import time
+
+import findings_system as system
+import scenes
+from findings_ui import (
+    app_with, chosen, command, holds, item, main, named, new_folder, nodes_of, picture, press_layer, reached, settle, tree_of,
+    until, verdict,
+)  # fmt: skip
+
+PARTS = {}
+
+
+def part(name, limit=480):
+    def add(check):
+        PARTS[name] = item(name, limit)(check)
+        return check
+
+    return add
+
+
+def layers(app):
+    return {one["id"]: one for one in nodes_of(tree_of(app))}
+
+
+def result(seen):
+    wrong = [what for what, ok in seen.items() if not ok]
+    return verdict(wrong, f"does not work: {wrong or 'nothing'}; tried: {list(seen)}")
+
+
+def entry(app, name):
+    """An entry of a menu, found by its words, as its name can end with its key."""
+    shown = [one for one in app.tree() if one.w > 0]
+    entries = [one for one in shown if one.role in ("item", "menuitem")]
+    exact = [one for one in entries if one.name == name]
+    words = [one for one in shown if one.role == "text" and one.name == name and any(holds(outer, one) for outer in entries)]
+    return next(iter(exact + words), None)
+
+
+@part("MENU")
+def right_click():
+    seen = {}
+    with app_with(scenes.many_layers(new_folder() / "one.pen", 9)) as app:
+        system.focus(app)
+        # The picture tells where the magenta layer is.
+        x, y = middle_of_mark(app)
+
+        def open_menu(what="Copy"):
+            app.desk.click(x, y, which=3)
+            settle(app)
+            return entry(app, what)
+
+        seen["opens"] = bool(open_menu())
+        reached(seen["opens"], "no menu at a right click on a layer")
+        picture(app, "open")
+        reached([one["name"] for one in app.tool("selection", action="get")["selection"]] == ["Mark"], "the layer is not chosen")
+        app.desk.key("esc")
+        settle(app)
+        seen["Escape closes it"] = entry(app, "Duplicate") is None
+        before = layers(app)
+        at = reached(open_menu("Duplicate"), "no entry Duplicate")
+        app.desk.click(at.cx, at.cy)
+        settle(app)
+        fresh = [one for key, one in layers(app).items() if key not in before]
+        seen["Duplicate"] = len(fresh) == 1 and entry(app, "Duplicate") is None
+        app.desk.key("ctrl+z")
+        settle(app)
+        at = reached(open_menu("Copy"), "no entry Copy")
+        app.desk.click(at.cx, at.cy)
+        settle(app)
+        before = layers(app)
+        app.desk.click(x + 200, y + 200)
+        app.desk.click(x + 200, y + 200, which=3)
+        settle(app)
+        at = reached(entry(app, "Paste here"), "no entry Paste here")
+        app.desk.click(at.cx, at.cy)
+        settle(app)
+        seen["Copy, then Paste here"] = len(layers(app)) == len(before) + 1
+        at = reached(open_menu("Delete"), "no entry Delete")
+        before = layers(app)
+        app.desk.click(at.cx, at.cy)
+        settle(app)
+        seen["Delete"] = len(layers(app)) == len(before) - 1
+        open_menu()
+        app.desk.click(x - 250, y - 200)
+        settle(app)
+        seen["a click beside it closes it"] = entry(app, "Duplicate") is None
+    return result(seen)
+
+
+def middle_of_mark(app):
+    from PIL import Image
+
+    with Image.open(picture(app, "start")) as shown:
+        points = shown.convert("RGB")
+        w, h = points.size
+        data = points.load()
+        inside = [(x, y) for x in range(0, w, 4) for y in range(0, h, 4) if data[x, y][0] > 230 and data[x, y][1] < 40 and data[x, y][2] > 230]
+    reached(inside, "the magenta layer does not show")
+    return sum(x for x, _ in inside) // len(inside), sum(y for _, y in inside) // len(inside)
+
+
+@part("PALETTE")
+def search_of_commands():
+    seen = {}
+    with app_with(scenes.many_layers(new_folder() / "one.pen", 9)) as app:
+        system.focus(app)
+
+        def field():
+            return app.has("Search commands", "field")
+
+        app.press("Search or run", "button", exact=False)
+        settle(app)
+        seen["its button opens it"] = bool(field())
+        picture(app, "open")
+        app.desk.key("esc")
+        settle(app)
+        seen["Escape closes it"] = not field()
+        press_layer(app, "Mark")
+        before = layers(app)
+        command(app, "Duplicate")
+        seen["a click runs a command"] = len(layers(app)) == len(before) + 1 and not field()
+        app.desk.key("ctrl+k")
+        reached(until(field, 5), "the key does not open it")
+        app.desk.type("select all")
+        settle(app)
+        picture(app, "found")
+        app.desk.key("enter")
+        settle(app)
+        seen["Enter runs the first"] = len(chosen(app)) == len(before) + 1 and not field()
+    return result(seen)
+
+
+@part("EXPORT")
+def export_card():
+    from PIL import Image
+
+    seen, folder = {}, new_folder()
+    with app_with(scenes.many_layers(folder / "one.pen", 9)) as app:
+        system.focus(app)
+        press_layer(app, "Mark")
+        app.press("Export", "button")
+        settle(app)
+
+        def card():
+            return next((one for one in app.tree() if one.role == "button" and re.match(r"Export .*(PNG|SVG|file|Mark)", one.name)), None)
+
+        go = reached(card(), f"no button that exports: {[one.name for one in named(app, 'Export')]}")
+        picture(app, "open")
+        for kind, check in (("PNG", png_is_mark), ("SVG", svg_is_mark)):
+            if not card():
+                app.press("Export", "button")
+                settle(app)
+            app.press(kind, "button")
+            settle(app)
+            go = reached(card(), f"no button that exports {kind}")
+            app.desk.click(go.cx, go.cy)
+            reached(until(lambda: system.dialogs(app), 15), f"no dialog for {kind}")
+            time.sleep(1.5)
+            picture(app, f"dialog-{kind}", (0, 0, 1600, 1000))
+            target = folder / f"out.{kind.lower()}"
+            system.save_as(app, target)
+            seen[f"{kind} ({go.name})"] = bool(until(lambda: target.exists() and target.stat().st_size > 0, 15)) and check(target, Image)
+            settle(app, 1)
+        if not card():
+            app.press("Export", "button")
+            settle(app)
+        reached(card(), "the card does not open again")
+        app.desk.key("esc")
+        settle(app)
+        seen["Escape closes it"] = not card()
+    return result(seen)
+
+
+def png_is_mark(path, image):
+    with image.open(path) as shown:
+        print(f"-- {path.name}: {shown.size}", flush=True)
+        return shown.convert("RGB").getpixel((shown.width // 2, shown.height // 2)) == (255, 0, 255) and shown.width == shown.height
+
+
+def svg_is_mark(path, _):
+    words = path.read_text(encoding="utf-8")
+    print(f"-- {path.name}: {words[:300]}", flush=True)
+    return "<svg" in words and "ff00ff" in words.lower()
+
+
+@part("VARIABLES")
+def window_of_variables():
+    seen = {}
+    with app_with(scenes.many_layers(new_folder() / "one.pen", 9)) as app:
+        system.focus(app)
+
+        def held():
+            return json.dumps(app.tool("variables", action="list")), json.dumps(app.tool("variables", action="list_collections"))
+
+        app.press("Open variables", "button")
+        settle(app)
+        reached(app.has("Create collection", "button"), "the window did not open")
+        empty = held()
+        app.press("Create collection", "button")
+        settle(app)
+        seen["a new collection"] = held()[1] != empty[1]
+        app.press("Create variable", "button")
+        settle(app)
+        picture(app, "kinds")
+        kinds = [one for one in app.tree() if one.role in ("item", "menuitem") and one.name.startswith("Color")]
+        reached(kinds, "no kinds of a variable to choose from")
+        app.desk.click(kinds[0].cx, kinds[0].cy)
+        settle(app)
+        picture(app, "made")
+        now = held()
+        seen["a new variable"] = now[0] != empty[0]
+        app.press("Close", "button")
+        settle(app)
+        seen["closes"] = not app.has("Create variable", "button")
+        # The card on the page counts it, and undo takes it away.
+        print(f"-- {now}", flush=True)
+        app.desk.key("ctrl+z")
+        settle(app)
+        seen["undo takes the variable away"] = held()[0] == empty[0]
+    return result(seen)
+
+
+PAGE = """<!doctype html><title>Page of the check</title><body style="margin:0;background:#ff00ff"><h1>Heading of the page</h1>
+<button style="width:300px;height:80px" onclick="fetch('/pressed')">Press</button>"""
+
+
+@part("BROWSER")
+def built_in_browser():
+    asked = []
+
+    class Page(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            asked.append(self.path)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(PAGE.encode())
+
+        def log_message(self, *_):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    seen = {}
+    try:
+        with app_with(scenes.many_layers(new_folder() / "one.pen", 9)) as app:
+            system.focus(app)
+            app.press("More", "button")
+            settle(app)
+            at = reached(entry(app, "Open the browser"), "no entry for the browser")
+            app.desk.click(at.cx, at.cy)
+            settle(app)
+            field = app.find("Address", "field")
+            app.desk.click(field.cx, field.cy)
+            app.desk.key("ctrl+a")
+            app.desk.type(f"http://127.0.0.1:{server.server_port}/first")
+            app.desk.key("enter")
+            seen["the page is asked for"] = bool(until(lambda: "/first" in asked, 30))
+            seen["its title shows on the card"] = bool(until(lambda: named(app, "Page of the check"), 15))
+            time.sleep(2)
+            picture(app, "page", (0, 0, 1600, 1000))
+            if not seen["its title shows on the card"]:
+                return result(seen)
+            read = app.tool("browser", action="read_outline")
+            seen["an agent reads the page"] = "Heading of the page" in json.dumps(read)
+
+            def brings(what, press):
+                before = layers(app)
+                press()
+                fresh = until(lambda: [one for key, one in layers(app).items() if key not in before], 20, 1) or []
+                print(f"-- {what}: {[(one['type'], one['name']) for one in fresh]}", flush=True)
+                return fresh
+
+            fresh = brings("import", lambda: app.press("Import page", "button"))
+            seen["Import page"] = any(one["type"] == "TEXT" and "Heading" in str(one.get("text")) for one in fresh)
+            view = lambda: next(one for one in named(app, "Screenshot of the view") if one.x > app.desk.box(app.window)[0] + 500)  # noqa: E731
+            fresh = brings("screenshot", lambda: app.desk.click(view().cx, view().cy))
+            seen["Screenshot of the view"] = len(fresh) == 1
+            picture(app, "brought", (0, 0, 1600, 1000))
+            app.press("Reload", "button")
+            seen["Reload"] = bool(until(lambda: asked.count("/first") > 1, 15))
+            card = app.find("Address", "field")
+            close = [one for one in app.tree() if one.role == "button" and one.name == "Close" and abs(one.cy - card.cy) < 80]
+            reached(close, "no button that closes the page")
+            app.desk.click(close[0].cx, close[0].cy)
+            time.sleep(2)
+            try:
+                app.tool("browser", action="read_outline")
+                seen["Close ends the page"] = False
+            except Exception as error:
+                print(f"-- after Close an agent hears: {error}", flush=True)
+                seen["Close ends the page"] = True
+            app.desk.key("esc")
+            settle(app)
+            seen["Escape closes the card"] = not app.has("Address", "field")
+            app.check_alive()
+    finally:
+        server.shutdown()
+    return result(seen)
+
+
+@part("PASTE")
+def paste_from_another_program():
+    from PIL import Image
+
+    seen = {}
+    with app_with(scenes.many_layers(new_folder() / "one.pen", 9)) as app:
+        system.focus(app)
+        x, y, w, h = app.desk.box(app.window)
+
+        def paste(copy):
+            app.desk.click(x + w // 2, y + int(h * 0.25))
+            before = layers(app)
+            copy()
+            time.sleep(0.5)
+            app.desk.key("ctrl+v")
+            settle(app, 1)
+            fresh = [one for key, one in layers(app).items() if key not in before]
+            print(f"-- pasted: {[(one['type'], one['name']) for one in fresh]}", flush=True)
+            return fresh
+
+        fresh = paste(lambda: system.copy_text("Words from elsewhere"))
+        seen["words"] = [one["type"] for one in fresh] == ["TEXT"] and "Words from elsewhere" in str(fresh)
+        square = io.BytesIO()
+        Image.new("RGB", (60, 30), (0, 200, 0)).save(square, "PNG")
+        fresh = paste(functools.partial(system.copy_picture, square.getvalue()))
+        size = [(one.get("w"), one.get("h")) for one in fresh]
+        seen[f"a picture, {size}"] = len(fresh) == 1 and size == [(60, 30)]
+        svg = '<svg xmlns="http://www.w3.org/2000/svg" width="50" height="40"><rect width="50" height="40" fill="#123456"/></svg>'
+        fresh = paste(lambda: system.copy_text(svg))
+        seen["an SVG in letters becomes layers"] = bool(fresh) and all(one["type"] != "TEXT" for one in fresh)
+        picture(app, "pasted")
+        # And back: what is copied here is words elsewhere.
+        press_layer(app, "Words from elsewhere")
+        app.desk.key("ctrl+c")
+        time.sleep(1)
+        there = app.desk.clipboard()
+        seen["copied words reach another program"] = "Words from elsewhere" in there
+        print(f"-- another program reads {there[:200]!r}", flush=True)
+    return result(seen)
+
+
+if __name__ == "__main__":
+    main(PARTS)

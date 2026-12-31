@@ -37,6 +37,18 @@ FIRST_STEPS = "pairdraw:first-steps"
 PREFERENCES = "pairdraw:preferences:v1"
 
 
+# The names that all systems share here: a switch is a button, and words are words whatever a system calls them.
+ROLES = {
+    "checkbox": "button", "AXUnknown": "text", "CustomControl": "text", "AXGroup": "panel", "AXWindow": "frame", "AXSlider": "slider",
+    "AXList": "list box", "list": "list box",
+}  # fmt: skip
+
+
+class Desktop(App):
+    def tree(self):
+        return [one._replace(role=ROLES.get(one.role, one.role)) for one in super().tree()]
+
+
 class Unreached(Exception):
     """The place an item is about was not reached, so it says nothing about the item."""
 
@@ -76,7 +88,7 @@ def app_with(*files, home=None, stored=None, storage=True, steps=False, preferen
         if not file.exists():
             file.write_text(json.dumps(values | (stored or {})), encoding="utf-8")
         env = {"PAIRDRAW_DESKTOP_STORAGE": str(file)} | env
-    app = App(PROGRAM, *files, home=home, env=env, **how)
+    app = Desktop(PROGRAM, *files, home=home, env=env, **how)
     RUNNING.append(app)
     try:
         if app.window:
@@ -171,7 +183,7 @@ def canvas_middle(app):
 
 def title(app):
     """The window's title as the system shows it."""
-    frame = next((one for one in app.tree() if "Pairdraw" in one.name and one.role in ("frame", "AXWindow")), None)
+    frame = next((one for one in app.tree() if "Pairdraw" in one.name and one.role == "frame"), None)
     return reached(frame, "the window has no title").name
 
 
@@ -526,9 +538,11 @@ def linux_menu(app):
     # This system has the list of the keys in the menu beside it.
     app.press("More", "button")
     settle(app)
-    for one in app.tree():
+    controls = app.tree()
+    for one in controls:
         if one.role in ("item", "menuitem") and one.name.lower().startswith("keyboard shortcuts"):
-            found["Keyboard Shortcuts"] = one.name[len("Keyboard shortcuts") :].strip()
+            beside = [key.name for key in controls if key.role == "text" and key.name and key.y == one.y and holds(one, key)]
+            found["Keyboard Shortcuts"] = " ".join(word for word in beside if word != one.name)
     app.desk.key("esc")
     settle(app)
     return found
@@ -620,10 +634,11 @@ def one_dialog(way, start, seen, wrong):
         system.focus(app)
         before = system.dialogs(app)
         reached(not before, f"a dialog is open before: {before}")
-        time.sleep(0.5)
+        # The label moves while the agent works, so it starts right after a call.
+        app.tool("render", jsx='<Frame name="Again" w={80} h={80} bg="#1F3D2E" />', x=600, y=0)
         frames = time.perf_counter()
         time.sleep(0.5)
-        moving = len(app.desk.frame_times(frames, time.perf_counter()))
+        until_then = time.perf_counter()
         start(app)
         if not until(lambda: app.process.poll() is not None or system.dialogs(app), 20):
             raise Unreached("no dialog came")
@@ -635,6 +650,7 @@ def one_dialog(way, start, seen, wrong):
             return
         name = system.dialogs(app)
         time.sleep(1.5)
+        moving = len(app.desk.frame_times(frames, until_then))
         picture(app, way.replace(" ", "-").lower(), (0, 0, 1600, 1000))
         answers, begin = [], time.perf_counter()
         for tool, arguments in (("list_documents", {}), ("render", {"jsx": '<Frame name="During" w={20} h={20} />'})):
@@ -657,6 +673,7 @@ def one_dialog(way, start, seen, wrong):
                     f"list_documents {after[0]:.1f} s {'no answer' if after[1] is None else 'ok'}, {ends}")  # fmt: skip
         if silent or ends != "alive" or after[1] is None:
             wrong.append(way)
+        reached(moving > 2 or way in wrong, f"the label did not move: {moving} pictures")
 
 
 def system_front_escape(app):
@@ -1033,7 +1050,7 @@ def axis_slider():
         press_layer(app, "Words")
 
         def slider():
-            return next((one for one in app.tree() if one.role in ("slider", "AXSlider") and one.name == "Weight"), None)
+            return next((one for one in app.tree() if one.role == "slider" and one.name == "Weight"), None)
 
         def number():
             field = next((one for one in app.tree() if one.role == "field" and one.name == "Weight"), None)
@@ -1148,6 +1165,7 @@ def closed_panel_comes_along():
         now = json.loads(kept.read_text(encoding="utf-8"))
         came = json.loads(now.get(PREFERENCES) or "{}")
         reached(came.get("files", {}).get("recentLimit") == 37, f"the settings of 0.22.5 did not come: {sorted(now)}")
+        reached(app.desk.box(app.window)[2] >= 1200, "the window is so narrow that the app folds its panels away by itself")
         shown = bool(app.has("Layers and assets"))
         picture(app, "first-start")
         facts = f"recentLimit {came['files']['recentLimit']} and workspace {came.get('workspace')} came; the layers panel is open: {shown}"
@@ -1340,7 +1358,7 @@ def run(name):
     return {"item": name, "system": SYSTEM, "verdict": " ".join(said.split()), "facts": facts}
 
 
-def main(items=ITEMS):
+def main(items):
     global PROGRAM
     asked = argparse.ArgumentParser()
     asked.add_argument("program", nargs="?", default=os.environ.get("PROGRAM"))
@@ -1359,4 +1377,4 @@ def main(items=ITEMS):
 
 
 if __name__ == "__main__":
-    main()
+    main(ITEMS)

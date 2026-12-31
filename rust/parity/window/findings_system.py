@@ -32,6 +32,16 @@ if MAC:
     def prepare():
         """With "Reduce motion", which GitHub's machines have on, an agent's label stands still."""
         subprocess.run(["defaults", "write", "com.apple.universalaccess", "reduceMotion", "-bool", "false"], check=False)
+        # The runner's screen has 1024 x 768 points, on which the app folds its panels away.
+        screen = Quartz.CGMainDisplayID()
+        modes = [(Quartz.CGDisplayModeGetWidth(one), Quartz.CGDisplayModeGetHeight(one), one)
+                 for one in Quartz.CGDisplayCopyAllDisplayModes(screen, None) or ()]  # fmt: skip
+        fits = [one for one in modes if one[0] >= 1500 and one[1] >= 900]
+        if fits:
+            Quartz.CGDisplaySetDisplayMode(screen, min(fits, key=lambda one: one[0] * one[1])[2], None)
+            time.sleep(3)
+        now = Quartz.CGDisplayBounds(screen).size
+        print(f"screen: {now.width:.0f} x {now.height:.0f} of {sorted({one[:2] for one in modes})}", flush=True)
 
     def ask(node, what):
         error, value = AX.AXUIElementCopyAttributeValue(node, what, None)
@@ -142,6 +152,23 @@ if MAC:
         board.clearContents()
         board.setData_forType_(NSData.dataWithBytes_length_(png, len(png)), "public.png")
 
+    def copy_text(text):
+        board = NSPasteboard.generalPasteboard()
+        board.clearContents()
+        board.setString_forType_(text, "public.utf8-plain-text")
+
+    def save_as(app, path):
+        """A slash opens the sheet that takes a folder; the name stands in the dialog itself."""
+        app.desk.key("ctrl+a")
+        app.desk.type(path.stem)
+        app.desk.key("ctrl+shift+g")
+        time.sleep(1.5)
+        app.desk.type(str(path.parent))
+        time.sleep(1)
+        app.desk.key("enter")
+        time.sleep(1.5)
+        app.desk.key("enter")
+
     def leave(app):
         app.desk.key("ctrl+q")
 
@@ -164,8 +191,8 @@ elif WINDOWS:
         x, y, _, _ = app.desk.box(app.window)
         found = []
         for control, _ in uiautomation.WalkControl(uiautomation.ControlFromHandle(app.window), maxDepth=3):
-            if control.ControlTypeName == "ButtonControl" and control.AutomationId in ("Minimize-Restore", "Maximize-Restore", "Close"):
-                at = control.BoundingRectangle
+            at = control.BoundingRectangle
+            if control.ControlTypeName == "ButtonControl" and control.Name in ("Minimize", "Maximize", "Restore", "Close") and at.top < y:
                 found.append(Box(at.left - x, at.top - y, at.width(), at.height()))
         if len(found) != 3:
             raise Lost(f"{len(found)} window buttons")
@@ -290,6 +317,15 @@ elif WINDOWS:
         bitmap = io.BytesIO()
         Image.open(io.BytesIO(png)).convert("RGB").save(bitmap, "BMP")
         copy_formats([("PNG", png), (8, bitmap.getvalue()[14:])])
+
+    def copy_text(text):
+        copy_formats([(13, text.encode("utf-16-le") + b"\0\0")])
+
+    def save_as(app, path):
+        app.desk.key("ctrl+a")
+        app.desk.type(str(path))
+        time.sleep(0.5)
+        app.desk.key("enter")
 
     class Info(ctypes.Structure):
         """The header of `DisplayConfigGetDeviceInfo` with the numbers the Settings page of Windows asks for itself."""
@@ -474,6 +510,16 @@ else:
 
     def copy_picture(png):
         HELD.append(Copied({"image/png": png}))
+
+    def copy_text(text):
+        plain = text.encode()
+        HELD.append(Copied({"UTF8_STRING": plain, "STRING": plain, "text/plain;charset=utf-8": plain}))
+
+    def save_as(app, path):
+        app.desk.key("ctrl+a")
+        app.desk.type(str(path))
+        time.sleep(0.5)
+        app.desk.key("enter")
 
     @contextlib.contextmanager
     def scale(percent):

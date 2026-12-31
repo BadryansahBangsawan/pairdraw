@@ -22,6 +22,13 @@
       "minutes": 45,
       "env": "SHOW=1",
       "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
+    },
+    {
+      "name": "ui-rest",
+      "run": "findings_rest.py",
+      "minutes": 45,
+      "env": "SHOW=1",
+      "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
     }
   ],
   "windows": [
@@ -42,6 +49,12 @@
       "run": "findings_ui.py --only C13,C14,C15,C17,B10,B11,D2,D3",
       "minutes": 45,
       "env": "SHOW=1"
+    },
+    {
+      "name": "ui-rest",
+      "run": "findings_rest.py",
+      "minutes": 45,
+      "env": "SHOW=1"
     }
   ],
   "macos": [
@@ -58,6 +71,11 @@
     {
       "name": "ui-panels",
       "run": "findings_ui.py --only C13,C14,C15,C17,B10,B11,D2,D3",
+      "minutes": 45
+    },
+    {
+      "name": "ui-rest",
+      "run": "findings_rest.py",
       "minutes": 45
     }
   ]

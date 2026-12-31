@@ -322,6 +322,13 @@ fn following_keeps_the_agent_in_the_middle_until_the_person_pans() {
     shot("edge");
 
     ui(|ui| ui.invoke_follow("a".into()));
+    desk.draws("a", "Farther", 12_000.0, 5000.0);
+    assert_ne!(view(), before);
+    key(slint::platform::Key::Escape);
+    assert!(!ui(|ui| ui.get_following()), "Escape stops following");
+    assert_eq!(view(), before, "and gives the view back");
+
+    ui(|ui| ui.invoke_follow("a".into()));
     let followed = view();
     scroll_headless(700.0, 400.0, 0.0, 40.0, false, false, false).expect("scrolls");
     headless_shell().expect("shell").borrow().refresh_panes();

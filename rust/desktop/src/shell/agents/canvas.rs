@@ -519,7 +519,7 @@ impl Shell {
     }
 
     /// Whom the view of the document in front follows.
-    pub(super) fn followed(&self) -> Option<String> {
+    pub(in crate::shell) fn followed(&self) -> Option<String> {
         let app = self.app()?;
         let app = app.try_borrow().ok()?;
         app.agents.follow.session().map(ToOwned::to_owned)

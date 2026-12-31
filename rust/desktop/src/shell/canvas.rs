@@ -1168,6 +1168,11 @@ impl Shell {
         if self.close_over_canvas() {
             return true;
         }
+        // `FollowFrame.vue`: Escape is the Stop following button, once nothing is open over the canvas.
+        if self.followed().is_some() {
+            self.stop_following();
+            return true;
+        }
         if self.leave_play() {
             return true;
         }

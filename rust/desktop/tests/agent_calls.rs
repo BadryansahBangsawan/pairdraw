@@ -543,6 +543,18 @@ fn a_design_nested_too_deep_is_refused() {
     let reply = desk.answers(&desk.tool("a", "render", &json!({ "jsx": nested(5000) })));
     assert!(error_of(&reply).contains("nested"), "{reply}");
     assert_eq!(layers(), count);
+    let (open, close) = ("<g>".repeat(3000), "</g>".repeat(3000));
+    let svg = format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9">{open}<rect width="5" height="5"/>{close}</svg>"#
+    );
+    let started = Instant::now();
+    let import = json!({ "format": "svg", "source": svg });
+    let reply = desk.answers(&desk.tool("a", "import", &import));
+    assert!(error_of(&reply).contains("nested"), "{reply}");
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "it was read first"
+    );
     // The deepest one that is taken is drawn, saved, opened again and undone.
     let reply = desk.answers(&desk.tool("a", "render", &json!({ "jsx": nested(400) })));
     assert_eq!(reply["ok"], true, "{reply}");

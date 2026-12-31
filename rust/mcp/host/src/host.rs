@@ -21,6 +21,7 @@ use core_editor::e10::RenderArtworkHost;
 use core_editor::e10::table::tools;
 use core_editor::e11::run_op;
 use core_editor::layout::{State as LayoutState, compute_all_layouts};
+use core_editor::nesting;
 use design_jsx::renderer::{RenderOptions, render_roots_fresh};
 use fig_session::{Populate, Session};
 use js_value::{JsObject, JsValue};
@@ -773,9 +774,9 @@ fn run_actor_request(
         // A document may have been opened deeper than an agent may make it.
         if let Some(before) = &before
             && reply.ok
-            && let deepest = core_editor::nesting::deepest(graph.nodes())
-            && let Some(refused) = core_editor::nesting::too_deep(deepest)
-            && core_editor::nesting::deepest(before.nodes().values()) < deepest
+            && let deepest = nesting::deepest(graph.nodes())
+            && let Some(refused) = nesting::too_deep(deepest)
+            && nesting::deepest(before.nodes().values()) < deepest
         {
             roll_back_composition(script, graph, before);
             reply = ToolCallReply::err(refused);
@@ -4636,6 +4637,10 @@ fn run_import_svg_body(
     else {
         return Ok(ToolCallReply::err("svg parameter is required"));
     };
+    // Laying it out first would take a minute, with the window waiting.
+    if let Some(refused) = nesting::too_deep(nesting::levels_of_markup(source)) {
+        return Ok(ToolCallReply::err(refused));
+    }
     let mut op: Vec<(Vec<u16>, js_json::Json)> = vec![(
         "source".encode_utf16().collect(),
         js_json::Json::Str(source.encode_utf16().collect()),

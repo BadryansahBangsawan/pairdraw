@@ -66,3 +66,51 @@ pub fn deepest<'a>(nodes: impl Iterator<Item = &'a SceneNode>) -> usize {
     }
     deepest.saturating_sub(1)
 }
+
+/// How deep the elements of `source` nest, which is XML.
+pub fn levels_of_markup(source: &str) -> usize {
+    let mut deepest = 0_usize;
+    let mut level = 0_usize;
+    let mut rest = source;
+    while let Some(at) = rest.find('<') {
+        rest = &rest[at..];
+        let end = if rest.starts_with("<!--") {
+            rest.find("-->")
+        } else if rest.starts_with("<![CDATA[") {
+            rest.find("]]>")
+        } else {
+            let mut quote = None;
+            rest.find(|letter: char| {
+                match quote {
+                    Some(open) if open == letter => quote = None,
+                    None if matches!(letter, '"' | '\'') => quote = Some(letter),
+                    _ => {}
+                }
+                quote.is_none() && letter == '>'
+            })
+        };
+        let Some(end) = end else { break };
+        let tag = &rest[..end];
+        if tag.starts_with("</") {
+            level = level.saturating_sub(1);
+        } else if !tag.starts_with("<!") && !tag.starts_with("<?") {
+            deepest = deepest.max(level + 1);
+            level += usize::from(!tag.ends_with('/'));
+        }
+        rest = &rest[end..];
+    }
+    deepest
+}
+
+#[cfg(test)]
+mod tests {
+    use super::levels_of_markup;
+
+    #[test]
+    fn markup_nests_by_its_elements() {
+        assert_eq!(levels_of_markup("none"), 0);
+        assert_eq!(levels_of_markup("<svg><g><path/></g><g/></svg>"), 3);
+        let marks = "<?xml?><!DOCTYPE svg><svg a='<g>'><!-- <g><g> --><![CDATA[<g><g>]]></svg>";
+        assert_eq!(levels_of_markup(marks), 1);
+    }
+}

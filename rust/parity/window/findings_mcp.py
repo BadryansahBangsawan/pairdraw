@@ -1278,9 +1278,61 @@ def d1():
     return ("happens" if refused else "not here"), facts
 
 
+CHART = "---\ntitle: Orders\n---\nflowchart TD\n  a[Order placed] --> b{Paid?}\n  b -->|yes| c[Shipped]\n"
+LABELS = ["Order placed", "Paid?", "Shipped"]
+
+
+def d4():
+    facts, wrong = {}, []
+    for kind in ("mmd", "mermaid"):
+        home = Path(tempfile.mkdtemp(prefix="pdchart-"))
+        path, target = home / f"probe-{kind}.{kind}", home / f"saved-{kind}.fig"
+        path.write_bytes(CHART.encode())
+        before = path.stat().st_mtime_ns
+        app, client = fresh(path, home=home, document=False)
+        try:
+            time.sleep(6)
+            one = document_of(client, f"probe-{kind}")
+            said = {"opened": bool(one), "app says": short(app.last_words(2), 120)}
+            if one:
+                said["listed"] = {key: one.get(key) for key in ("name", "path")}
+                tree = json.dumps(client.tool("get_page_tree"))
+                said["labels missing"] = [label for label in LABELS if label not in tree]
+                made(client, LEAF)
+                ok, text = client.raw("document", action="save")
+                said["save without a name"] = "ok" if ok else short(text, 120)
+                ok, text = client.raw("document", action="save", path=str(target))
+                said["save into a .fig"] = "ok" if ok else short(text, 120)
+                time.sleep(2)
+                said["fig written"] = target.is_file() and target.stat().st_size > 0
+                said["original bytes and time unchanged"] = (
+                    path.read_bytes() == CHART.encode() and path.stat().st_mtime_ns == before
+                )
+            facts[kind] = said
+            print(f"D4 {kind}: {said}", flush=True)
+            good = one and not said["labels missing"] and said["fig written"] and said["original bytes and time unchanged"]
+            if not good:
+                wrong.append(kind)
+        finally:
+            app.kill()
+    # The control: the same probe sees a design of the app's own open, so "not opened" is about the file.
+    home = Path(tempfile.mkdtemp(prefix="pdchart-"))
+    fig = Path(shutil.copy(ROOT / "rust/parity/fixtures/circle-text.fig", home / "control.fig"))
+    app, client = fresh(fig, home=home, document=False)
+    try:
+        time.sleep(6)
+        facts["control: a .fig opens"] = bool(document_of(client, "control"))
+    finally:
+        app.kill()
+    if not facts["control: a .fig opens"]:
+        return "cannot test: not even a .fig opens from the command line here", facts
+    facts["not opened, labels missing, not saved or original touched"] = wrong
+    return ("happens" if wrong else "not here"), facts
+
+
 ITEMS = {
     "A1": a1, "A2": a2, "A3": a3, "A4": a4, "A5": a5, "B1": b1, "B2": b2, "B3": b3, "B4": b4, "B5": b5, "B6": b6,
-    "B7": b7, "B8": b8, "B9": b9, "B12": b12, "B13": b13, "C7": c7, "C18": c18, "D1": d1,
+    "B7": b7, "B8": b8, "B9": b9, "B12": b12, "B13": b13, "C7": c7, "C18": c18, "D1": d1, "D4": d4,
 }  # fmt: skip
 
 

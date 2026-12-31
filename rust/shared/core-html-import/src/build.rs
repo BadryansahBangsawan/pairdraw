@@ -1,6 +1,7 @@
 //! `designDocumentToSceneGraph` (`import/scene-graph.ts`): the layers a styled DOM describes,
 //! with their boxes, paints, rich text and auto layout.
 
+use std::borrow::Cow;
 use std::collections::HashSet;
 
 use dom_css_graph::flow::{
@@ -96,15 +97,19 @@ fn with_resolved_font_families(
     };
     let computed_style = resolved(&element.computed_style)?;
     let inline_style = resolved(&element.inline_style)?;
-    let mut next = element.clone();
-    next.computed_style = computed_style;
-    next.inline_style = inline_style;
-    next.children = element
+    // Its children are made anew: a copy of the old ones for every element around them would hold a page many times.
+    let children = element
         .children
         .iter()
         .map(|child| with_resolved_font_families(child, resolve))
         .collect::<Result<Vec<_>, _>>()?;
-    Ok(DesignNode::Element(next))
+    Ok(DesignNode::Element(Box::new(DesignElement {
+        tag_name: element.tag_name.clone(),
+        attrs: element.attrs.clone(),
+        children,
+        inline_style,
+        computed_style,
+    })))
 }
 
 fn text_content(node: &DesignNode) -> String {
@@ -1163,9 +1168,9 @@ fn create_element_node(
 }
 
 /// A text field with the text a browser draws in it, its value or else its placeholder.
-fn with_field_text(element: &DesignElement) -> DesignElement {
+fn with_field_text(element: &DesignElement) -> Cow<'_, DesignElement> {
     if element.tag_name != "input" || !element.children.is_empty() {
-        return element.clone();
+        return Cow::Borrowed(element);
     }
     let kind = element
         .attrs
@@ -1175,7 +1180,7 @@ fn with_field_text(element: &DesignElement) -> DesignElement {
         "", "text", "email", "search", "url", "tel", "number", "password",
     ];
     if !TEXT_INPUT_TYPES.contains(&kind.as_str()) {
-        return element.clone();
+        return Cow::Borrowed(element);
     }
     let value = element
         .attrs
@@ -1188,7 +1193,7 @@ fn with_field_text(element: &DesignElement) -> DesignElement {
                 .filter(|value| !value.is_empty())
         });
     let Some(value) = value else {
-        return element.clone();
+        return Cow::Borrowed(element);
     };
     let text = if kind == "password" && element.attrs.get("value").is_some_and(|v| !v.is_empty()) {
         "•".repeat(value.chars().count())
@@ -1197,7 +1202,7 @@ fn with_field_text(element: &DesignElement) -> DesignElement {
     };
     let mut next = element.clone();
     next.children = vec![DesignNode::Text(text)];
-    next
+    Cow::Owned(next)
 }
 
 fn create_design_node(

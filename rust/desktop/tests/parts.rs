@@ -16,13 +16,18 @@ slint::slint! {
         out property <int> segment;
         out property <bool> on;
         out property <float> value;
+        out property <int> settled;
         VerticalLayout {
             alignment: start;
             Button { text: "Export"; clicked => { root.pressed += 1; } }
             Button { text: "Off"; enabled: false; clicked => { root.pressed += 100; } }
             Segments { items: [{ text: "A" }, { text: "B" }]; selected: root.segment; chosen(at) => { root.segment = at; } }
             Switch { checked: root.on; toggled(on) => { root.on = on; } }
-            Slider { value: root.value; settled(value) => { root.value = value; } }
+            Slider {
+                value: root.value;
+                changing(value) => { root.value = value; }
+                settled(value) => { root.value = value; root.settled += 1; }
+            }
         }
     }
 
@@ -134,6 +139,10 @@ fn the_shared_parts_work_by_keyboard() {
     );
     press(window, Key::End);
     assert_eq!(controls.get_value(), 100.0);
+    assert_eq!(controls.get_settled(), 0, "a run of keys goes on");
+    press(window, Key::Return);
+    press(window, Key::Return);
+    assert_eq!(controls.get_settled(), 1, "Enter settles a run once");
     controls.hide().expect("hide");
 
     let menus = Menus::new().expect("menus");

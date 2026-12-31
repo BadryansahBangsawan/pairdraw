@@ -541,9 +541,11 @@ fn an_agent_opens_and_saves_it_elsewhere() {
     draw();
     let saved = server.ask("save_file", &json!({ "agent": agent }));
     let wanted = dir.join("Page.fig").to_string_lossy().into_owned();
-    assert!(error_of(&saved).contains(&wanted), "{saved}");
+    // The web app names it with slashes on Windows too.
+    let named = wanted.replace('\\', "/");
+    assert!(error_of(&saved).contains(&named), "{saved}");
     let saved = server.ask("save_file", &json!({ "path": path, "agent": agent }));
-    assert!(error_of(&saved).contains(&wanted), "{saved}");
+    assert!(error_of(&saved).contains(&named), "{saved}");
     assert_eq!(std::fs::read_to_string(&path).expect("read"), PAGE);
 
     let saved = server.ask("save_file", &json!({ "path": wanted, "agent": agent }));

@@ -2107,6 +2107,7 @@ fn run_gui(options: &Options) -> Result<(), String> {
     // The window check draws with what is installed, whatever the network does.
     if check_dir.is_none() {
         core_font_host::FontHost::configure_web_fonts_from_env()?;
+        pairdraw_desktop::web_fonts::keep_downloads_in(pairdraw_desktop::font_cache::app_folder());
     }
     // The settings of an earlier Pairdraw come before anything reads this one's.
     let takeover = check_dir

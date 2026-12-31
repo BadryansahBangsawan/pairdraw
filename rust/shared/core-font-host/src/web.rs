@@ -1367,7 +1367,7 @@ impl WebFontManager {
                 let resolver = self.resolver.borrow();
                 resolver.has_remote_fetch() && !resolver.enabled_providers().is_empty()
             };
-            if merge_coverage && !drawn && online {
+            if merge_coverage && !drawn && (online || crate::defer::keeps()) {
                 ask(crate::WantedFont {
                     family: family.to_owned(),
                     style: style.to_owned(),

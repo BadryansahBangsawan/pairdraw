@@ -34,7 +34,8 @@ pub use core_web_font::{
     configure_process_fetch_offline, process_web_font_fetch,
 };
 pub use defer::{
-    DownloadHere, WantedFont, defer_downloads, download_here, keep_catalog, know_lost_fonts,
+    DownloadHere, WantedFont, defer_downloads, download_here, keep_asking, keep_catalog,
+    know_lost_fonts,
 };
 pub use emoji::{may_hold_emoji, may_hold_emoji_char};
 pub use fonts::{

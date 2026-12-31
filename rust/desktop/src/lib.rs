@@ -12,6 +12,7 @@ pub mod diagnostics_events;
 pub mod document;
 pub mod end;
 pub mod export;
+pub mod font_cache;
 pub mod fuzzy;
 #[cfg(not(target_os = "macos"))]
 pub mod graphics;

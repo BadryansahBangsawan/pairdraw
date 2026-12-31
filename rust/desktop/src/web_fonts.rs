@@ -8,6 +8,7 @@
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -24,6 +25,7 @@ use scene_graph::scene::Graph;
 use scene_graph::types::{JsString, NodeType, SceneNode};
 
 use crate::App;
+use crate::font_cache;
 use crate::shell::windows;
 
 /// How soon answers are looked at again when a document or a dialog holds the app.
@@ -50,6 +52,8 @@ enum Found {
 struct Job {
     ask: Ask,
     providers: Providers,
+    /// Where downloads are kept.
+    folder: Option<PathBuf>,
     generation: u64,
 }
 
@@ -58,6 +62,8 @@ type Answers = Arc<Mutex<VecDeque<(u64, Found)>>>;
 #[derive(Default)]
 struct Online {
     providers: Providers,
+    /// Where downloads are kept and looked for first; none in a program that names no folder.
+    folder: Option<PathBuf>,
     /// Goes up when the switches change or everything is tried again: what was asked before that
     /// is not asked any more, and its answers are dropped.
     generation: Arc<AtomicU64>,
@@ -106,6 +112,7 @@ impl Online {
         let job = Job {
             ask,
             providers: self.providers.clone(),
+            folder: self.folder.clone(),
             generation: self.now(),
         };
         let sender = self.worker.get_or_insert_with(|| {
@@ -122,7 +129,8 @@ impl Online {
     }
 
     fn want(&mut self, wanted: WantedFont) {
-        if !self.is_on() {
+        // What is kept is drawn with the switches off too: no request is made for it.
+        if !self.is_on() && self.folder.is_none() {
             return;
         }
         let failed = self
@@ -304,12 +312,26 @@ fn work(jobs: &Mutex<Receiver<Job>>, lists: &Lists, answers: &Answers, current: 
             }
             Ask::Catalog(provider) => Found::Catalog(provider, resolver.list_families(provider)),
             Ask::Font(wanted) => {
-                let name = sg_font_style::normalize_font_family(&wanted.family);
-                let mut names = vec![wanted.family.clone()];
-                if name != wanted.family {
-                    names.push(name);
-                }
-                let resolved = resolver.fetch_font(&names, &wanted.style, &wanted.characters);
+                let folder = job.folder.as_deref();
+                let resolved = kept_font(folder, &job.providers, &wanted).or_else(|| {
+                    let name = sg_font_style::normalize_font_family(&wanted.family);
+                    let mut names = vec![wanted.family.clone()];
+                    if name != wanted.family {
+                        names.push(name);
+                    }
+                    let resolved = resolver.fetch_font(&names, &wanted.style, &wanted.characters);
+                    if let (Some(folder), Some(resolved)) = (folder, &resolved) {
+                        // Without room for it, it is drawn now and downloaded again next time.
+                        let _ = font_cache::keep(
+                            folder,
+                            &wanted.family,
+                            &wanted.style,
+                            &wanted.characters,
+                            &resolved.buffers,
+                        );
+                    }
+                    resolved
+                });
                 Found::Font(wanted, resolved)
             }
         };
@@ -328,7 +350,74 @@ fn work(jobs: &Mutex<Receiver<Job>>, lists: &Lists, answers: &Answers, current: 
     }
 }
 
+fn kept_font(
+    folder: Option<&Path>,
+    providers: &Providers,
+    wanted: &WantedFont,
+) -> Option<ResolvedWebFont> {
+    let buffers = font_cache::read(folder?, &wanted.family, &wanted.style, &wanted.characters)?;
+    // Which provider it came from is not kept.
+    let provider = providers
+        .iter()
+        .find(|(_, enabled)| *enabled)
+        .map_or(ProviderId::Google, |(provider, _)| *provider);
+    Some(ResolvedWebFont { buffers, provider })
+}
+
 // -- what the shell asks ----------------------------------------------------------------------------
+
+/// Keeps downloads in `folder` from here on, and looks there before the web.
+pub fn keep_downloads_in(folder: Option<PathBuf>) {
+    core_font_host::keep_asking(folder.is_some());
+    ONLINE.with(|online| online.borrow_mut().folder = folder);
+}
+
+/// The folder of the downloaded fonts.
+pub(crate) fn folder() -> Option<PathBuf> {
+    ONLINE.with(|online| online.borrow().folder.clone())
+}
+
+/// Whether the switches allow any download.
+pub(crate) fn may_download() -> bool {
+    ONLINE.with(|online| online.borrow().is_on())
+}
+
+/// Downloads the fallback packs whole and keeps them, on a thread of their own; `done` is told
+/// there whether all of them came.
+pub(crate) fn download_packs(folder: PathBuf, done: impl FnOnce(bool) + Send + 'static) {
+    let (providers, generation, current) = ONLINE.with(|online| {
+        let online = online.borrow();
+        (
+            online.providers.clone(),
+            online.now(),
+            Arc::clone(&online.generation),
+        )
+    });
+    std::thread::spawn(move || {
+        let mut resolver = resolver(
+            &providers,
+            generation,
+            &current,
+            &Arc::default(),
+            &Arc::default(),
+        );
+        let all = font_cache::PACK.iter().all(|(family, sample)| {
+            let sample = sample.to_string();
+            resolver
+                .fetch_font(&[(*family).to_owned()], "Regular", "")
+                // A provider that sends only its Latin files for a family has not sent the pack.
+                .filter(|got| {
+                    got.buffers
+                        .iter()
+                        .any(|font| font_cache::draws(font, &sample))
+                })
+                .is_some_and(|got| {
+                    font_cache::keep(&folder, family, "Regular", "", &got.buffers).is_ok()
+                })
+        });
+        done(all);
+    });
+}
 
 /// The app's thread downloads nothing from here on, and only the providers the settings allow are
 /// asked. Before a document opens, so that its fonts follow the switches too.
@@ -381,6 +470,8 @@ pub fn reset_for_tests() {
         let mut online = online.borrow_mut();
         online.start_over();
         online.providers.clear();
+        online.folder = None;
+        core_font_host::keep_asking(false);
     });
     for provider in ProviderId::ALL {
         core_font_host::keep_catalog(provider, Vec::new());
@@ -514,7 +605,7 @@ fn documents() -> Vec<Rc<RefCell<App>>> {
 
 /// Whether something further up the stack is at work on a window or a document, such as a file
 /// dialog that runs the event loop.
-fn busy() -> bool {
+pub(crate) fn busy() -> bool {
     windows::all().iter().any(|window| {
         window.shell.try_borrow_mut().is_err() || window.workspace.try_borrow_mut().is_err()
     }) || documents().iter().any(|app| app.try_borrow_mut().is_err())

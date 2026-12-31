@@ -17,6 +17,7 @@ use ui_theme::accent::{
 };
 use ui_theme::theme::AppTheme;
 
+pub use fonts::deliver_downloaded;
 pub(crate) use fonts::online_font_settings;
 pub(super) use images::KeyChecked;
 
@@ -1067,6 +1068,9 @@ impl Shell {
         if page.listed() == SettingsPage::Assistants {
             self.prepare_assistants();
         }
+        if page.listed() == SettingsPage::Fonts {
+            fonts::read_downloaded();
+        }
         self.refresh_settings();
     }
 
@@ -1162,7 +1166,7 @@ impl Shell {
                 self.focus_canvas();
             }
             _ => {
-                if id.starts_with("fonts.") {
+                if id.starts_with("fonts.") || id == "refresh:fonts-cache" {
                     self.fonts_press(id);
                 } else if id.starts_with("key.") || id.starts_with("form:") || id == "keys:retry" {
                     self.images_press(id);

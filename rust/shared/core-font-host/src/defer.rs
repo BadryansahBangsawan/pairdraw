@@ -27,6 +27,7 @@ thread_local! {
     static ASK: RefCell<Option<Ask>> = const { RefCell::new(None) };
     static LOST: RefCell<Option<Lost>> = const { RefCell::new(None) };
     static HERE: Cell<usize> = const { Cell::new(0) };
+    static KEPT: Cell<bool> = const { Cell::new(false) };
     static CATALOGS: RefCell<HashMap<ProviderId, Vec<String>>> = RefCell::default();
 }
 
@@ -34,6 +35,16 @@ thread_local! {
 /// through [`crate::FontHost::accept_web_font`].
 pub fn defer_downloads(ask: impl Fn(WantedFont) + 'static) {
     ASK.with(|held| *held.borrow_mut() = Some(Rc::new(ask)));
+}
+
+/// Whether the app keeps what was downloaded: it is then asked for a face while no provider is
+/// allowed too, as the web app reads its cache before it looks at the providers.
+pub fn keep_asking(kept: bool) {
+    KEPT.with(|held| held.set(kept));
+}
+
+pub(crate) fn keeps() -> bool {
+    KEPT.with(Cell::get)
 }
 
 /// A text whose script waits for a font has no size yet. Once `lost` says that none will come, it

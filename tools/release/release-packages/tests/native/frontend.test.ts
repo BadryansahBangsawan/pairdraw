@@ -107,6 +107,7 @@ test.each([
     const exported = join(root, 'github-env')
     const operation = prepareSharedFrontend(context, commands, {
       ...updaterEnvironment(scenario),
+      RELEASE_TARGET: 'x86_64-pc-windows-msvc',
       GITHUB_ENV: exported
     })
     const config = join(root, 'release-build-config.json')

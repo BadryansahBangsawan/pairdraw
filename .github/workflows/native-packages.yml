@@ -315,6 +315,7 @@ jobs:
           case $RUNNER_OS in
             macOS)
               app="$bundle/macos/$PRODUCT_NAME.app/Contents/MacOS"
+              sh rust/desktop/packaging/check-types.sh macos "$bundle/macos/$PRODUCT_NAME.app"
               codesign --verify --strict --verbose=2 "$app/$mcp"
               [ "$(lipo -archs "$app/$mcp")" = "$(lipo -archs "$app/$PRODUCT_PROGRAM")" ]
               node "$check" "$app/$PRODUCT_PROGRAM" "$document"
@@ -327,6 +328,7 @@ jobs:
               }
               dpkg-deb -x "$bundle"/deb/*.deb "$RUNNER_TEMP/deb"
               test -x "$RUNNER_TEMP/deb/usr/bin/$mcp"
+              sh rust/desktop/packaging/check-types.sh linux "$RUNNER_TEMP/deb"
               open "$RUNNER_TEMP/deb/usr/bin/$PRODUCT_PROGRAM"
               rpm -qlp "$bundle"/rpm/*.rpm | grep -qx "/usr/bin/$mcp"
               # Unpacked to another folder at every start, as a mounted AppImage is.
@@ -342,6 +344,12 @@ jobs:
               test -f "$(dirname "$program")/$mcp.exe"
               if [ "$RELEASE_TARGET" != aarch64-pc-windows-msvc ]; then
                 node "$check" "$(cygpath -w "$program")" "$(cygpath -w "$document")"
+                # Each installer as a person runs it, and gone again before the next.
+                MSYS2_ARG_CONV_EXCL='*' msiexec /i "$(cygpath -w "${msi[0]}")" /qn
+                sh rust/desktop/packaging/check-types.sh windows HKLM "$PRODUCT_NAME"
+                MSYS2_ARG_CONV_EXCL='*' msiexec /x "$(cygpath -w "${msi[0]}")" /qn
+                MSYS2_ARG_CONV_EXCL='*' "${setup[0]}" /S
+                sh rust/desktop/packaging/check-types.sh windows HKCU "$PRODUCT_NAME"
               fi
               ;;
           esac

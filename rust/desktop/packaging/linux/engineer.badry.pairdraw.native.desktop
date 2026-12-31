@@ -7,5 +7,5 @@ Exec=pairdraw-native %F
 Icon=engineer.badry.pairdraw.native
 Terminal=false
 Categories=Graphics;VectorGraphics;
-MimeType=application/x-figma;application/x-figjam;application/x-pencil-pen;
+MimeType=application/x-figma;application/x-figjam;application/x-pencil-pen;application/vnd.jgraph.mxfile;
 StartupWMClass=pairdraw-native

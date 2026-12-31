@@ -98,6 +98,7 @@ jobs:
           ditto -x -k "$RUNNER_TEMP/download/Pairdraw Native.zip" "$RUNNER_TEMP/unpacked"
           app="$RUNNER_TEMP/unpacked/Pairdraw Native.app"
           codesign --verify --strict --verbose=2 "$app"
+          sh rust/desktop/packaging/check-types.sh macos "$app"
           lipo -archs "$app/Contents/MacOS/pairdraw-desktop"
           ls -la "$RUNNER_TEMP/download"
           cp rust/parity/fixtures/gold-preview.fig "$RUNNER_TEMP/check/"

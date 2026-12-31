@@ -7,7 +7,8 @@
   The name and identifier differ from the Tauri app's, so both can be installed. The data folder
   and keychain service are compiled into the program and are not separated by this file.
 
-  Document types are those of `desktop/tauri.conf.json` that the native app can read. Rank
+  Document types are those of `desktop/tauri.conf.json` that the native app can read; HTML pages,
+  which it reads too, belong to browsers and are not offered. Rank
   `Alternate` offers the app under "Open With" without asking to be the default. The Tauri app
   declares no type identifiers, so none are exported here.
 -->
@@ -84,6 +85,20 @@
 			<string>FigJam Board</string>
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+		</dict>
+		<!-- Read, never written: a design made from a diagram asks for a file of its own. -->
+		<dict>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>drawio</string>
+				<string>dio</string>
+			</array>
+			<key>CFBundleTypeName</key>
+			<string>draw.io Diagram</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
 			<key>LSHandlerRank</key>
 			<string>Alternate</string>
 		</dict>

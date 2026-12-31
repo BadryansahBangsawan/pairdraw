@@ -91,7 +91,8 @@ test('carries the keyboard library that the dependencies of 0.22.5 do not bring'
 
     await placeFallbackLibraries('aarch64-unknown-linux-gnu', root, system)
 
-    const { linux } = bundleConfig('1.0.0', FEED, 'Info.plist').bundle
+    const files = { infoPlist: 'Info.plist', openWith: 'open-with.wxs' }
+    const { linux } = bundleConfig('1.0.0', FEED, files, 'aarch64-unknown-linux-gnu').bundle
     for (const { files } of [linux.deb, linux.rpm, linux.appimage]) {
       const carried = Object.entries(files).filter(([to]) => to.includes('/fallback/'))
       expect(carried.map(([to]) => to).sort()).toEqual([

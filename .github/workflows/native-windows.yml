@@ -420,6 +420,7 @@ jobs:
           (cd ../mcp && cargo build --release --locked -p pairdraw-mcp-stdio)
           sh packaging/linux/deb.sh "$CARGO_TARGET_DIR/release/pairdraw-desktop" "$RUNNER_TEMP/download"
           dpkg-deb -x "$RUNNER_TEMP"/download/*.deb "$RUNNER_TEMP/unpacked"
+          sh packaging/check-types.sh linux "$RUNNER_TEMP/unpacked"
           dbus-run-session -- xvfb-run -a node packaging/check-mcp.mjs "$RUNNER_TEMP/unpacked/usr/bin/pairdraw-native" \
             ../parity/fixtures/gold-preview.fig
 

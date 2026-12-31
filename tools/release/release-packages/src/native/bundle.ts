@@ -85,18 +85,74 @@ const FILE_ASSOCIATIONS = [
 }))
 
 /**
+ * The app reads draw.io diagrams and never writes them. On Windows they are not among the
+ * associations: both of the bundler's installers make an associated app the default of its ending.
+ * `open-with.nsh` and `openWithFragment` put the app under "Open with" there instead.
+ */
+const DIAGRAM_ASSOCIATION = {
+  ext: ['drawio', 'dio'],
+  name: 'draw.io Diagram',
+  description: 'draw.io diagram',
+  role: 'Viewer',
+  mimeType: 'application/vnd.jgraph.mxfile',
+  rank: 'Alternate'
+}
+
+/** Files of the Windows installers, from beside `desktop/tauri.conf.json`. */
+const NSIS_HOOKS = '../rust/desktop/packaging/windows/open-with.nsh'
+const OPEN_WITH_GROUP = 'OpenWithDiagrams'
+
+/**
+ * The MSI's side of `open-with.nsh`. Written for each product: the two apps must not share a
+ * component, or removing one would leave its entries behind.
+ */
+export function openWithFragment(version: string): string {
+  const { name, program } = desktopProduct(version)
+  const progId = `${name}.drawio`
+  const offered = DIAGRAM_ASSOCIATION.ext
+    .map(
+      (extension) =>
+        `        <RegistryValue Root="HKMU" Key="Software\\Classes\\.${extension}\\OpenWithProgids" Name="${progId}" Type="string" Value="" />`
+    )
+    .join('\n')
+
+  return `<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <ComponentGroup Id="${OPEN_WITH_GROUP}">
+      <Component Id="OpenWithDiagramsEntries" Directory="INSTALLDIR" Guid="*">
+        <RegistryValue Root="HKMU" Key="Software\\Classes\\${progId}" Type="string" Value="${DIAGRAM_ASSOCIATION.description}" KeyPath="yes" />
+        <RegistryValue Root="HKMU" Key="Software\\Classes\\${progId}\\DefaultIcon" Type="string" Value="[INSTALLDIR]${program}.exe,0" />
+        <RegistryValue Root="HKMU" Key="Software\\Classes\\${progId}\\shell\\open\\command" Type="string" Value="&quot;[INSTALLDIR]${program}.exe&quot; &quot;%1&quot;" />
+${offered}
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>
+`
+}
+
+/**
  * Merged over the web-based app's `desktop/tauri.conf.json`, whose product name, identifier, icons
  * and minimum macOS stay in force for a stable release. `null` takes a value away.
  */
-export function bundleConfig(version: string, feed: UpdaterFeed, infoPlist: string) {
+export function bundleConfig(
+  version: string,
+  feed: UpdaterFeed,
+  files: { infoPlist: string; openWith: string },
+  target: DesktopTarget
+) {
   const product = desktopProduct(version)
+  const types = target.includes('windows')
+    ? FILE_ASSOCIATIONS
+    : [...FILE_ASSOCIATIONS, DIAGRAM_ASSOCIATION]
   // The NSIS installer files a document type under this name alone. A pre-release that shared one
   // with the installed app would open its documents and, when removed, delete the entry.
   const associations = product.dataId
-    ? FILE_ASSOCIATIONS.map((type) => ({ ...type, name: `${type.name} (${product.name})` }))
-    : FILE_ASSOCIATIONS
+    ? types.map((type) => ({ ...type, name: `${type.name} (${product.name})` }))
+    : types
   const numeric = msiVersion(version)
-  const files = {
+  const linuxFiles = {
     [`/usr/share/mime/packages/${product.identifier}.xml`]: `${LINUX_PACKAGING}/engineer.badry.pairdraw.native.xml`,
     ...fallbackFiles(product.program)
   }
@@ -115,13 +171,13 @@ export function bundleConfig(version: string, feed: UpdaterFeed, infoPlist: stri
           desktopTemplate: `${LINUX_PACKAGING}/release.desktop`,
           depends: DEB_DEPENDS,
           recommends: ['libvulkan1', 'mesa-vulkan-drivers', DIALOGS, KEYRINGS, ...RECOMMENDS],
-          files
+          files: linuxFiles
         },
         rpm: {
           desktopTemplate: `${LINUX_PACKAGING}/release.desktop`,
           depends: RPM_DEPENDS,
           recommends: ['vulkan-loader', 'mesa-vulkan-drivers', 'gnome-keyring', ...RECOMMENDS],
-          files
+          files: linuxFiles
         },
         appimage: { files: fallbackFiles(product.program) }
       },
@@ -132,12 +188,17 @@ export function bundleConfig(version: string, feed: UpdaterFeed, infoPlist: stri
         // The microphone was for voice calls, which the native app has not.
         entitlements: null,
         bundleVersion: numeric ?? version,
-        infoPlist
+        infoPlist: files.infoPlist
       },
       windows: {
         // The C++ in the program needs it, and a computer may not have it.
         bundleVCRuntime: true,
-        ...(numeric && { wix: { version: numeric } })
+        nsis: { installerHooks: NSIS_HOOKS },
+        wix: {
+          fragmentPaths: [files.openWith],
+          componentGroupRefs: [OPEN_WITH_GROUP],
+          ...(numeric && { version: numeric })
+        }
       }
     },
     plugins: {

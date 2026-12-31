@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- The types desktop/tauri.conf.json names, those the native app can read. -->
+<!-- The types desktop/tauri.conf.json names, those the native app can read. HTML pages belong to browsers. -->
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
 	<mime-type type="application/x-figma">
 		<comment>Figma design file</comment>
@@ -12,5 +12,10 @@
 	<mime-type type="application/x-pencil-pen">
 		<comment>Pencil design file</comment>
 		<glob pattern="*.pen"/>
+	</mime-type>
+	<mime-type type="application/vnd.jgraph.mxfile">
+		<comment>draw.io diagram</comment>
+		<glob pattern="*.drawio"/>
+		<glob pattern="*.dio"/>
 	</mime-type>
 </mime-info>

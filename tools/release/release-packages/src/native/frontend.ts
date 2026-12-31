@@ -1,9 +1,12 @@
 import { appendFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
+import * as v from 'valibot'
+
 import { readPackageManifest } from '@pairdraw/package-artifacts-tools'
 
-import { buildEnvironment, bundleConfig, releaseInfoPlist } from './bundle.ts'
+import { buildEnvironment, bundleConfig, openWithFragment, releaseInfoPlist } from './bundle.ts'
+import { desktopTargets } from './catalog.ts'
 import { releaseCommands } from './commands.ts'
 import { createReleaseContext } from './context.ts'
 import { digestFile } from './manifest.ts'
@@ -29,11 +32,14 @@ export async function prepareSharedFrontend(
   if (manifest.version !== version) throw new Error('Source version does not match release tag')
   if (archive.sha256 !== identity.frontendSha256) throw new Error('Shared frontend digest mismatch')
 
+  const target = v.parse(v.picklist(desktopTargets), env.RELEASE_TARGET)
   const infoPlist = join(paths.root, 'release-info.plist')
   await writeFile(infoPlist, releaseInfoPlist(version))
+  const openWith = join(paths.root, 'release-open-with.wxs')
+  await writeFile(openWith, openWithFragment(version))
   await writeFile(
     join(paths.root, 'release-build-config.json'),
-    JSON.stringify(bundleConfig(version, feed, infoPlist))
+    JSON.stringify(bundleConfig(version, feed, { infoPlist, openWith }, target))
   )
   if (env.GITHUB_ENV) {
     const lines = Object.entries(buildEnvironment(version, feed)).map(([name, value]) => {

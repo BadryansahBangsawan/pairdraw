@@ -368,7 +368,7 @@ mod tests {
         let nested = |depth: usize| format!("{}{}", "[".repeat(depth), "]".repeat(depth));
         assert!(read_response(&nested(1024)).is_ok());
         assert!(read_response(&nested(100_000)).is_err());
-        let words = format!(r#"["a \\" {}"]"#, "[".repeat(2000));
+        let words = format!(r#"["a \" {}"]"#, "[".repeat(2000));
         assert!(read_response(&words).is_ok(), "brackets in a text do not nest");
     }
 }

@@ -634,6 +634,12 @@ def document_of(client, name, **how):
     return None
 
 
+def unknown_still(client, text, name):
+    """Whether a refusal came before the app knew of the file: a list that is asked for after it has no such document."""
+    listed, documents = client.raw("list_documents")
+    return "No document is open" in text and listed and name not in documents
+
+
 def open_again(app, path):
     """A second start with the file, as a double click in the file manager: the running app gets it."""
     if MAC:
@@ -666,6 +672,8 @@ def a5_once(way):
             ok, text = client.raw("render", jsx=f'<Frame name="{name}" w={{40}} h={{40}} bg="#FF0000" />')
             calls.append({"at_s": round(began - at, 2), "waited_s": round(time.perf_counter() - began, 2),
                           "listed": listed, "name": name, "render": "ok" if ok else short(text, 120)})  # fmt: skip
+            if not ok and "still loading" not in text:
+                calls[-1]["before the app knew of the file"] = unknown_still(client, text, "material3")
 
         # One call before anything is asked: a repaired app may hold the list back until the file is there.
         work("not asked", at)
@@ -697,7 +705,7 @@ def a5_once(way):
             "renders answered ok then": len(accepted),
             "work in the loaded document": there,
             "refused without saying that it loads": [call["render"] for call in calls
-                                                     if call["render"] != "ok" and "still loading" not in call["render"]][:3],
+                                                     if call.get("before the app knew of the file") is False][:3],
             "a render once it is there": works,
             "first such calls": calls[:3],
             "drafts left": drafts,

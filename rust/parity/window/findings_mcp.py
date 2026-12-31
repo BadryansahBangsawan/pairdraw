@@ -634,10 +634,19 @@ def document_of(client, name, **how):
     return None
 
 
-def unknown_still(client, text, name):
-    """Whether a refusal came before the app knew of the file: a list that is asked for after it has no such document."""
-    listed, documents = client.raw("list_documents")
-    return "No document is open" in text and listed and name not in documents
+NO_DOCUMENT = "No document is open"
+
+
+def wrongly_refused(calls, handed):
+    """The refusals that do not say that the file loads. A file that is `handed` to the running app is unknown to it for
+    a moment, and that no document is open is right then; from the first other answer on it is wrong."""
+    known, wrong = not handed, []
+    for call in calls:
+        early = not known and NO_DOCUMENT in call["render"]
+        known = known or not early
+        if not early and call["render"] != "ok" and "still loading" not in call["render"]:
+            wrong.append(call["render"])
+    return wrong
 
 
 def open_again(app, path):
@@ -654,7 +663,8 @@ def a5_once(way):
     source = large("material3.fig")
     home = Path(tempfile.mkdtemp(prefix="pdload-"))
     path = Path(shutil.copy(source, home / "material3.fig"))
-    if way == "start with the file":
+    handed = way != "start with the file"
+    if not handed:
         app = App(PROGRAM, path, home=home, wait=0)
         client = connect(app)
         second = None
@@ -663,7 +673,7 @@ def a5_once(way):
         app.quiet(0.7)
     facts = {}
     try:
-        if way != "start with the file":
+        if handed:
             second = open_again(app, path)
         calls, loaded, at = [], None, time.perf_counter()
 
@@ -672,11 +682,12 @@ def a5_once(way):
             ok, text = client.raw("render", jsx=f'<Frame name="{name}" w={{40}} h={{40}} bg="#FF0000" />')
             calls.append({"at_s": round(began - at, 2), "waited_s": round(time.perf_counter() - began, 2),
                           "listed": listed, "name": name, "render": "ok" if ok else short(text, 120)})  # fmt: skip
-            if not ok and "still loading" not in text:
-                calls[-1]["before the app knew of the file"] = unknown_still(client, text, "material3")
+            return text
 
-        # One call before anything is asked: a repaired app may hold the list back until the file is there.
-        work("not asked", at)
+        # Calls before anything is asked: a repaired app may hold the list back until the file is there. They go on until
+        # one shows that the app knows of the file, so the next ones meet it while it loads.
+        while NO_DOCUMENT in work("not asked", time.perf_counter()) and handed and time.perf_counter() - at < 30:
+            time.sleep(0.005)
         while time.perf_counter() - at < 120:
             began = time.perf_counter()
             one = document_of(client, "material3")
@@ -701,11 +712,13 @@ def a5_once(way):
         facts = {
             "loaded after s": round(time.perf_counter() - at - 8, 2),
             "calls sent before the file was listed": len(calls),
-            "calls that met the loading": sum(call["listed"] != "not asked" or call["waited_s"] >= 0.3 for call in calls),
+            "calls that met the loading": sum(
+                call["listed"] != "not asked" or call["waited_s"] >= 0.3 or "still loading" in call["render"] for call in calls
+            ),
             "renders answered ok then": len(accepted),
             "work in the loaded document": there,
-            "refused without saying that it loads": [call["render"] for call in calls
-                                                     if call.get("before the app knew of the file") is False][:3],
+            "refused without saying that it loads": wrongly_refused(calls, handed)[:3],
+            "refused before the app knew of the file": sum(NO_DOCUMENT in call["render"] for call in calls) if handed else 0,
             "a render once it is there": works,
             "first such calls": calls[:3],
             "drafts left": drafts,
@@ -714,26 +727,26 @@ def a5_once(way):
         return sorted(accepted) != sorted(there) or not works or bool(drafts) or bool(facts["refused without saying that it loads"]), facts
     finally:
         app.kill()
-        if way != "start with the file" and second and second.poll() is None:
+        if handed and second and second.poll() is None:
             second.kill()
 
 
 def a5():
-    facts, bad, reached = {}, False, False
+    facts, bad, reached = {}, False, True
     for way in ("start with the file", "opened while running"):
         for turn in range(2):
             try:
                 lost, said = a5_once(way)
             except (Lost, Gone, OSError, subprocess.SubprocessError) as error:
-                facts[f"{way} {turn + 1}"] = short(error)
+                facts[f"{way} {turn + 1}"], reached = short(error), False
                 continue
             facts[f"{way} {turn + 1}"] = said
             bad = bad or lost
-            reached = reached or said["calls that met the loading"] > 0
+            reached = reached and said["calls that met the loading"] > 0
     if bad:
         return "happens", facts
     if not reached:
-        return "cannot test: no call of an agent was answered between the loading tab and the file", facts
+        return "cannot test: in one of the turns no call of an agent met the file while it loaded", facts
     return "not here", facts
 
 

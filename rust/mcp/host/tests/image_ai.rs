@@ -5,7 +5,7 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
 use base64::Engine as _;
-use desktop_media::credentials::MemoryCredentialBackend;
+use desktop_media::credentials::{BackendError, MemoryCredentialBackend};
 use desktop_media::http::{
     BodyError, HttpClient, HttpError, HttpRequest, RawResponse, RecordedHttp, ResponseBody,
     ScriptedOutcome, ScriptedResponse,
@@ -746,4 +746,67 @@ async fn stock_photo_runs_three_photo_requests_concurrently() {
         assert_eq!(item["photo"]["provider"], "pexels");
     }
     assert_eq!(*server.asked.lock().expect("the lock"), 6);
+}
+
+/// A key store that is locked or missing is a missing key to an agent, for vectorizing as for the other image tools.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn without_a_readable_key_store_the_missing_key_is_named() {
+    let app = ReplayImageAi {
+        runtime: ImageAiRuntime {
+            http: Box::new(MeetingHttp(Arc::default())),
+            credentials: Box::new(MemoryCredentialBackend::with_failure(
+                BackendError::Unavailable,
+            )),
+            image_ai_preferences: ImageAiPreferences::default(),
+            vectorize_preferences: VectorizePreferences::default(),
+            prepare_engine: Box::new(ScriptedPrepare {
+                width: 1,
+                height: 1,
+            }),
+            vectorize_preparer: Box::new(ScriptedVectorizer { fail: false }),
+            stock_photo: StockPhotoClient::new(),
+        },
+    };
+    let runner = CachedEditorRunner::new();
+    let host = Arc::new(
+        runner
+            .start_session_with_apps(
+                Some(repo_root().join("rust/parity/fixtures/circle-text.fig")),
+                None,
+                Some(Box::new(app)),
+            )
+            .expect("session"),
+    );
+    let picture = json!({ "id": "0:3", "image_data": TINY_PNG, "scale_mode": "FILL" });
+    let mut said = Vec::new();
+    for (name, args) in [
+        ("set_image_fill", picture),
+        (
+            "image_ai",
+            json!({ "action": "remove_background", "id": "0:3" }),
+        ),
+        ("image_ai", json!({ "action": "vectorize", "id": "0:3" })),
+    ] {
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        host.dispatch(
+            ToolCallRequest {
+                command: "tool".to_owned(),
+                args: json!({ "name": name, "args": args }),
+                cancelled: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            },
+            tx,
+        );
+        let reply = rx.await.expect("reply");
+        let result = reply.result.unwrap_or_default();
+        said.push(
+            reply
+                .error
+                .or_else(|| Some(result["error"].as_str()?.to_owned())),
+        );
+    }
+    let missing = |service: &str| {
+        let end = "Ask the user to add one in Settings → Image services, then try again.";
+        Some(format!("No {service} API key is saved. {end}"))
+    };
+    assert_eq!(said, [None, missing("OpenAI"), missing("Recraft")]);
 }

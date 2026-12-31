@@ -630,8 +630,10 @@ fn vectorize_image(
     };
     let provider = selected_vectorize_provider(&runtime.vectorize_preferences);
     let provider_name = provider.definition().name;
+    // A store that cannot be read has no key for the caller, as with the other image tools.
     let api_key = resolve_vectorize_credential(&*runtime.credentials, provider)
-        .map_err(|error| error.message)?;
+        .ok()
+        .flatten();
     let mut http = runtime.http.client();
     let result = request_vector_svg(
         &mut *http,

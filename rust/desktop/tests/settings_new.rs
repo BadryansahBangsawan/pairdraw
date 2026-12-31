@@ -1125,11 +1125,8 @@ fn type_in(name: &str, text: &str) {
     let (at, size) = (field.absolute_position(), field.size());
     click(at.x + size.width / 2.0, at.y + size.height / 2.0);
     let window = window();
-    let held = if cfg!(target_os = "macos") {
-        Key::Meta
-    } else {
-        Key::Control
-    };
+    // Slint calls Command on macOS so too.
+    let held = Key::Control;
     window
         .window()
         .dispatch_event(WindowEvent::KeyPressed { text: held.into() });

@@ -97,6 +97,10 @@ def app_with(*files, home=None, stored=None, storage=True, steps=False, preferen
             reached(until(lambda: len(app.tree()) > 12, 20), "the app gives no controls")
         yield app
     except BaseException:
+        if app.process.poll() not in (None, 0):
+            words = app.said.read_text(errors="replace").splitlines()
+            first = next((at for at, line in enumerate(words) if "panicked" in line or "fatal" in line.lower()), max(0, len(words) - 60))
+            print("-- the app's own words:", *(line[:260] for line in words[max(0, first - 3) : first + 90]), sep="\n", flush=True)
         with contextlib.suppress(Exception):
             picture(app, "at-the-problem")
             tell(app)

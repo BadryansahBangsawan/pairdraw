@@ -91,7 +91,11 @@ if MAC:
     def focus(app):
         for _ in range(20):
             running = NSRunningApplication.runningApplicationWithProcessIdentifier_(app.process.pid)
-            running.activateWithOptions_(NSApplicationActivateIgnoringOtherApps)
+            if running:
+                running.activateWithOptions_(NSApplicationActivateIgnoringOtherApps)
+            else:
+                ask = f'tell application "System Events" to set frontmost of (first process whose unix id is {app.process.pid}) to true'
+                subprocess.run(["osascript", "-e", ask], check=False, timeout=30)
             AX.AXUIElementSetAttributeValue(AX.AXUIElementCreateApplication(app.process.pid), "AXFrontmost", True)
             time.sleep(0.2)
             if in_front() == app.process.pid:

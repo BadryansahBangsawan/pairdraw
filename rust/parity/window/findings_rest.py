@@ -16,8 +16,9 @@ import time
 
 import findings_system as system
 import scenes
+from app import Lost
 from findings_ui import (
-    app_with, chosen, command, holds, item, main, named, new_folder, nodes_of, picture, pixels, press_layer, reached, settle, tree_of,
+    HAPPENS, app_with, chosen, command, holds, item, main, named, new_folder, nodes_of, picture, pixels, press_layer, reached, settle, tree_of,
     until, verdict,
 )  # fmt: skip
 
@@ -26,8 +27,18 @@ PARTS = {}
 
 def part(name, limit=480):
     def add(check):
-        PARTS[name] = item(name, limit)(check)
-        return check
+        @functools.wraps(check)
+        def whole():
+            try:
+                return check()
+            except Lost as error:
+                # A part that ends the app does not do its work.
+                if re.match(r"the app ended with -?[1-9]", str(error)):
+                    return HAPPENS, f"the app crashed: {str(error)[:300]}"
+                raise
+
+        PARTS[name] = item(name, limit)(whole)
+        return whole
 
     return add
 
@@ -46,6 +57,38 @@ def entry(app, name):
     shown = [one for one in app.tree() if one.w > 0 and one.role in ("item", "menuitem", "text") and one.name.startswith(name)]
     exact = [one for one in shown if one.name == name]
     return next((one for one in exact if any(holds(outer, one) for outer in shown)), None)
+
+
+@part("CANVAS")
+def drawing_at_the_start():
+    """The layers of a file that is open from the start show by themselves, without a touch."""
+    late = []
+    for turn in range(6):
+        with app_with(scenes.many_layers(new_folder() / "one.pen", 9), wait=0) as app:
+            app.window = reached(until(lambda: app.desk.window_of(app.process.pid), 60), "no window")
+            # Half of the starts are recorded, as in all other checks, which must not be what keeps the layers away.
+            if turn % 2:
+                app.desk.watch(app.window)
+            begin = time.perf_counter()
+            seen = until(lambda: mark(app), 12, 0.5)
+            took = time.perf_counter() - begin
+            after = ""
+            if not seen:
+                picture(app, f"empty-{turn}")
+                x, y, w, h = app.desk.box(app.window)
+                app.desk.move(x + w // 2, y + h // 3)
+                app.desk.move(x + w // 2 + 40, y + h // 3 + 40)
+                after = f", {'shown' if until(lambda: mark(app), 5, 0.5) else 'still nothing'} after the pointer moved"
+            late.append(f"{took:.1f} s{' recorded' if turn % 2 else ''}{'' if seen else ' and nothing' + after}")
+    return verdict([one for one in late if "nothing" in one], f"the magenta layer shows after {late}")
+
+
+def mark(app):
+    """The points of the magenta layer on the screen."""
+    shown = pixels(app, (0, 0, 9999, 9999))
+    w, h = shown.size
+    data = shown.load()
+    return [(x, y) for x in range(0, w, 4) for y in range(0, h, 4) if data[x, y][0] > 230 and data[x, y][1] < 40 and data[x, y][2] > 230]
 
 
 @part("MENU")
@@ -100,17 +143,10 @@ def right_click():
 
 
 def middle_of_mark(app):
-    begin = time.perf_counter()
-
-    def look():
-        shown = pixels(app, (0, 0, 9999, 9999))
-        w, h = shown.size
-        data = shown.load()
-        return [(x, y) for x in range(0, w, 4) for y in range(0, h, 4) if data[x, y][0] > 230 and data[x, y][1] < 40 and data[x, y][2] > 230]
-
-    inside = until(look, 30)
+    x, y, w, h = app.desk.box(app.window)
+    app.desk.move(x + w // 2, y + h // 3)
+    inside = until(lambda: mark(app), 15, 0.5)
     picture(app, "start")
-    print(f"-- the layers show {time.perf_counter() - begin:.1f} s after the window rested", flush=True)
     reached(inside, "the magenta layer does not show")
     return sum(x for x, _ in inside) // len(inside), sum(y for _, y in inside) // len(inside)
 

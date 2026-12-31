@@ -174,6 +174,10 @@ fn post(port: u16, token: &str, body: &str) -> Value {
     serde_json::from_str(body).unwrap_or_else(|_| panic!("no JSON: {body}"))
 }
 
+fn error_of(reply: &Value) -> String {
+    reply["error"].as_str().unwrap_or_default().to_owned()
+}
+
 fn layers() -> usize {
     let app = headless_app().expect("app");
     app.borrow().document.graph().nodes().len()
@@ -320,13 +324,96 @@ fn a_call_waits_for_its_font_and_keeps_its_place() {
     desk.never_stood_still();
 }
 
+/// Neither a script that never ends nor one that calls itself for ever takes the window or the app with it.
+fn no_script_of_an_agent_ends_or_holds_the_app() {
+    let _net = recorded();
+    let desk = Desk::open("scripts");
+    let count = layers();
+    let deep = "(() => { const f = (n) => f(n + 1) + 1; return f(0); })()";
+    let reply = desk.answers(&desk.tool("a", "render", &json!({ "jsx": deep })));
+    assert!(error_of(&reply).contains("call stack"), "{reply}");
+    let started = Instant::now();
+    let endless = "(() => { while (true) {} })()";
+    let reply = desk.answers(&desk.tool("a", "render", &json!({ "jsx": endless })));
+    assert!(error_of(&reply).contains("time limit"), "{reply}");
+    assert!(started.elapsed() < Duration::from_secs(15));
+    assert_eq!(layers(), count);
+    desk.never_stood_still();
+}
+
+fn nested(count: usize) -> String {
+    format!(
+        "(() => {{ let e = <Rectangle w={{10}} h={{10}} />; for (let i = 1; i < {count}; i++) e = <Frame>{{e}}</Frame>; return e; }})()"
+    )
+}
+
+/// A design nested deeper than the app can lay out and draw is refused before anything changes, also in steps.
+fn a_design_nested_too_deep_is_refused() {
+    let _net = recorded();
+    let desk = Desk::open("deep");
+    let count = layers();
+    let reply = desk.answers(&desk.tool("a", "render", &json!({ "jsx": nested(5000) })));
+    assert!(error_of(&reply).contains("nested"), "{reply}");
+    assert_eq!(layers(), count);
+    // The deepest one that is taken is drawn, saved, opened again and undone.
+    let reply = desk.answers(&desk.tool("a", "render", &json!({ "jsx": nested(400) })));
+    assert_eq!(reply["ok"], true, "{reply}");
+    assert_eq!(layers(), count + 400);
+    pairdraw_desktop::render_viewport_png().expect("a picture");
+    let app = headless_app().expect("app");
+    for name in ["deep.pen", "deep.fig"] {
+        let path = desk.folder.join(name).to_string_lossy().into_owned();
+        app.borrow_mut().save_to(&path).expect("saved");
+        pairdraw_desktop::App::open(&path, 1280.0, 800.0, None).expect("opened again");
+    }
+    let mut parent = reply["result"]["id"].clone();
+    while let Some(child) = {
+        let app = app.borrow();
+        let id = parent.as_str().expect("an id");
+        let children = app.document.graph().get_children(&id.into());
+        children.first().map(|id| json!(id.spelled()))
+    } {
+        parent = child;
+    }
+    let deepest = {
+        let app = app.borrow();
+        let graph = app.document.graph();
+        let id = parent.as_str().expect("an id");
+        let node = graph.node(&id.into()).expect("the deepest");
+        node.parent_id.value().cloned().flatten().expect("a frame")
+    };
+    let more = json!({ "jsx": nested(5), "parent_id": deepest.spelled() });
+    let reply = desk.answers(&desk.tool("a", "render", &more));
+    assert!(error_of(&reply).contains("nested"), "{reply}");
+    assert_eq!(layers(), count + 400);
+    shell().borrow_mut().dispatch("edit.undo");
+    assert_eq!(layers(), count);
+}
+
+/// The layers a script makes are worked out beside the window.
+fn a_long_script_does_not_hold_the_window() {
+    let _net = recorded();
+    let desk = Desk::open("long");
+    let jsx = "(() => { const end = Date.now() + 3000; while (Date.now() < end) {} return <Frame w={10} h={10} />; })()";
+    let render = desk.tool("a", "render", &json!({ "jsx": jsx }));
+    let list = desk.send("list_documents", &json!({}));
+    let listed = desk.answer(&list, Duration::from_secs(2));
+    assert!(listed.is_some_and(|reply| reply["ok"] == true));
+    assert!(render.try_recv().is_err(), "the script still runs");
+    assert_eq!(desk.answers(&render)["ok"], true);
+    desk.never_stood_still();
+}
+
 const WINDOW: &str = "window";
 
 #[test]
 fn calls_of_agents() {
-    let scenes: [(&str, fn()); 2] = [
+    let scenes: [(&str, fn()); 5] = [
         ("silent", a_silent_network_does_not_hold_the_window),
         ("font", a_call_waits_for_its_font_and_keeps_its_place),
+        ("scripts", no_script_of_an_agent_ends_or_holds_the_app),
+        ("deep", a_design_nested_too_deep_is_refused),
+        ("long", a_long_script_does_not_hold_the_window),
     ];
     let only = std::env::var("CALLS_ONLY").unwrap_or_default();
     let window = std::thread::Builder::new()

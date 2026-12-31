@@ -21,7 +21,7 @@ use core_editor::e10::RenderArtworkHost;
 use core_editor::e10::table::tools;
 use core_editor::e11::run_op;
 use core_editor::layout::{State as LayoutState, compute_all_layouts};
-use design_jsx::renderer::{RenderOptions, render_roots_fresh, tree_from_json};
+use design_jsx::renderer::{RenderOptions, render_roots_fresh};
 use fig_session::{Populate, Session};
 use js_value::{JsObject, JsValue};
 use pairdraw_mcp_server::{ToolCallReply, ToolCallRequest, ToolHost};
@@ -250,8 +250,6 @@ thread_local! {
     static PENDING_INIT: RefCell<Option<ActorInit>> = const { RefCell::new(None) };
     /// The oracle's seeded `crypto.randomUUID` counter (`record.ts`), one sequence per session.
     static ORACLE_UUIDS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
-    /// The QuickJS sandbox the design-JSX render step runs in (ADR-019).
-    static JSX_SANDBOX: RefCell<Option<js_sandbox::Sandbox>> = const { RefCell::new(None) };
 }
 
 /// A fresh graph whose ids are the production allocator's, delivering node events to its journal
@@ -771,7 +769,17 @@ fn run_actor_request(
         // Fonts another session loaded since this one's last request are visible before this
         // request reads the session's font state.
         let _ = sync_session_fonts(script);
-        let reply = handle_request(script, graph, history, req);
+        let mut reply = handle_request(script, graph, history, req);
+        // A document may have been opened deeper than an agent may make it.
+        if let Some(before) = &before
+            && reply.ok
+            && let deepest = core_editor::nesting::deepest(graph.nodes())
+            && let Some(refused) = core_editor::nesting::too_deep(deepest)
+            && core_editor::nesting::deepest(before.nodes().values()) < deepest
+        {
+            roll_back_composition(script, graph, before);
+            reply = ToolCallReply::err(refused);
+        }
         if let (Some(label), Some(before)) = (write_label, before)
             && reply.ok
         {
@@ -4118,46 +4126,9 @@ fn run_render_body(script: &mut Script, g: &mut Graph, args: &Map<String, Value>
     if let Err(error) = g.assert_child_placement(&parent, "render") {
         return ToolCallReply::err(strip_error(&error));
     }
-    let reply = JSX_SANDBOX.with(|cell| {
-        let mut slot = cell.borrow_mut();
-        if slot.is_none() {
-            match js_sandbox::Sandbox::new(js_sandbox::Limits::default()) {
-                Ok(sandbox) => *slot = Some(sandbox),
-                Err(error) => return Err(error.to_string()),
-            }
-        }
-        match slot.as_ref() {
-            Some(sandbox) => core_editor::e10::render_design_jsx_reply(
-                sandbox,
-                jsx,
-                std::time::Duration::from_secs(60),
-            ),
-            None => Err("Error: sandbox did not start".to_owned()),
-        }
-    });
-    let reply = match reply {
-        Ok(reply) => reply,
+    let made = match core_editor::e10::script_layers(g, &parent, jsx) {
+        Ok(made) => made,
         Err(error) => return ToolCallReply::err(strip_error(&error)),
-    };
-    let Some(parsed) = js_json::parse(&reply.encode_utf16().collect::<Vec<_>>()) else {
-        return ToolCallReply::err("invalid engine reply");
-    };
-    let Some(tree) = parsed
-        .get("ok")
-        .and_then(|ok| ok.get("tree"))
-        .and_then(tree_from_json)
-    else {
-        return ToolCallReply::err("invalid engine reply");
-    };
-    let helper_warnings: Vec<String> = match parsed.get("ok").and_then(|ok| ok.get("warnings")) {
-        Some(js_json::Json::Arr(items)) => items
-            .iter()
-            .filter_map(|item| match item {
-                js_json::Json::Str(units) => Some(String::from_utf16_lossy(units)),
-                _ => None,
-            })
-            .collect(),
-        _ => Vec::new(),
     };
     let options = RenderOptions {
         parent_id: Some(parent.clone()),
@@ -4168,24 +4139,25 @@ fn run_render_body(script: &mut Script, g: &mut Graph, args: &Map<String, Value>
         property_seed: None,
         property_counter: None,
     };
-    let results = match render_roots_fresh(&RenderArtworkHost, g, &tree, &options, &mut |graph| {
-        fresh_read(script, graph)
-    }) {
-        Ok(results) => results,
-        Err(error) => return ToolCallReply::err(strip_error(&error)),
-    };
+    let results =
+        match render_roots_fresh(&RenderArtworkHost, g, &made.tree, &options, &mut |graph| {
+            fresh_read(script, graph)
+        }) {
+            Ok(results) => results,
+            Err(error) => return ToolCallReply::err(strip_error(&error)),
+        };
     if let Err(error) = fresh_read(script, g) {
         return ToolCallReply::err(strip_error(&error));
     }
     // `renderJSX` collects prop warnings on the graph as it renders, before `finishRenderPlacement`
     // inserts the roots and deletes the replaced layer.
-    let mut warnings = match design_jsx::warnings::unsupported_prop_warnings(g, &tree) {
+    let mut warnings = match design_jsx::warnings::unsupported_prop_warnings(g, &made.tree) {
         Ok(warnings) => warnings,
         Err(error) => return ToolCallReply::err(strip_error(&error)),
     };
-    for warning in helper_warnings {
-        if !warnings.contains(&warning) {
-            warnings.push(warning);
+    for warning in &made.warnings {
+        if !warnings.contains(warning) {
+            warnings.push(warning.clone());
         }
     }
     if let Some(index) = insert_index {

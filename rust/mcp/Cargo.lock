@@ -2126,7 +2126,6 @@ dependencies = [
  "fig-kiwi",
  "fig-session",
  "js-json",
- "js-sandbox",
  "js-value",
  "pairdraw-design-jsx",
  "pairdraw-mcp-manifest",

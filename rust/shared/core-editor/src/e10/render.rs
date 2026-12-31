@@ -2,21 +2,112 @@
 //! `prepareSlotInsertion` -> the QuickJS design-JSX tree -> `render_roots` with layout deferred ->
 //! `finishRenderPlacement` (order, replacement, layout).
 
-use std::cell::RefCell;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
 
-use design_jsx::renderer::{RenderOptions, render_roots_fresh, tree_from_json};
+use design_jsx::renderer::{
+    RenderOptions, TreeChild, TreeNode, render_roots_fresh, tree_from_json,
+};
 use js_value::JsValue;
 use scene_graph::scene::Graph;
 use scene_graph::types::JsString;
 
 use super::args;
 use super::host::Host;
-use crate::R;
 use crate::e8::value::{V, obj, s, units};
+use crate::{R, nesting};
 
-thread_local! {
-    /// The QuickJS sandbox the design-JSX render step runs in (ADR-019).
-    static JSX_SANDBOX: RefCell<Option<js_sandbox::Sandbox>> = const { RefCell::new(None) };
+/// The QuickJS sandbox the design-JSX render step runs in (ADR-019), while no script does.
+static JSX_SANDBOX: Mutex<Option<js_sandbox::Sandbox>> = Mutex::new(None);
+
+/// How long the script of an agent may run. A design of 10,000 layers takes about a second.
+const SCRIPT_TIME: Duration = Duration::from_secs(10);
+
+/// The reader of a script's layers calls itself once per level.
+const READER_STACK: usize = 64 << 20;
+
+/// The layers a script made, and what its helpers warn of.
+pub struct ScriptLayers {
+    pub tree: TreeNode,
+    pub warnings: Vec<String>,
+    levels: usize,
+}
+
+/// Runs the Design JSX of a `render` into `parent` and reads its layers, beside the thread that asks when that one
+/// must not wait ([`crate::later`]). Refuses layers that would nest too deep there. The error is as the engine words it.
+pub fn script_layers(g: &Graph, parent: &JsString, jsx: &str) -> Result<Arc<ScriptLayers>, String> {
+    let script = jsx.to_owned();
+    let made = crate::later::need(format!("layers {jsx}"), move || {
+        std::thread::Builder::new()
+            .name("pairdraw-layers".to_owned())
+            .stack_size(READER_STACK)
+            .spawn(move || run_script(&script))
+            .map_err(|error| error.to_string())
+            .and_then(|thread| {
+                thread
+                    .join()
+                    .unwrap_or_else(|_| Err("Error: the script engine stopped".to_owned()))
+            })
+    })
+    .unwrap_or_else(|| Err("Error: the script did not end in time".to_owned()))?;
+    let levels = nesting::level_of(parent, |id| g.node(id)) + made.levels;
+    nesting::too_deep(levels).map_or(Ok(made), Err)
+}
+
+fn run_script(jsx: &str) -> Result<Arc<ScriptLayers>, String> {
+    let kept = JSX_SANDBOX
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .take();
+    let sandbox = match kept {
+        Some(sandbox) => sandbox,
+        None => js_sandbox::Sandbox::new(js_sandbox::Limits::default())
+            .map_err(|error| js_error_text(&error.to_string()))?,
+    };
+    let reply = render_design_jsx_reply(&sandbox, jsx, SCRIPT_TIME);
+    *JSX_SANDBOX.lock().unwrap_or_else(PoisonError::into_inner) = Some(sandbox);
+    let invalid = || "Error: invalid engine reply".to_owned();
+    let parsed = js_json::parse(&reply?.encode_utf16().collect::<Vec<_>>()).ok_or_else(invalid)?;
+    let made = parsed.get("ok").ok_or_else(invalid)?;
+    let tree = made
+        .get("tree")
+        .and_then(tree_from_json)
+        .ok_or_else(invalid)?;
+    let warnings = match made.get("warnings") {
+        Some(js_json::Json::Arr(items)) => items
+            .iter()
+            .filter_map(|item| match item {
+                js_json::Json::Str(units) => Some(String::from_utf16_lossy(units)),
+                _ => None,
+            })
+            .collect(),
+        _ => Vec::new(),
+    };
+    let levels = levels_of(&tree);
+    // Here, where it can be let go of safely.
+    if let Some(refused) = nesting::too_deep(levels) {
+        return Err(refused);
+    }
+    Ok(Arc::new(ScriptLayers {
+        tree,
+        warnings,
+        levels,
+    }))
+}
+
+fn levels_of(tree: &TreeNode) -> usize {
+    let mut deepest = 0;
+    let mut left = vec![(tree, 0)];
+    while let Some((node, above)) = left.pop() {
+        // A fragment is no layer of its own.
+        let level = above + usize::from(!node.kind.is_empty());
+        deepest = deepest.max(level);
+        left.extend(node.children.iter().filter_map(|child| match child {
+            TreeChild::Node(child) => Some((&**child, level)),
+            _ => None,
+        }));
+    }
+    deepest
 }
 
 /// `errorText(error)` (`e10-body.ts:271`): a JS error keeps the name it has.
@@ -126,14 +217,24 @@ fn json_text(value: &js_json::Json, key: &str) -> Option<String> {
 /// component runs is caught in JS and rethrown with its `name` and `message` encoded, because
 /// the sandbox's own error text drops the name and strips class-looking prefixes from the
 /// message. Returns the sandbox's `{"ok": ...}` reply.
-pub fn render_design_jsx_reply(
+fn script_error(error: js_sandbox::SandboxError) -> String {
+    if error == js_sandbox::SandboxError::Timeout {
+        return format!(
+            "The script reached its time limit of {} seconds. Nothing was changed. Make fewer layers in one call, and check its loops.",
+            SCRIPT_TIME.as_secs()
+        );
+    }
+    js_error_text(&error.to_string())
+}
+
+fn render_design_jsx_reply(
     sandbox: &js_sandbox::Sandbox,
     jsx: &str,
     timeout: std::time::Duration,
 ) -> Result<String, String> {
     let probe = sandbox
         .transform_design_jsx_expression(jsx, Some(timeout))
-        .map_err(|error| js_error_text(&error.to_string()))?;
+        .map_err(script_error)?;
     let probe_units: Vec<u16> = probe.encode_utf16().collect();
     let Some(parsed) = js_json::parse(&probe_units) else {
         return Err("Error: invalid engine reply".to_owned());
@@ -152,7 +253,7 @@ pub fn render_design_jsx_reply(
     );
     let reply = sandbox
         .render_design_jsx(&wrapped, None, Some(timeout))
-        .map_err(|error| js_error_text(&error.to_string()))?;
+        .map_err(script_error)?;
     let reply_units: Vec<u16> = reply.encode_utf16().collect();
     let Some(parsed) = js_json::parse(&reply_units) else {
         return Err("Error: invalid engine reply".to_owned());
@@ -263,48 +364,7 @@ pub fn render(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     if let Err(error) = host.g.assert_child_placement(&parent, "render") {
         return Err(js_error_text(&error));
     }
-    let reply = JSX_SANDBOX.with(|cell| {
-        let mut slot = cell.borrow_mut();
-        if slot.is_none() {
-            match js_sandbox::Sandbox::new(js_sandbox::Limits::default()) {
-                Ok(sandbox) => *slot = Some(sandbox),
-                Err(error) => return Err(js_error_text(&error.to_string())),
-            }
-        }
-        match slot.as_ref() {
-            Some(sandbox) => {
-                render_design_jsx_reply(sandbox, &jsx, std::time::Duration::from_secs(60))
-            }
-            None => Err("Error: sandbox did not start".to_owned()),
-        }
-    })?;
-    let reply_units: Vec<u16> = reply.encode_utf16().collect();
-    let Some(parsed) = js_json::parse(&reply_units) else {
-        return Err("Error: invalid engine reply".to_owned());
-    };
-    let Some(tree) = parsed
-        .get("ok")
-        .and_then(|ok| ok.get("tree"))
-        .and_then(tree_from_json)
-    else {
-        return Err("Error: invalid engine reply".to_owned());
-    };
-    let helper_warnings: Vec<String> = parsed
-        .get("ok")
-        .and_then(|ok| ok.get("warnings"))
-        .and_then(|warnings| match warnings {
-            js_json::Json::Arr(items) => Some(
-                items
-                    .iter()
-                    .filter_map(|item| match item {
-                        js_json::Json::Str(units) => Some(String::from_utf16_lossy(units)),
-                        _ => None,
-                    })
-                    .collect(),
-            ),
-            _ => None,
-        })
-        .unwrap_or_default();
+    let made = script_layers(host.g, &parent, &jsx)?;
     let counter = std::rc::Rc::new(std::cell::Cell::new(crate::driver::with_editor(
         host.script,
         |e| Ok(e.e10.random_ids),
@@ -326,7 +386,7 @@ pub fn render(host: &mut Host<'_>, input: &JsValue) -> R<V> {
         render_roots_fresh(
             &super::icons::RenderArtworkHost,
             g,
-            &tree,
+            &made.tree,
             &options,
             &mut fresh,
         )
@@ -342,7 +402,8 @@ pub fn render(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     host.fresh()?;
     // `renderJSX` collects prop warnings on the graph as it renders, before `finishRenderPlacement`
     // inserts the roots and deletes the replaced layer.
-    let mut warnings: Vec<String> = design_jsx::warnings::unsupported_prop_warnings(host.g, &tree)?;
+    let mut warnings: Vec<String> =
+        design_jsx::warnings::unsupported_prop_warnings(host.g, &made.tree)?;
     if let Some(index) = insert_index {
         for (offset, result) in results.iter().enumerate() {
             let id = JsString::from(result.id.as_str());
@@ -367,7 +428,7 @@ pub fn render(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     let Some(first) = results.first() else {
         return Err("Error: JSX must return a Figma element (Frame, Text, etc)".to_owned());
     };
-    for warning in &helper_warnings {
+    for warning in &made.warnings {
         if !warnings.contains(warning) {
             warnings.push(warning.clone());
         }

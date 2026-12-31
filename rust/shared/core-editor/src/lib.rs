@@ -669,4 +669,5 @@ pub(crate) fn patch(fields: Vec<NodeField>) -> NodePatch {
 }
 
 pub use core_web_font::later;
+pub mod nesting;
 pub use text::{default_node_name, js_trim};

@@ -67,6 +67,27 @@ fn nests_deeper_than(value: &Value, limit: usize) -> bool {
     false
 }
 
+/// Whether JSON opens more than `limit` brackets at once, outside its texts.
+fn text_nests_deeper_than(json: &str, limit: usize) -> bool {
+    let (mut depth, mut quoted, mut escaped) = (0_usize, false, false);
+    for byte in json.bytes() {
+        match (byte, quoted) {
+            _ if escaped => escaped = false,
+            (b'\\', true) => escaped = true,
+            (b'"', _) => quoted = !quoted,
+            (b'{' | b'[', false) => {
+                depth += 1;
+                if depth > limit {
+                    return true;
+                }
+            }
+            (b'}' | b']', false) => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+    }
+    false
+}
+
 /// `captureHeaderSchema`: a loose object read first, so a capture from a newer capturer is told
 /// apart from a damaged one.
 fn capture_header(value: &Value) -> Option<f64> {
@@ -328,8 +349,80 @@ pub fn parse_web_capture(text: &str) -> WebCaptureReadResult {
     if text.encode_utf16().count() > MAX_CAPTURE_JSON_LENGTH {
         return WebCaptureReadResult::Err(WebCaptureReadError::TooLarge);
     }
-    let Ok(value) = serde_json::from_str::<Value>(text) else {
+    // Counted first, because the reader calls itself once a level; its own limit is 128, which is 63 elements.
+    if text_nests_deeper_than(text, MAX_JSON_NESTING) {
+        return WebCaptureReadResult::Err(WebCaptureReadError::Invalid);
+    }
+    let mut reader = serde_json::Deserializer::from_str(text);
+    reader.disable_recursion_limit();
+    let mut values = reader.into_iter::<Value>();
+    let (Some(Ok(value)), None) = (values.next(), values.next()) else {
         return WebCaptureReadResult::Err(WebCaptureReadError::Invalid);
     };
     read_web_capture(&value)
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    /// A capture of `levels` elements in one another, as text.
+    fn nested(levels: usize) -> String {
+        let open =
+            r#"{"type":"element","tagName":"div","attrs":{},"computedStyle":{},"children":["#;
+        let head = json!({
+            "format": WEB_CAPTURE_FORMAT, "version": 1, "scope": "page",
+            "source": { "url": "https://example.com/", "title": "Deep" },
+            "capturedAt": "2026-01-01T00:00:00.000Z",
+            "viewport": { "width": 800, "height": 600, "devicePixelRatio": 1 },
+            "fonts": [], "truncated": false,
+        })
+        .to_string();
+        let root = format!("{}{}", open.repeat(levels), "]}".repeat(levels));
+        format!("{},\"root\":{root}}}", &head[..head.len() - 1])
+    }
+
+    fn levels_of(read: WebCaptureReadResult) -> Option<usize> {
+        let WebCaptureReadResult::Ok(capture) = read else {
+            return None;
+        };
+        let (mut levels, mut element) = (0, get(&capture, "root").cloned());
+        while let Some(inner) = element {
+            levels += 1;
+            element = get(&inner, "children").and_then(|children| children.get(0).cloned());
+        }
+        Some(levels)
+    }
+
+    #[test]
+    fn a_capture_is_read_as_deep_as_the_format_goes() {
+        let deepest = MAX_CAPTURE_DEPTH + 1;
+        for levels in [1, 60, 100, deepest] {
+            assert_eq!(levels_of(parse_web_capture(&nested(levels))), Some(levels));
+        }
+        assert_eq!(
+            levels_of(parse_web_capture(&nested(deepest + 1))),
+            Some(deepest)
+        );
+        for levels in [400, 100_000, 1_000_000] {
+            assert_eq!(levels_of(parse_web_capture(&nested(levels))), None);
+        }
+    }
+
+    #[test]
+    fn what_follows_the_capture_makes_it_unreadable() {
+        for (after, levels) in [(" \n", Some(2)), ("x", None), ("{}", None), ("]", None)] {
+            let text = nested(2) + after;
+            assert_eq!(levels_of(parse_web_capture(&text)), levels, "{after}");
+        }
+    }
+
+    #[test]
+    fn brackets_in_a_text_are_no_levels() {
+        let title = format!("\\\"{}", "[{".repeat(1000));
+        let text = nested(3).replace("\"Deep\"", &json!(title).to_string());
+        assert_eq!(levels_of(parse_web_capture(&text)), Some(3));
+    }
 }

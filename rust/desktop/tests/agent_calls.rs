@@ -948,11 +948,15 @@ fn a_call_that_fails_leaves_the_document_as_it_was() {
 
 /// What the browser hands over of an element that holds others in one another, `levels` in all.
 fn captured(levels: usize, version: u32) -> String {
+    capture_of(levels, version, "static")
+}
+
+fn capture_of(levels: usize, version: u32, position: &str) -> String {
     let mut root = Value::Null;
     for level in 0..levels {
         let side = format!("{}px", 100 + level);
         let color = format!("rgb({}, 0, 0)", level % 256);
-        let style = json!({ "display": "block", "width": side, "height": side, "padding-top": "1px", "background-color": color });
+        let style = json!({ "display": "block", "position": position, "width": side, "height": side, "padding-top": "1px", "background-color": color });
         let children: Vec<Value> = (!root.is_null()).then_some(root).into_iter().collect();
         root = json!({ "type": "element", "tagName": "div", "attrs": {}, "computedStyle": style, "children": children });
     }
@@ -1494,11 +1498,37 @@ fn a_page_that_cannot_be_read_is_told() {
     assert_eq!(layers(), count + 2);
 }
 
+/// As deep as a capture may be, it comes in whole.
+fn a_page_as_deep_as_a_capture_holds_comes_in() {
+    let _net = recorded();
+    let desk = Desk::open("whole");
+    let count = layers();
+    shows(capture_of(257, 1, "absolute"));
+    let reply = desk.answers(&desk.tool("a", "browser", &json!({ "action": "element" })));
+    assert_eq!(reply["ok"], true, "{reply}");
+    assert_eq!(layers(), count + 257);
+    // Deeper elements are left out, and the person hears of it.
+    shows(capture_of(258, 1, "absolute"));
+    let window = headless_window().expect("window");
+    let panel = window.global::<U7>();
+    panel.invoke_import_page();
+    let left_out = "The page was too large to capture whole, so part of it was left out.";
+    assert_eq!(panel.get_notice_text(), left_out);
+    assert_eq!(panel.get_notice_tone(), 1);
+    assert_eq!(layers(), count + 514);
+    // The layout has a limit of its own, and says so.
+    shows(captured(257, 1));
+    let reply = desk.answers(&desk.tool("a", "browser", &json!({ "action": "element" })));
+    let why = "Layers nest more than 128 auto-layout frames deep";
+    assert!(error_of(&reply).contains(why), "{reply}");
+    assert_eq!(layers(), count + 514);
+}
+
 const WINDOW: &str = "window";
 
 #[test]
 fn calls_of_agents() {
-    let scenes: [(&str, fn()); 22] = [
+    let scenes: [(&str, fn()); 23] = [
         ("silent", a_silent_network_does_not_hold_the_window),
         ("font", a_call_waits_for_its_font_and_keeps_its_place),
         ("twice", a_call_is_not_done_twice_for_a_font_of_the_document),
@@ -1514,6 +1544,7 @@ fn calls_of_agents() {
         ("fails", a_call_that_fails_leaves_the_document_as_it_was),
         ("levels", no_tool_nests_layers_deeper_than_400),
         ("captured", a_page_that_cannot_be_read_is_told),
+        ("whole", a_page_as_deep_as_a_capture_holds_comes_in),
         ("long", a_long_script_does_not_hold_the_window),
         ("picture", a_picture_is_not_fetched_from_this_computer),
         ("write", a_save_does_not_hold_the_window),

@@ -15,7 +15,7 @@ html-dom = { path = "../html-dom" }
 js-json = { path = "../js-json" }
 js-value = { path = "../js-value" }
 regex = "1"
-serde_json = { version = "1", features = ["preserve_order"] }
+serde_json = { version = "1", features = ["preserve_order", "unbounded_depth"] }
 url = "2.5.8"
 
 [lints.clippy]

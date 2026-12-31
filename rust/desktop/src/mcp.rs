@@ -105,6 +105,14 @@ pub struct DesktopToolHost {
 /// The answer of a call that is taken back; nobody hears it.
 const WAITS: &str = "The call waits for what it needs";
 
+const KEYS_WITHHELD: &str = "The system's credential store did not answer. Ask the user to unlock it, or to allow Pairdraw to use it, and try again.";
+
+/// Whether a call asks the system for a key, for which the person may have to answer first.
+pub(crate) fn asks_for_a_key(request: &ToolCallRequest) -> bool {
+    request.command == "tool"
+        && request.args.get("name").and_then(Value::as_str) == Some("image_ai")
+}
+
 /// Whether a call that is taken back leaves nothing behind. What asks a service of its own, a browser page or the
 /// comments is not taken back, and a command of the app has no edit to take back.
 fn can_run_again(request: &ToolCallRequest) -> bool {
@@ -115,6 +123,28 @@ fn can_run_again(request: &ToolCallRequest) -> bool {
         }),
         command => core_rpc::COMMANDS.contains(&command),
     }
+}
+
+/// The keys an `image_ai` call uses. The call waits for them only: what it asks a service for is not asked twice.
+fn image_keys(
+    shell: &Shell,
+    request: &ToolCallRequest,
+) -> Result<crate::media::ReadKeys, ToolCallReply> {
+    let args = request.args.get("args");
+    let action = args
+        .and_then(|args| args.get("action"))
+        .and_then(Value::as_str);
+    let workspace = shell.workspace.borrow();
+    let accounts = crate::media::key_accounts(&workspace.storage, action.unwrap_or_default());
+    let store = Arc::clone(&workspace.credential_store);
+    let keys = later::need(format!("keys {accounts:?}"), move || {
+        crate::media::ReadKeys::read(&store, accounts)
+    });
+    if later::lacks() {
+        return Err(ToolCallReply::err(WAITS));
+    }
+    later::go_through();
+    keys.ok_or_else(|| ToolCallReply::err(KEYS_WITHHELD))
 }
 
 impl DesktopToolHost {
@@ -1152,7 +1182,7 @@ impl DesktopMcpBridge {
             shell.agent_call_over();
             return Some(ToolCallReply::err("Request cancelled"));
         }
-        let mut reply = if can_run_again(&call.request) {
+        let mut reply = if can_run_again(&call.request) || asks_for_a_key(&call.request) {
             let held = later::hold(std::mem::take(&mut call.later));
             let reply = self.answer(shell, call.request.clone());
             call.later = held.end();
@@ -1195,6 +1225,15 @@ impl DesktopMcpBridge {
             }
             return self.handle_app_command(shell, tool_name, &raw_args);
         }
+
+        let keys = if asks_for_a_key(&req) {
+            match image_keys(shell, &req) {
+                Ok(keys) => Some(keys),
+                Err(refused) => return refused,
+            }
+        } else {
+            None
+        };
 
         crate::web_fonts::wait_for_catalogs();
         if later::lacks() {
@@ -1389,17 +1428,16 @@ impl DesktopMcpBridge {
             let real_editor = std::mem::replace(&mut app.editor, placeholder_editor);
             let selected = real_editor.state.selected_ids.clone();
             let mut session = HostCallSession::new();
-            let runtime = {
-                let ws = shell.workspace.borrow();
-                crate::media::build_image_ai_runtime(
-                    &ws.storage,
-                    &ws.credential_store,
-                    std::sync::Arc::clone(&shell.media_http),
-                )
-            };
-            session.set_image_ai_app(Some(Box::new(crate::media::DesktopImageAiApp::new(
-                runtime,
-            ))));
+            if let Some(keys) = keys {
+                let runtime = crate::media::build_image_ai_runtime(
+                    &shell.workspace.borrow().storage,
+                    keys,
+                    Arc::clone(&shell.media_http),
+                );
+                session.set_image_ai_app(Some(Box::new(crate::media::DesktopImageAiApp::new(
+                    runtime,
+                ))));
+            }
             let page_opt = if target_page_id.is_empty() || target_page_id.starts_with("pending:") {
                 None
             } else {

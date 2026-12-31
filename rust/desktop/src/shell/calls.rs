@@ -21,6 +21,9 @@ const LOOK_AGAIN: Duration = Duration::from_millis(30);
 /// How long a call waits for one thing before it makes do without it; an app call has 20 seconds in all.
 const PATIENCE: Duration = Duration::from_secs(15);
 
+/// How long it waits when the person may have to answer the system first.
+const PATIENCE_FOR_A_PERSON: Duration = Duration::from_secs(60);
+
 /// How often a call runs again; what it lacks shows step by step: its layers, then their icons, then their fonts.
 const MOST_RUNS: usize = 6;
 
@@ -131,7 +134,12 @@ impl Call {
         if self.request.is_cancelled() || self.later.is_ready() {
             return true;
         }
-        let gives_up = self.since.elapsed() > PATIENCE;
+        let patience = if crate::mcp::asks_for_a_key(&self.request) {
+            PATIENCE_FOR_A_PERSON
+        } else {
+            PATIENCE
+        };
+        let gives_up = self.since.elapsed() > patience;
         if gives_up {
             self.later.give_up();
         }

@@ -4,11 +4,12 @@
 //! app's `LocalStorage`, keychain `CredentialStore`, Skia raster engines, and the MCP host's
 //! `ImageAiApp` seam.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use desktop_media::credentials::{
     BackendError, CredentialBackend, CredentialError, CredentialErrorCode, CredentialRef,
-    CredentialStatus, credential_ref,
+    CredentialStatus, credential_key, credential_ref,
 };
 use desktop_media::http::HttpClient;
 use desktop_media::image_ai::credentials::{
@@ -103,9 +104,15 @@ pub fn resolve_stock_credential(
     store: &SharedCredentialStore,
     service: StockPhotoService,
 ) -> Option<String> {
+    read_stock_credential(&SharedCredentialBackend(Arc::clone(store)), service)
+}
+
+fn read_stock_credential(
+    backend: &dyn CredentialBackend,
+    service: StockPhotoService,
+) -> Option<String> {
     let reference = stock_credential_ref(service)?;
-    let backend = SharedCredentialBackend(Arc::clone(store));
-    desktop_media::credentials::resolve_credential(&backend, &reference)
+    desktop_media::credentials::resolve_credential(backend, &reference)
         .ok()
         .flatten()
 }
@@ -207,13 +214,17 @@ pub fn get_vectorize_key(
 
 /// Builds a `StockPhotoClient` configured with whatever Pexels/Unsplash keys exist in `store`.
 pub fn configured_stock_photo_client(store: &SharedCredentialStore) -> StockPhotoClient {
+    stock_photo_client(&SharedCredentialBackend(Arc::clone(store)))
+}
+
+fn stock_photo_client(backend: &dyn CredentialBackend) -> StockPhotoClient {
     let mut client = StockPhotoClient::new();
-    if let Some(pexels) = resolve_stock_credential(store, StockPhotoService::Pexels)
+    if let Some(pexels) = read_stock_credential(backend, StockPhotoService::Pexels)
         && !pexels.trim().is_empty()
     {
         client.set_pexels_api_key(Some(&pexels));
     }
-    if let Some(unsplash) = resolve_stock_credential(store, StockPhotoService::Unsplash)
+    if let Some(unsplash) = read_stock_credential(backend, StockPhotoService::Unsplash)
         && !unsplash.trim().is_empty()
     {
         client.set_unsplash_access_key(Some(&unsplash));
@@ -374,21 +385,85 @@ impl VectorizePreparer for SkiaVectorizePreparer {
     }
 }
 
-/// Builds a fresh `ImageAiRuntime` over the live (or injected) HTTP source, credentials, and
-/// stored preferences.
+/// The keys one `image_ai` call uses, read before it runs. The store of the system can take long: it may be stuck, or
+/// ask the person first, as the one of a Mac does.
+#[derive(Clone)]
+pub struct ReadKeys(HashMap<String, Result<Option<String>, BackendError>>);
+
+impl ReadKeys {
+    /// Reads `accounts`, in their order.
+    pub fn read(store: &SharedCredentialStore, accounts: Vec<String>) -> Self {
+        let backend = SharedCredentialBackend(Arc::clone(store));
+        let read = |account: String| {
+            let key = backend.read(&account);
+            (account, key)
+        };
+        Self(accounts.into_iter().map(read).collect())
+    }
+}
+
+impl CredentialBackend for ReadKeys {
+    fn read(&self, account: &str) -> Result<Option<String>, BackendError> {
+        self.0.get(account).cloned().unwrap_or(Ok(None))
+    }
+
+    fn write(&self, _: &str, _: &str) -> Result<(), BackendError> {
+        Err(BackendError::Failed)
+    }
+
+    fn remove(&self, _: &str) -> Result<(), BackendError> {
+        Err(BackendError::Failed)
+    }
+}
+
+/// The accounts whose keys an action of `image_ai` uses, and no other: the system may ask the person for each.
+pub fn key_accounts(storage: &LocalStorage, action: &str) -> Vec<String> {
+    let image = || {
+        let preferences = load_image_ai_preferences(storage);
+        image_ai_credential_ref(preferences.provider_id()).ok()
+    };
+    let vector =
+        || vectorize_credential_ref(load_vectorize_preferences(storage).provider_id()).ok();
+    let references = match action {
+        "generate" | "replace_background" => vec![image()],
+        "remove_background" => {
+            let preferences = load_image_ai_preferences(storage);
+            if preferences.background_service_id() == "remove-bg" {
+                vec![image_ai_credential_ref("remove-bg").ok()]
+            } else {
+                vec![image()]
+            }
+        }
+        "generate_svg" | "vectorize" => vec![vector()],
+        "stock_photo" => vec![
+            stock_credential_ref(StockPhotoService::Pexels),
+            stock_credential_ref(StockPhotoService::Unsplash),
+        ],
+        _ => Vec::new(),
+    };
+    references
+        .iter()
+        .flatten()
+        .filter_map(|reference| credential_key(reference).ok())
+        .collect()
+}
+
+/// Builds a fresh `ImageAiRuntime` over the live (or injected) HTTP source, the keys that were
+/// read, and stored preferences.
 pub fn build_image_ai_runtime(
     storage: &LocalStorage,
-    credentials: &SharedCredentialStore,
+    keys: ReadKeys,
     http: Arc<dyn HttpClientSource>,
 ) -> ImageAiRuntime {
+    let stock_photo = stock_photo_client(&keys);
     ImageAiRuntime {
         http: Box::new(ArcHttpClientSource(http)),
-        credentials: Box::new(SharedCredentialBackend(Arc::clone(credentials))),
+        credentials: Box::new(keys),
         image_ai_preferences: load_image_ai_preferences(storage),
         vectorize_preferences: load_vectorize_preferences(storage),
         prepare_engine: Box::new(SkiaImagePrepareEngine),
         vectorize_preparer: Box::new(SkiaVectorizePreparer),
-        stock_photo: configured_stock_photo_client(credentials),
+        stock_photo,
     }
 }
 

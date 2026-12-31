@@ -15,7 +15,9 @@ use std::time::{Duration, Instant};
 use core_web_font::{
     FetchError, FetchInit, FetchResponse, RecordedFontFetch, UreqFetch, WebFontFetch,
 };
+use desktop_services::credentials::{BackendError, CredentialBackend, CredentialStore};
 use i_slint_backend_testing::mock_elapsed_time;
+use pairdraw_desktop::services::DynCredentialBackend;
 use pairdraw_desktop::shell::dialogs::dialog_open;
 use pairdraw_desktop::shell::{FilePicker, NoFilePicker, Shell};
 use pairdraw_desktop::storage::LocalStorage;
@@ -385,6 +387,74 @@ fn calls_are_answered_while_a_dialog_is_open() {
 
 static HEARD: Mutex<Vec<Value>> = Mutex::new(Vec::new());
 
+/// A keyring that holds whoever reads it until it is unlocked, with every account it was asked for.
+#[derive(Clone, Default)]
+struct Keyring(Arc<Lock>);
+
+#[derive(Default)]
+struct Lock {
+    asked: Mutex<Vec<String>>,
+    open: Mutex<bool>,
+    opened: Condvar,
+}
+
+impl CredentialBackend for Keyring {
+    fn read(&self, account: &str) -> Result<Option<String>, BackendError> {
+        let lock = &self.0;
+        lock.asked.lock().expect("asked").push(account.to_owned());
+        let mut open = lock.open.lock().expect("a lock");
+        while !*open && std::thread::current().name() != Some(WINDOW) {
+            open = lock.opened.wait(open).expect("a lock");
+        }
+        Ok(None)
+    }
+
+    fn write(&self, _: &str, _: &str) -> Result<(), BackendError> {
+        Ok(())
+    }
+
+    fn remove(&self, _: &str) -> Result<(), BackendError> {
+        Ok(())
+    }
+}
+
+/// Only a tool that uses a key asks for it, and only its own session waits until the store has answered.
+fn a_locked_keyring_does_not_hold_the_window() {
+    let _net = recorded();
+    let desk = Desk::open("keyring");
+    let keyring = Keyring::default();
+    let backend = DynCredentialBackend(Box::new(keyring.clone()));
+    let store = Arc::new(Mutex::new(CredentialStore::new(backend)));
+    shell().borrow().workspace.borrow_mut().credential_store = store;
+    let asked = || keyring.0.asked.lock().expect("asked").clone();
+
+    let drawn =
+        desk.answers(&desk.tool("a", "render", &json!({ "jsx": "<Frame w={10} h={10} />" })));
+    assert_eq!(drawn["ok"], true, "{drawn}");
+    assert!(asked().is_empty(), "a render needs no key: {:?}", asked());
+
+    let photo = json!({ "action": "stock_photo", "requests": r#"[{"id":"0:1","query":"a cat"}]"# });
+    let photo = desk.tool("a", "image_ai", &photo);
+    let listed = desk.answer(
+        &desk.send("list_documents", &json!({})),
+        Duration::from_secs(5),
+    );
+    assert!(listed.is_some_and(|reply| reply["ok"] == true));
+    assert!(photo.try_recv().is_err(), "it waits for the keyring");
+    assert_eq!(asked().len(), 1);
+    desk.never_stood_still();
+
+    *keyring.0.open.lock().expect("a lock") = true;
+    keyring.0.opened.notify_all();
+    let reply = desk.answers(&photo);
+    assert!(error_of(&reply).contains("stock photo service"), "{reply}");
+    let accounts = [
+        "v1:pexels:default:api-key",
+        "v1:unsplash:default:access-key",
+    ];
+    assert_eq!(asked(), accounts);
+}
+
 /// A dialog that holds the thread it is asked on until the agent has its answer, as those of Linux do.
 #[derive(Clone)]
 struct Holding(u16, String);
@@ -536,11 +606,12 @@ const WINDOW: &str = "window";
 
 #[test]
 fn calls_of_agents() {
-    let scenes: [(&str, fn()); 8] = [
+    let scenes: [(&str, fn()); 9] = [
         ("silent", a_silent_network_does_not_hold_the_window),
         ("font", a_call_waits_for_its_font_and_keeps_its_place),
         ("dialog", calls_are_answered_while_a_dialog_is_open),
         ("holding", a_dialog_that_holds_its_thread_holds_no_call),
+        ("keyring", a_locked_keyring_does_not_hold_the_window),
         ("scripts", no_script_of_an_agent_ends_or_holds_the_app),
         ("deep", a_design_nested_too_deep_is_refused),
         ("long", a_long_script_does_not_hold_the_window),

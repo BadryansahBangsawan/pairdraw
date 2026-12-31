@@ -108,6 +108,11 @@ pub fn wait_for(key: String, ready: impl Fn() -> bool + 'static) {
     });
 }
 
+/// The call that runs does something now that cannot be taken back: from here on nothing holds it.
+pub fn go_through() {
+    HELD.with(|held| *held.borrow_mut() = None);
+}
+
 /// Whether a call runs that can wait.
 pub fn can_wait() -> bool {
     HELD.with(|held| held.borrow().as_ref().is_some_and(|later| !later.last))

@@ -880,6 +880,53 @@ fn padding_and_its_value(stage: &Stage) {
     stage.is_one_step();
 }
 
+/// `Shift` on a gap: the children move apart in steps of the big nudge, not point by point.
+fn a_gap_and_its_value(stage: &Stage) {
+    use scene_graph::types::LayoutMode;
+    stage.clear();
+    let frame = stage.add_with(
+        "FRAME",
+        "Column",
+        [500.0, 300.0, 240.0, 320.0],
+        None,
+        vec![
+            NodeField::Layoutmode(Slot::Value(LayoutMode::Vertical)),
+            NodeField::Itemspacing(Slot::Value(40.0)),
+        ],
+    );
+    stage.add("RECTANGLE", "One", [0.0, 0.0, 100.0, 60.0], Some(&frame));
+    let two = stage.add("RECTANGLE", "Two", [0.0, 100.0, 100.0, 60.0], Some(&frame));
+    let gap = |stage: &Stage| {
+        let app = stage.app.borrow();
+        app.document
+            .graph()
+            .node(&frame)
+            .and_then(|node| node.item_spacing.value().copied())
+    };
+    assert_eq!(gap(stage), Some(40.0));
+    assert_eq!(stage.place(&two).1, 400.0);
+
+    let big_nudge = |distance: f64| {
+        let shell = stage.shell.borrow();
+        let mut workspace = shell.workspace.borrow_mut();
+        workspace.set_preference(&["editing", "nudge", "large"], serde_json::json!(distance));
+    };
+    big_nudge(8.0);
+    stage.select(&[&frame]);
+    stage.hold(Key::Shift);
+    // The middle of the gap, which is below the first child and right of both.
+    stage.drag_with((680.0, 380.0), (680.0, 393.0), || {
+        assert_eq!(gap(stage), Some(56.0), "follows while it is dragged");
+        assert_eq!(stage.place(&two).1, 416.0);
+    });
+    stage.let_go(Key::Shift);
+    big_nudge(10.0);
+    assert_eq!(gap(stage), Some(56.0));
+    assert_eq!(stage.place(&two).1, 416.0, "the second child stays there");
+    stage.is_one_step();
+    assert_eq!(gap(stage), Some(40.0));
+}
+
 fn corner_radius_handle(stage: &Stage) {
     stage.clear();
     let shape = stage.add("RECTANGLE", "Shape", [500.0, 300.0, 200.0, 160.0], None);
@@ -1915,6 +1962,7 @@ fn canvas_input() {
         ("alt_measures", alt_measures),
         ("guides", guides),
         ("padding_and_its_value", padding_and_its_value),
+        ("a_gap_and_its_value", a_gap_and_its_value),
         ("corner_radius_handle", corner_radius_handle),
         ("handles_of_the_other_shapes", handles_of_the_other_shapes),
         ("a_line_end_is_dragged", a_line_end_is_dragged),

@@ -62,7 +62,7 @@ const TEST_PAGE: &str = r#"<!doctype html>
 const UNTITLED_PAGE: &str = r#"<!doctype html>
 <html><body><p>Untitled</p><script>
   addEventListener('load', () => setTimeout(() => {
-    for (const end = Date.now() + 1700; Date.now() < end; ) {}
+    for (const end = Date.now() + 3000; Date.now() < end; ) {}
     document.title = 'Late'
   }))
 </script></body></html>"#;
@@ -597,8 +597,8 @@ fn a_page_without_a_title_does_not_hold_the_window(shell: &Rc<RefCell<Shell>>, u
         longest < Duration::from_secs(1),
         "the title held the window for {longest:?}"
     );
-    assert!(took > Duration::from_secs(1), "a busy page, {took:?}");
-    assert_eq!(state().title, "Late");
+    assert_eq!(state().title, "Late", "after {took:?}");
+    assert!(took > Duration::from_secs(3), "a busy page, {took:?}");
     assert_eq!(state().url.as_deref(), Some(address.as_str()));
 }
 

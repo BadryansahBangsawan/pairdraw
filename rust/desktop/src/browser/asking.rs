@@ -4,6 +4,7 @@
 
 use std::pin::Pin;
 use std::rc::Rc;
+use std::sync::mpsc;
 use std::task::{Context, Poll, Waker};
 
 use app_browser::webview::{PageQuestion, ScriptRequest, Webview, WebviewChannel};
@@ -18,8 +19,19 @@ pub fn look<T>(answer: Pin<&mut (impl Future<Output = T> + ?Sized)>) -> Option<T
     }
 }
 
-/// An answer that is kept between two looks.
-pub type Answer<T> = Pin<Box<dyn Future<Output = Result<T, String>>>>;
+/// The title a page is asked for, kept between two looks.
+pub type Title = Pin<Box<dyn Future<Output = String>>>;
+
+/// The title in `answer`, once the page gives it: like 0.22.5, without a limit. Empty when the page is gone.
+pub async fn title_in(answer: mpsc::Receiver<String>) -> String {
+    loop {
+        match answer.try_recv() {
+            Ok(title) => return serde_json::from_str(&title).unwrap_or_default(),
+            Err(mpsc::TryRecvError::Disconnected) => return String::new(),
+            Err(mpsc::TryRecvError::Empty) => a_moment().await,
+        }
+    }
+}
 
 /// Until the next look.
 pub async fn a_moment() {

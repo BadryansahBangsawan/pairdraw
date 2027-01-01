@@ -17,15 +17,14 @@ use wry::{NewWindowResponse, PageLoadEvent, WebContext, WebView as WryWebView, W
 
 use crate::webview_host::{Host, browser_data, pump, snapshot, wait_a_moment};
 
-use super::asking::{Answer, a_moment, look};
+use super::asking::{Title, a_moment, look, title_in};
 use super::{
     ACT_WAIT, CAPTURE_RESULT_LIMIT, CAPTURE_WAIT, DEFAULT_BROWSER_HEIGHT, DEFAULT_BROWSER_WIDTH,
     ElementPick, KEY_LIMIT, MARK_WAIT, PAGE_METRICS, PICK_CANCELLED, POLL_PAUSE, PROBE_WAIT,
-    READ_WAIT, ShotArea, ShotKind, ShotRect, TEXT_LIMIT, TITLE_WAIT, act_script,
-    browser_navigation_allowed, browser_url, capped_document, capped_element, capture_call,
-    capture_html, delete_slot_script, element_call, in_points, mark_script, page_text_script,
-    read_outcome, read_script, read_slot_script, scroll_ok, selector_ok, shot_kind, slot_name,
-    start_script,
+    READ_WAIT, ShotArea, ShotKind, ShotRect, TEXT_LIMIT, act_script, browser_navigation_allowed,
+    browser_url, capped_document, capped_element, capture_call, capture_html, delete_slot_script,
+    element_call, in_points, mark_script, page_text_script, read_outcome, read_script,
+    read_slot_script, scroll_ok, selector_ok, shot_kind, slot_name, start_script,
 };
 
 /// How often the browser's own events run while it is open; the app's event loop knows nothing of them.
@@ -68,7 +67,7 @@ struct Inner {
     next_timer_id: u64,
     events: VecDeque<QueuedEvent>,
     /// The question to a page that reported no title.
-    title: Option<Answer<String>>,
+    title: Option<Title>,
     last_title: String,
 }
 
@@ -102,28 +101,28 @@ impl PortableBrowserWebview {
     }
 
     /// The event whose turn it is. A page that reported no title is asked for it, and its report waits for the answer
-    /// while the window works on.
+    /// while the window works on, until something newer is there to report.
     fn next_event(&self) -> Option<QueuedEvent> {
-        let untitled = {
+        let (untitled, newest) = {
             let inner = self.inner.borrow();
             let event = inner.events.front()?;
             let title = event.payload.get("title").and_then(Value::as_str);
-            inner.instance.is_some()
+            let untitled = inner.instance.is_some()
                 && event.channel == WebviewChannel::Page
-                && title.is_none_or(str::is_empty)
+                && title.is_none_or(str::is_empty);
+            (untitled, inner.events.len() == 1)
         };
         let asked = self.inner.borrow_mut().title.take();
         let mut title = None;
         if untitled {
-            let mut asked = asked.unwrap_or_else(|| {
-                let page = self.clone();
-                Box::pin(async move { page.eval_text("document.title", TITLE_WAIT, "").await })
-            });
-            let Some(answer) = look(asked.as_mut()) else {
-                self.inner.borrow_mut().title = Some(asked);
-                return None;
-            };
-            title = answer.ok();
+            let ask = || Some(Box::pin(title_in(self.ask("document.title").ok()?)) as Title);
+            if let Some(mut asked) = asked.or_else(ask) {
+                title = look(asked.as_mut());
+                if title.is_none() && newest {
+                    self.inner.borrow_mut().title = Some(asked);
+                    return None;
+                }
+            }
         }
         let mut event = self.inner.borrow_mut().events.pop_front()?;
         if let (Some(title), Some(report)) = (title, event.payload.as_object_mut()) {

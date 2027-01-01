@@ -1,28 +1,33 @@
 {
-  "from": 53032588347,
-  "from_macos": 53032588163,
+  "from": 53060805497,
+  "from_macos": 53060805486,
   "linux": [
     {
-      "name": "findings-d4-before",
-      "run": "findings_mcp.py --items D4",
-      "minutes": 30,
+      "name": "killed-damaged",
+      "run": "stable.py --only kill,damaged",
+      "minutes": 120,
+      "files": true
+    },
+    {
+      "name": "two-hours",
+      "run": "stable.py --only hours --minutes 120",
+      "minutes": 170,
       "files": true
     }
   ],
   "windows": [
     {
-      "name": "findings-d4-before",
-      "run": "findings_mcp.py --items D4",
-      "minutes": 30,
+      "name": "killed-damaged",
+      "run": "stable.py --only kill,damaged",
+      "minutes": 120,
+      "files": true
+    },
+    {
+      "name": "two-hours",
+      "run": "stable.py --only hours --minutes 120",
+      "minutes": 170,
       "files": true
     }
   ],
-  "macos": [
-    {
-      "name": "findings-d4-before",
-      "run": "findings_mcp.py --items D4",
-      "minutes": 30,
-      "files": true
-    }
-  ]
+  "macos": []
 }

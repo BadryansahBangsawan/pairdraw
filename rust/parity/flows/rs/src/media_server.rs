@@ -122,6 +122,9 @@ impl LocalMediaServer {
             while !stop_flag.load(Ordering::Acquire) {
                 match listener.accept() {
                     Ok((mut stream, _)) => {
+                        // Windows and macOS hand the listener's non-blocking mode on: a read before the request arrives
+                        // would find nothing.
+                        let _ = stream.set_nonblocking(false);
                         let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
                         let mut raw = Vec::new();
                         let mut buf = [0u8; 4096];

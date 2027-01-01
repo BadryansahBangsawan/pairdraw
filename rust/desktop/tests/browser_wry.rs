@@ -78,6 +78,10 @@ fn start_server() -> (String, Arc<AtomicBool>, std::thread::JoinHandle<()>) {
         while !stop_flag.load(Ordering::Acquire) {
             match listener.accept() {
                 Ok((mut stream, _)) => {
+                    // Windows and macOS hand the listener's non-blocking mode on: a read before the request arrives would
+                    // find nothing and answer at once, also for the slow page.
+                    stream.set_nonblocking(false).expect("blocking");
+                    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
                     let mut buf = [0u8; 1024];
                     let _ = stream.read(&mut buf);
                     if buf.starts_with(b"GET /never") {
@@ -560,9 +564,10 @@ fn a_snapshot_waits_for_its_page(shell: &Rc<RefCell<Shell>>, url: &str) {
         took
     };
     let took = refreshed();
-    assert!(took > Duration::from_secs(1), "a slow page, {took:?}");
     assert_eq!(ui.get_node_error(), "");
-    assert!(shown(&slow));
+    let state = shell.borrow().browser_hub().state.borrow().clone();
+    assert!(shown(&slow), "after {took:?}: {state:?}");
+    assert!(took > Duration::from_secs(1), "{took:?}: {state:?}");
     assert_eq!(steps_and_layers(&app), (before.0 + 2, before.1));
 
     ui.invoke_node_commit_address(format!("{url}never").into());

@@ -1271,6 +1271,7 @@ fn recovered_changes_can_be_dropped_or_saved_beside_the_file() {
     shell().borrow_mut().file_picker = Box::new(picker);
     click(center("beside.fig"));
     click(center("Save As…"));
+    shell().borrow_mut().finish_saves();
     assert_eq!(shapes_in(&path), before);
     assert_eq!(shapes_in(&target.to_string_lossy()), before + 1);
 }

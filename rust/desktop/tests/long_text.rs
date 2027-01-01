@@ -57,10 +57,14 @@ fn export(document: &mut Document, format: &str) -> Vec<u8> {
     .main_bytes
 }
 
+/// A picture loads the text's font. A file only shapes with it when it is there, and without it nothing is measured.
+fn load_font(sentence: &str, more: &str) {
+    export(&mut document(sentence, sentence.len(), more).0, "png");
+}
+
 /// Makes something of `sentence` repeated to `LENGTH` characters and to twice that.
 fn takes_twice_as_long(what: &str, sentence: &str, more: &str, make: fn(&mut Document) -> Vec<u8>) {
-    // A picture loads the text's font, which a file only shapes with when it is there.
-    export(&mut document(sentence, sentence.len(), more).0, "png");
+    load_font(sentence, more);
     in_proportion(what, |length| {
         let mut document = document(sentence, length, more).0;
         document.layout(None).expect("layout");
@@ -187,6 +191,7 @@ fn an_agent_writes_a_long_text() {
 
 #[test]
 fn opening_a_long_text() {
+    load_font(EMOJI, "");
     in_proportion("opening", |length| {
         let bytes = save(&mut document(EMOJI, length, "").0);
         let start = Instant::now();

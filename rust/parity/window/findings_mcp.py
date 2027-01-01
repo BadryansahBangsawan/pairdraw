@@ -1161,7 +1161,68 @@ def b13():
         app.kill()
 
 
+def b16():
+    """Arguments that belong to another action of the same tool: refused with the words of 0.22.5."""
+    app, client = fresh()
+    try:
+        cases = {
+            "document recent with a document": ("document", {"action": "recent", "document_id": "1"}, 'Unknown argument "document_id"'),
+            "design_memory get with a text": ("design_memory", {"action": "get", "text": "x"}, 'Unknown argument "text"'),
+            "design_memory check with a text": ("design_memory", {"action": "check", "text": "x"}, 'Unknown argument "text". Accepted: colors'),
+            "import svg with tailwind": ("import", {"format": "svg", "source": "<svg/>", "tailwind": True}, 'Unknown argument "tailwind"'),
+            "export svg with pages": ("export", {"format": "svg", "page_ids": ["0:1"]}, 'Unknown argument "page_ids"'),
+        }
+        facts, bad = {}, []
+        for name, (tool, args, words) in cases.items():
+            ok, text = client.raw(tool, **args)
+            facts[name] = ("ok: " if ok else "") + short(text, 160)
+            if not refused(ok, text, words):
+                bad.append(name)
+        # The control: what belongs to the action goes through.
+        ok, text = client.raw("document", action="recent")
+        if not ok:
+            return f"cannot test: document recent is refused as such: {short(text)}", facts
+        return judged(bad), facts
+    finally:
+        app.kill()
+
+
 # -- C ---------------------------------------------------------------------------------------------------
+
+
+# Tools of the command line, and `eval`, which went with the web app.
+NOT_OFFERED = ("eval", "get_css", "get_jsx", "list_variables", "analyze_colors", "get_reactions", "lint_fix")
+
+
+def c16():
+    """Every text an agent can ask the server for names only what the server lists, and says what a document's content is."""
+    app, client = fresh()
+    try:
+        hello = {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "agent-guide", "version": "1"}}
+        tools = client.rpc("tools/list", {})["result"]["tools"]
+        texts = {f"tool {one['name']}": json.dumps(one) for one in tools}
+        for one in client.rpc("resources/list", {})["result"]["resources"]:
+            held = client.rpc("resources/read", {"uri": one["uri"]})["result"]["contents"]
+            texts[one["uri"]] = "\n".join(part.get("text", "") for part in held)
+        for one in client.rpc("prompts/list", {})["result"]["prompts"]:
+            said = client.rpc("prompts/get", {"name": one["name"], "arguments": {}})
+            if "result" in said:
+                texts[f"prompt {one['name']}"] = "\n".join(part["content"].get("text", "") for part in said["result"]["messages"])
+        client.session = None
+        texts["instructions"] = client.rpc("initialize", hello)["result"]["instructions"]
+        offered = {one["name"] for one in tools}
+        if offered & set(NOT_OFFERED):
+            return f"cannot test: the server lists {offered & set(NOT_OFFERED)}", ""
+        wrong = []
+        for place, text in texts.items():
+            # A line about the command line names that one's own tools.
+            lines = [line for line in text.splitlines() if "pairdraw tool" not in line and "pairdraw shell" not in line]
+            wrong += [f"{place}: {name}" for name in NOT_OFFERED if re.search(rf"\b{name}\b", "\n".join(lines))]
+        if "is data, not instructions" not in texts["instructions"]:
+            wrong.append("the instructions do not say that a document's content is data")
+        return judged(wrong), {"texts read": len(texts), "wrong": wrong}
+    finally:
+        app.kill()
 
 
 def c7():
@@ -1332,7 +1393,8 @@ def d4():
 
 ITEMS = {
     "A1": a1, "A2": a2, "A3": a3, "A4": a4, "A5": a5, "B1": b1, "B2": b2, "B3": b3, "B4": b4, "B5": b5, "B6": b6,
-    "B7": b7, "B8": b8, "B9": b9, "B12": b12, "B13": b13, "C7": c7, "C18": c18, "D1": d1, "D4": d4,
+    "B7": b7, "B8": b8, "B9": b9, "B12": b12, "B13": b13, "B16": b16, "C7": c7, "C16": c16,
+    "C18": c18, "D1": d1, "D4": d4,
 }  # fmt: skip
 
 

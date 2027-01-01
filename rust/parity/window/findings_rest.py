@@ -884,5 +884,171 @@ def a_click_in_the_page():
     return result(seen)
 
 
+def open_browser(app, address):
+    """Opens the page in the built-in browser and gives the field of its address."""
+    system.focus(app)
+    open_card(app)
+    field = open_page(app, address)
+    reached(until(lambda: named(app, "Page of the check"), 30), "the page did not come")
+    time.sleep(2)
+    return field
+
+
+def app_to_front(app, field):
+    """The page can lie over the card's left part; a click beside its button brings the app to the front."""
+    beside = app.find("Open", "button", within=(field.x, field.y - 20, field.x + 2 * field.w, field.y + 2 * field.h))
+    system.focus(app)
+    app.desk.click(beside.x + beside.w + 6, beside.y - 12)
+    settle(app)
+
+
+@part("C22")
+def the_persons_import_of_a_busy_page():
+    """Import page and the picture of the page, pressed by the person while the page is busy; everybody else goes on."""
+    facts, wrong = {}, []
+    with pages(HELD_PAGE, {"/held": SLOW}) as (address, asked):
+        with app_with(scenes.many_layers(new_folder() / "one.pen", 9)) as app:
+            field = open_browser(app, address)
+            agent = Client(app)
+            with Pinger(app) as ping, Beat(app) as beat:
+                facts["control: a 1.5 s hold measures s"] = round(ping.control(), 2)
+                for what, press in (
+                    ("Import page", lambda: app.press("Import page", "button")),
+                    ("Screenshot of the view", lambda: press_row(app, "Screenshot of the view")),
+                ):
+                    before, orders = layers(app), asked.count("/held")
+                    app_to_front(app, field)
+                    agent.raw("browser", action="load", url=address.replace("/first", "/busy"))
+                    reached(until(lambda: asked.count("/held") > orders, 20), "the page never became busy")
+                    begin = time.perf_counter()
+                    press()
+                    fresh = until(lambda: [one for key, one in layers(app).items() if key not in before], 40, 0.5)
+                    end = time.perf_counter()
+                    still, other = ping.worst(begin, end), beat.worst(begin, end)
+                    facts[what] = {"came after s": round(end - begin, 1), "window still s": round(still, 2), "another agent waited s": round(other, 2)}
+                    reached(fresh, f"{what}: nothing came: {facts}")
+                    reached(end - begin > 2, f"{what}: the busy page answered at once: {facts}")
+                    if max(still, other) >= STILL:
+                        wrong.append(what)
+            app.check_alive()
+    return verdict(wrong, f"others wait at {wrong}; {json.dumps(facts)}")
+
+
+@part("C23")
+def the_picker_of_stock_photos():
+    """The person opens the picker while the system's store is locked on macOS and silent on Linux."""
+    reached(not WINDOWS, "the Credential Manager cannot be locked; rust/desktop/tests/agent_calls.rs (photos) tests it")
+    keyring()
+    home = new_folder()
+    if MAC:
+        keychain(home)
+        # A made-up key in the check's own keychain: for one that is not there macOS answers without the password.
+        path = home / "Library/Keychains/login.keychain-db"
+        reached(path.exists(), "the check has no keychain of its own")
+        for account in ("v1:pexels:default:api-key", "v1:unsplash:default:access-key"):
+            # The id of the package that `native-macos.yml` makes, which keeps its data apart.
+            words = ["security", "add-generic-password", "-s", "engineer.badry.pairdraw.native.credentials", "-a", account, "-w", "made-up", str(path)]
+            said = subprocess.run(words, capture_output=True, text=True, timeout=30, check=False, env=dict(os.environ, HOME=str(home)))
+            reached(said.returncode == 0, f"no made-up key: {said.stderr.strip()[:200]}")
+    with app_with(scenes.many_layers(home / "one.pen", 9), home=home) as app:
+        system.focus(app)
+        press_layer(app, "Mark")
+        app.press("Fill", "button", exact=True)
+        app.press("Image", "button", exact=True)
+        button = reached(until(lambda: app.has("Stock photo", "button"), 8), "no button for a stock photo")
+        with Pinger(app) as ping, Beat(app) as beat:
+            control = round(ping.control(), 2)
+            time.sleep(1)
+            with held_store(home):
+                begin = time.perf_counter()
+                app.desk.click(button.cx, button.cy)
+                time.sleep(12)
+                end = time.perf_counter()
+                picture(app, "picker", (0, 0, 1600, 1000))
+            waited = {"window still s": round(ping.worst(begin, end), 2), "another agent waited s": round(beat.worst(begin, end), 2)}
+            opened = until(lambda: [one for one in app.tree() if one.role in ("panel", "dialog") and "Stock photo" in one.name], 40, 0.5)
+        reached(opened, f"the picker did not open: {waited}")
+        app.check_alive()
+    return verdict(max(waited.values()) >= STILL, f"a 1.5 s hold measures {control} s; the store unanswered for 12 s: {json.dumps(waited)}")
+
+
+@part("C24")
+def refresh_of_a_snapshot_elsewhere():
+    """A snapshot is taken anew while the window shows another page: it goes back to its own and waits until that came."""
+    with pages(HELD_PAGE, {"/late": 3}) as (address, asked):
+        with app_with(scenes.many_layers(new_folder() / "one.pen", 9)) as app:
+            open_browser(app, address)
+            agent = Client(app)
+            ok, said = agent.raw("browser", action="load", url=address.replace("/first", "/late"))
+            reached(ok and until(lambda: "/late" in asked, 20), f"the page did not load: {said[:200]}")
+            time.sleep(5)
+            ok, said = agent.raw("browser", action="snapshot")
+            reached(ok, f"no snapshot: {said[:200]}")
+            snapshot = json.loads(said)["id"]
+            ok, said = agent.raw("browser", action="load", url=address)
+            reached(ok, f"the first page did not load again: {said[:200]}")
+            time.sleep(3)
+            before, orders = set(layers(app)), asked.count("/late")
+            begin = time.perf_counter()
+            ok, said = agent.raw("browser", action="snapshot", id=snapshot)
+            took = time.perf_counter() - begin
+            picture(app, "refreshed", (0, 0, 1600, 1000))
+            same = set(layers(app)) == before
+            app.check_alive()
+    facts = f"the page comes after 3 s; after {took:.1f} s the agent hears {said[:200]}; asked for again: {asked.count('/late') > orders}"
+    return verdict(not ok or not same or took < 2, facts)
+
+
+def one_in_another(count):
+    """A page with an element that holds others in one another. A click anywhere picks the outermost."""
+    inner = "".join(f'<div style="padding-top:1px;background:rgb({level % 200},0,90)">' for level in range(count - 1))
+    return (
+        '<!doctype html><title>Page of the check</title><body style="margin:0">'
+        f'<main style="background:#ffb000;height:100vh"><section style="pointer-events:none;width:60px">{inner}</section></main>'
+    )
+
+
+def picked(count):
+    """What an agent hears that takes an element of so many levels into the design, and the layers that came."""
+    with pages(one_in_another(count)) as (address, _):
+        with app_with(scenes.many_layers(new_folder() / "one.pen", 9)) as app:
+            open_browser(app, address)
+            reached(mark(app, AMBER), "the page does not show")
+            before, said, agent = layers(app), [], Client(app)
+            asking = threading.Thread(target=lambda: said.append(agent.raw("browser", action="element")), daemon=True)
+            asking.start()
+            time.sleep(1.5)
+            page = system.page_to_front(app)
+            time.sleep(1)
+            there = [(x, y) for x, y in mark(app, AMBER) if page.x < x < page.x + page.w and page.y < y < page.y + page.h]
+            reached(there, "the page does not come to the front")
+            app.desk.move(*there[len(there) // 3])
+            time.sleep(0.3)
+            app.desk.click(*there[len(there) // 2])
+            asking.join(60)
+            reached(said, "the agent heard nothing within 60 s")
+            time.sleep(2)
+            fresh = [one for key, one in layers(app).items() if key not in before]
+            picture(app, f"picked-{count}", (0, 0, 1600, 1000))
+            app.check_alive()
+    ok, text = said[0]
+    print(f"-- {count} levels: {ok} {text[:300]}; {len(fresh)} layers came", flush=True)
+    return ok, text, len(fresh)
+
+
+@part("C25")
+def an_element_that_cannot_be_taken():
+    """An element deeper than the layout works out: the agent hears why nothing came."""
+    ok, text, came = picked(200)
+    reached(not came, f"{came} layers came of an element that is too deep")
+    return verdict(ok, f"nothing came, and the agent hears {text[:300]}")
+
+
+@part("C26")
+def a_deep_element():
+    ok, text, came = picked(100)
+    return verdict(not ok or not came, f"100 elements in one another: {came} layers in the levels looked at, and the agent hears {text[:300]}")
+
+
 if __name__ == "__main__":
     main(PARTS)

@@ -1,24 +1,46 @@
 {
-  "from": 53070909298,
-  "from_macos": 53060805486,
+  "from": 53032588347,
+  "from_macos": 53032588163,
   "linux": [
     {
-      "name": "dialogs-24.04",
-      "run": "findings_ui.py --only C8",
-      "minutes": 30,
-      "files": true,
-      "system": "ubuntu-24.04",
-      "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
+      "name": "agents",
+      "run": "findings_mcp.py --items B16,C16",
+      "minutes": 25,
+      "files": true
     },
     {
-      "name": "dialogs-26.04",
-      "run": "findings_ui.py --only C8",
-      "minutes": 30,
-      "files": true,
-      "system": "ubuntu-26.04",
-      "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
+      "name": "browser",
+      "run": "findings_rest.py --only C22,C23,C24,C25,C26",
+      "minutes": 45,
+      "files": true
     }
   ],
-  "windows": [],
-  "macos": []
+  "windows": [
+    {
+      "name": "agents",
+      "run": "findings_mcp.py --items B16,C16",
+      "minutes": 25,
+      "files": true
+    },
+    {
+      "name": "browser",
+      "run": "findings_rest.py --only C22,C24,C25,C26",
+      "minutes": 45,
+      "files": true
+    }
+  ],
+  "macos": [
+    {
+      "name": "agents",
+      "run": "findings_mcp.py --items B16,C16",
+      "minutes": 25,
+      "files": true
+    },
+    {
+      "name": "browser",
+      "run": "findings_rest.py --only C22,C23,C24,C25,C26",
+      "minutes": 45,
+      "files": true
+    }
+  ]
 }

@@ -1,20 +1,24 @@
 {
-  "from": 53060805497,
+  "from": 53070909298,
   "from_macos": 53060805486,
-  "linux": [],
-  "windows": [],
-  "macos": [
+  "linux": [
     {
-      "name": "killed-damaged",
-      "run": "stable.py --only kill,damaged",
-      "minutes": 120,
-      "files": true
+      "name": "dialogs-24.04",
+      "run": "findings_ui.py --only C8",
+      "minutes": 30,
+      "files": true,
+      "system": "ubuntu-24.04",
+      "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
     },
     {
-      "name": "two-hours",
-      "run": "stable.py --only hours --minutes 120",
-      "minutes": 170,
-      "files": true
+      "name": "dialogs-26.04",
+      "run": "findings_ui.py --only C8",
+      "minutes": 30,
+      "files": true,
+      "system": "ubuntu-26.04",
+      "packages": "xdg-desktop-portal xdg-desktop-portal-gtk zenity"
     }
-  ]
+  ],
+  "windows": [],
+  "macos": []
 }

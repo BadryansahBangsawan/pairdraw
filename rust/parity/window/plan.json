@@ -1,46 +1,14 @@
 {
-  "from": 53070909298,
-  "from_macos": 53070909281,
+  "from": 53032588347,
+  "from_macos": 53032588163,
   "linux": [
     {
-      "name": "agents",
-      "run": "findings_mcp.py --items B16,C16",
+      "name": "photos",
+      "run": "findings_rest.py --only C23",
       "minutes": 25,
-      "files": true
-    },
-    {
-      "name": "browser",
-      "run": "findings_rest.py --only C22,C23,C24,C25,C26",
-      "minutes": 45,
       "files": true
     }
   ],
-  "windows": [
-    {
-      "name": "agents",
-      "run": "findings_mcp.py --items B16,C16",
-      "minutes": 25,
-      "files": true
-    },
-    {
-      "name": "browser",
-      "run": "findings_rest.py --only C22,C24,C25,C26",
-      "minutes": 45,
-      "files": true
-    }
-  ],
-  "macos": [
-    {
-      "name": "agents",
-      "run": "findings_mcp.py --items B16,C16",
-      "minutes": 25,
-      "files": true
-    },
-    {
-      "name": "browser",
-      "run": "findings_rest.py --only C22,C23,C24,C25,C26",
-      "minutes": 45,
-      "files": true
-    }
-  ]
+  "windows": [],
+  "macos": []
 }

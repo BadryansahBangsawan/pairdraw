@@ -494,7 +494,7 @@ jobs:
       # The dialogs of the system for Open, Save As, Place Image and an export, while the label of an agent pulses.
       - name: The download works on while a dialog of the system is open
         run: |
-          sudo apt-get install -qy openbox xdotool xclip at-spi2-core gir1.2-atspi-2.0 python3-gi python3-xlib python3-psutil \
+          sudo apt-get install -qy openbox xdotool xclip imagemagick at-spi2-core gir1.2-atspi-2.0 python3-gi python3-xlib python3-psutil \
             python3-numpy python3-pil gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk zenity \
             > /tmp/install.log || { tail -20 /tmp/install.log; exit 1; }
           cd rust/parity/window

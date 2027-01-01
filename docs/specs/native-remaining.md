@@ -334,7 +334,7 @@ its proof is the row there and the runs above the table.
 - [x] **E4** The test of Check for Updates… is skipped for a reason that is gone, and no workflow runs `mac.py`.
 - [x] **E5** `native-parity.yml` is red for 8 cases of `design-jsx-graph-rs`, which would hide a ninth.
 - [x] **E6** `stable.py` allows 5 % and 40 MB a part, and 60 s and 4,000 MB, without a decision of the owner.
-- [ ] **E7** Missing kinds of tests: a real dialog with a moving label, undo of two agents, the documentation's JSX from end to end, the time of a long text.
+- [x] **E7** Missing kinds of tests: a real dialog with a moving label, undo of two agents, the documentation's JSX from end to end, the time of a long text.
 
 **F. Never tried on the owner's Mac:** context menu, command palette, export card, Variables window, built-in browser, paste from
 other apps. Tried on Linux and Windows with the rest.
@@ -356,6 +356,8 @@ A5 is red in 53041526296: its probe called before the file had reached the runni
 The tests of E1 to E5 ran on `214c51c0`: macOS [53001301610](https://github.com/badryansahbangsawan/pairdraw/actions/runs/53001301610), Linux and Windows [53001301770](https://github.com/badryansahbangsawan/pairdraw/actions/runs/53001301770), E3 [53001301766](https://github.com/badryansahbangsawan/pairdraw/actions/runs/53001301766), E5 [53001301614](https://github.com/badryansahbangsawan/pairdraw/actions/runs/53001301614).
 
 E6, two hours of editing with the limits the owner set (2 % and 20 MB a part), in the last quarter against the second: macOS 292 to 295 MB, Linux 706 to 709, Windows 523 to 526; handles and the time of a round stay. Killed 120 times while saving, each file stays whole; of 133 damaged files each opens or is refused with words, within 2,000 MB: Linux and Windows [53068459683](https://github.com/badryansahbangsawan/pairdraw/actions/runs/53068459683), macOS [53072339827](https://github.com/badryansahbangsawan/pairdraw/actions/runs/53072339827), on the packages of `3702b2fa`.
+
+E7: the dialogs of the system while the label of an agent moves, on the packages of every run, on Linux and Windows [53083105368](https://github.com/badryansahbangsawan/pairdraw/actions/runs/53083105368), on macOS [53070909281](https://github.com/badryansahbangsawan/pairdraw/actions/runs/53070909281). Undo of two agents, the examples of the authoring reference and the time of a long text are tests of `rust/desktop`, in the same runs and in [53070909298](https://github.com/badryansahbangsawan/pairdraw/actions/runs/53070909298).
 
 The probe of A9 orders `generate` and `remove_background`; `vectorize` goes to an address outside and is tested in `rust/desktop/tests/agent_calls.rs`. The probe of D1 starts the app with the file. Opening it through the dialog of File > Open is tested in `rust/desktop/tests/imported.rs`, with a dialog of the test.
 

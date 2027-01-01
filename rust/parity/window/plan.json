@@ -1,7 +1,9 @@
 {
   "from": 53060805497,
   "from_macos": 53060805486,
-  "linux": [
+  "linux": [],
+  "windows": [],
+  "macos": [
     {
       "name": "killed-damaged",
       "run": "stable.py --only kill,damaged",
@@ -14,20 +16,5 @@
       "minutes": 170,
       "files": true
     }
-  ],
-  "windows": [
-    {
-      "name": "killed-damaged",
-      "run": "stable.py --only kill,damaged",
-      "minutes": 120,
-      "files": true
-    },
-    {
-      "name": "two-hours",
-      "run": "stable.py --only hours --minutes 120",
-      "minutes": 170,
-      "files": true
-    }
-  ],
-  "macos": []
+  ]
 }

@@ -1161,9 +1161,8 @@ mod macos {
         timers: Vec<TimerEntry>,
         next_timer_id: u64,
         events: VecDeque<QueuedEvent>,
-        /// The question to a page that reported no title.
+        /// The question for the title of the page that loaded.
         title: Option<Title>,
-        last_title: String,
     }
 
     #[derive(Clone)]
@@ -1183,7 +1182,6 @@ mod macos {
                     next_timer_id: 1,
                     events: VecDeque::new(),
                     title: None,
-                    last_title: String::new(),
                 })),
                 pick: Rc::default(),
             }
@@ -1205,21 +1203,19 @@ mod macos {
             }
         }
 
-        /// The event whose turn it is. A page that reported no title is asked for it, and its report waits for the answer
-        /// while the window works on, until something newer is there to report.
+        /// The event whose turn it is. A page that has loaded is asked for its title, as in 0.22.5: what the web view calls
+        /// the title is the address on Windows when the page has none. The report waits for the answer while the window works
+        /// on, until something newer is there to report.
         fn next_event(&self) -> Option<QueuedEvent> {
-            let (untitled, newest) = {
+            let (loaded, newest) = {
                 let inner = self.inner.borrow();
                 let event = inner.events.front()?;
-                let title = event.payload.get("title").and_then(Value::as_str);
-                let untitled = inner.instance.is_some()
-                    && event.channel == WebviewChannel::Page
-                    && title.is_none_or(str::is_empty);
-                (untitled, inner.events.len() == 1)
+                let loaded = inner.instance.is_some() && event.channel == WebviewChannel::Page;
+                (loaded, inner.events.len() == 1)
             };
             let asked = self.inner.borrow_mut().title.take();
             let mut title = None;
-            if untitled {
+            if loaded {
                 let ask = || Some(Box::pin(title_in(self.ask("document.title").ok()?)) as Title);
                 if let Some(mut asked) = asked.or_else(ask) {
                     title = look(asked.as_mut());
@@ -1243,7 +1239,6 @@ mod macos {
                     && !inst.host.window.isVisible()
                 {
                     inner.instance = None;
-                    inner.last_title.clear();
                     inner.events.push_back(QueuedEvent {
                         channel: WebviewChannel::Closed,
                         payload: Value::Null,
@@ -1792,7 +1787,6 @@ mod macos {
                 content_view,
             };
 
-            let inner_for_title = Rc::clone(&self.inner);
             let inner_for_load = Rc::clone(&self.inner);
             let webview = WebViewBuilder::new()
                 .with_data_store_identifier(BROWSER_DATA_STORE)
@@ -1810,9 +1804,6 @@ mod macos {
                         .unwrap_or(false)
                 })
                 .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
-                .with_document_title_changed_handler(move |title| {
-                    inner_for_title.borrow_mut().last_title = title;
-                })
                 .with_on_page_load_handler(move |event, loaded_url| {
                     if matches!(event, PageLoadEvent::Finished) {
                         let mut inner = inner_for_load.borrow_mut();
@@ -1822,10 +1813,9 @@ mod macos {
                         {
                             let _ = inst.webview.zoom(inst.zoom);
                         }
-                        let title = inner.last_title.clone();
                         inner.events.push_back(QueuedEvent {
                             channel: WebviewChannel::Page,
-                            payload: json!({ "url": loaded_url, "title": title }),
+                            payload: json!({ "url": loaded_url, "title": "" }),
                         });
                     }
                 })
@@ -1930,7 +1920,6 @@ mod macos {
             if inner.instance.take().is_none() {
                 return Err("The browser window is not open".to_owned());
             }
-            inner.last_title.clear();
             inner.events.push_back(QueuedEvent {
                 channel: WebviewChannel::Closed,
                 payload: Value::Null,

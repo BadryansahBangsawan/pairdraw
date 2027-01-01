@@ -582,7 +582,7 @@ fn a_snapshot_waits_for_its_page(shell: &Rc<RefCell<Shell>>, url: &str) {
     shell.borrow_mut().stop_local_mcp_server();
 }
 
-/// A page that reported no title is asked for it, however busy it is, and the window works on meanwhile.
+/// A page that has loaded is asked for its title, however busy it is, and the window works on meanwhile.
 #[cfg(any(target_os = "macos", target_os = "linux", windows))]
 fn a_page_without_a_title_does_not_hold_the_window(shell: &Rc<RefCell<Shell>>, url: &str) {
     let state = || shell.borrow().browser_hub().state.borrow().clone();
